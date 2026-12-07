@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, FileText, Loader2, Lock, Paperclip, Plus, Search, ShieldCheck, Sparkles, X } from 'lucide-react';
+import { ArrowLeft, FileText, Loader2, Lock, Minus, Paperclip, Plus, Search, ShieldCheck, Sparkles, Trash2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { NeuroButton, NeuroCard, NeuroInput, NeuroPill, NeuroTextarea } from '@/components/neuromorphic/NeuroPrimitives';
 import { SandboxModal } from '@/components/workflow/SandboxModal';
@@ -10,7 +10,7 @@ import { AutomationWizard } from '@/components/workflow/AutomationWizard';
 import { DEFAULT_SETUP, STAGE_TITLES, agentRole, stageSentence, type WorkflowSetup } from '@/lib/agents/plainWords';
 import { AGENTS_CATALOG, COMPANIES, NAJEM_CATALOG, findAgent } from '@/lib/agents/catalog';
 import { buildDag, normalize } from '@/lib/agents/semanticRouter';
-import { editDag, isLockedStage } from '@/lib/agents/dagEdit';
+import { LOCK_REASON_AR, editDag, stagePolicy, type LockReason } from '@/lib/agents/dagEdit';
 import { COMPANY_SHORT } from '@/lib/agents/companyStyle';
 import type { CompanyId, DagStage, OllamaHealth, StageKey, WorkflowDag } from '@/types/automation';
 import { cn } from '@/lib/utils';
@@ -62,7 +62,9 @@ export function WorkflowSynthesizer() {
     [prompt, forceLocal, threshold, pinned],
   );
   const base = dag ?? preview;
-  const shown = useMemo(() => (base ? editDag(base, removedStages, removedAgents) : null), [base, removedStages, removedAgents]);
+  // Which steps this automation must keep depends on what it does (money, contracts, people, publishing).
+  const policy = useMemo(() => (base ? stagePolicy(base, prompt) : {}), [base, prompt]);
+  const shown = useMemo(() => (base ? editDag(base, removedStages, removedAgents, policy) : null), [base, removedStages, removedAgents, policy]);
 
   useEffect(() => {
     let alive = true;
@@ -246,6 +248,7 @@ export function WorkflowSynthesizer() {
           <DagView
             dag={shown}
             setup={setup}
+            policy={policy}
             all={base?.stages ?? []}
             health={health}
             attachments={files.length}
@@ -281,9 +284,11 @@ function DagView({
   onRemoveStage,
   onRestoreStage,
   onRemoveAgent,
+  policy,
 }: {
   dag: WorkflowDag;
   setup: WorkflowSetup;
+  policy: Partial<Record<StageKey, LockReason>>;
   all: DagStage[];
   health: (OllamaHealth & { backend: boolean }) | null;
   attachments: number;
@@ -325,22 +330,28 @@ function DagView({
                 {stage.order}
               </span>
               <span className="min-w-0 flex-1 truncate text-sm font-bold" title={stage.title_ar}>{STAGE_TITLES[stage.key]}</span>
-              {isLockedStage(stage.key) ? (
-                <Lock className="h-3.5 w-3.5 shrink-0 text-mist/70" aria-label="خطوة إلزامية" />
+              {policy[stage.key] ? (
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center text-mist/70" title={LOCK_REASON_AR[policy[stage.key]!]}>
+                  <Lock className="h-3.5 w-3.5" aria-hidden />
+                  <span className="sr-only">خطوة ضرورية: {LOCK_REASON_AR[policy[stage.key]!]}</span>
+                </span>
               ) : (
                 <button
                   type="button"
                   onClick={() => onRemoveStage(stage.key)}
                   className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-mist shadow-raised-sm hover:text-red-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-najem-cyan"
-                  aria-label={`إزالة خطوة ${STAGE_TITLES[stage.key]}`}
-                  title="إزالة المرحلة"
+                  aria-label={`حذف خطوة ${STAGE_TITLES[stage.key]}`}
+                  title="خطوة اختيارية: احذفها إن لم تحتجها"
                 >
-                  <X className="h-3.5 w-3.5" aria-hidden />
+                  <Trash2 className="h-3.5 w-3.5" aria-hidden />
                 </button>
               )}
               {index < dag.stages.length - 1 && <ArrowLeft className="h-4 w-4 shrink-0 text-najem-cyan" aria-hidden />}
             </div>
             <p className="text-xs leading-6 text-mist">{stageSentence(stage.key, dag, setup)}</p>
+            {stage.key === 'decision_gate' && !policy.decision_gate && (
+              <p className="text-xs leading-6 text-ink/70">اختيارية هنا: هذه الأتمتة تقرأ وتُبلغ فقط، لا تحرّك أموالاً ولا تُلزم منشأتك.</p>
+            )}
             {stage.key === 'trigger' && attachments > 0 && (
               <NeuroPill tone="info" className="self-start">
                 <Paperclip className="h-3.5 w-3.5" aria-hidden />
@@ -359,8 +370,9 @@ function DagView({
                           onClick={() => onRemoveAgent(agent.id)}
                           className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-mist hover:text-red-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-najem-cyan"
                           aria-label={`إزالة الوكيل ${agent.name_ar}`}
+                          title="إزالة الوكيل"
                         >
-                          <X className="h-3 w-3" aria-hidden />
+                          <Minus className="h-3 w-3" aria-hidden />
                         </button>
                       )}
                     </NeuroPill>
@@ -376,7 +388,7 @@ function DagView({
         {missing.map(stage => (
           <NeuroButton key={stage.key} onClick={() => onRestoreStage(stage.key)} className="min-h-8 px-3 py-1 text-xs">
             <Plus className="h-3.5 w-3.5" />
-            إعادة خطوة {STAGE_TITLES[stage.key]}
+            إضافة خطوة {STAGE_TITLES[stage.key]}
           </NeuroButton>
         ))}
         <NeuroButton onClick={onCancel} className="ms-auto">

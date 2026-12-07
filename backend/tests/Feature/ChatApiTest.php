@@ -1,0 +1,174 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\ChatLog;
+use App\Models\MemoryFile;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+use ZipArchive;
+
+class ChatApiTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private const EID = '784-1990-1234567-1';
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config([
+            'najem_llm.order' => ['anthropic', 'openai', 'gemini'],
+            'najem_llm.providers.anthropic.key' => null,
+            'najem_llm.providers.openai.key' => null,
+            'najem_llm.providers.gemini.key' => null,
+        ]);
+    }
+
+    private function ask(string $text, array $extra = []): \Illuminate\Testing\TestResponse
+    {
+        return $this->postJson('/api/v1/chat', array_merge([
+            'messages' => [['role' => 'user', 'content' => $text]],
+            'depth' => 'medium',
+            'mode' => 'chat',
+        ], $extra));
+    }
+
+    public function test_without_a_provider_it_answers_from_the_sources_and_says_so(): void
+    {
+        Http::fake();
+
+        $this->ask('ما هي شروط الدفع في عرض السعر؟', [
+            'attachments' => [['name' => 'عرض.txt', 'text' => "عرض سعر توريد\nشروط الدفع: ثلاثون يوماً من تاريخ الفاتورة"]],
+        ])
+            ->assertOk()
+            ->assertJsonPath('provider', 'extractive')
+            ->assertJsonPath('sources.0.name', 'عرض.txt')
+            ->assertJsonPath('agents.0.id', fn ($id) => is_string($id));
+
+        $this->assertStringContainsString('لم يُضبط نموذج لغوي', $this->ask('شروط الدفع')->json('answer'));
+        Http::assertNothingSent();
+        $this->assertSame(2, ChatLog::count());
+    }
+
+    public function test_claude_gets_masked_text_with_the_depth_effort_and_fallbacks(): void
+    {
+        config(['najem_llm.providers.anthropic.key' => 'test-key']);
+        Http::fake(['api.anthropic.com/*' => Http::response([
+            'content' => [['type' => 'thinking', 'thinking' => ''], ['type' => 'text', 'text' => 'مرحباً، تم.']],
+            'stop_reason' => 'end_turn',
+        ])]);
+
+        $this->ask('صاحب الهوية '.self::EID.' يسأل عن رصيده', ['depth' => 'max'])
+            ->assertOk()
+            ->assertJsonPath('provider', 'anthropic')
+            ->assertJsonPath('provider_label', 'Claude')
+            ->assertJsonPath('answer', 'مرحباً، تم.')
+            ->assertJsonPath('masked', true);
+
+        Http::assertSent(function (Request $request) {
+            $body = $request->data();
+
+            return $request->url() === 'https://api.anthropic.com/v1/messages'
+                && $request->hasHeader('x-api-key', 'test-key')
+                && $request->hasHeader('anthropic-version', '2026-10-21')
+                && $body['model'] === 'claude-opus-5-5'
+                && $body['output_config']['effort'] === 'xhigh'
+                && $body['thinking'] === ['type' => 'adaptive']
+                && $body['fallbacks'] === 'default'
+                && ! str_contains(json_encode($body, JSON_UNESCAPED_UNICODE), '1234567')
+                && str_contains($body['messages'][0]['content'], '784-****-*******-1');
+        });
+        $this->assertTrue(ChatLog::first()->masked);
+    }
+
+    public function test_a_failing_provider_hands_over_to_the_next_one(): void
+    {
+        config(['najem_llm.providers.anthropic.key' => 'a', 'najem_llm.providers.openai.key' => 'o', 'najem_llm.providers.gemini.key' => 'g']);
+        Http::fake([
+            'api.anthropic.com/*' => Http::response(['type' => 'error', 'error' => ['type' => 'overloaded_error', 'message' => 'secret detail']], 529),
+            'api.openai.com/*' => Http::response(['output' => [
+                ['type' => 'reasoning', 'summary' => []],
+                ['type' => 'message', 'content' => [['type' => 'output_text', 'text' => 'إجابة OpenAI']]],
+            ]]),
+        ]);
+
+        $response = $this->ask('اكتب خطة تسويق')->assertOk()->assertJsonPath('provider', 'openai')->assertJsonPath('answer', 'إجابة OpenAI');
+        $this->assertStringNotContainsString('secret detail', $response->getContent());
+    }
+
+    public function test_the_chosen_provider_goes_first_and_gemini_text_is_read(): void
+    {
+        config(['najem_llm.providers.anthropic.key' => 'a', 'najem_llm.providers.gemini.key' => 'g']);
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::response([
+            'candidates' => [['content' => ['role' => 'model', 'parts' => [['text' => 'إجابة ', 'thought' => true], ['text' => 'جيميناي']]]]],
+        ])]);
+
+        $this->ask('لخّص', ['provider' => 'gemini', 'depth' => 'low'])->assertOk()->assertJsonPath('answer', 'جيميناي');
+
+        Http::assertSent(fn (Request $r) => str_contains($r->url(), '/v1beta/models/gemini-4-hydrogen:generateContent') && $r->hasHeader('x-goog-api-key', 'g'));
+        Http::assertNotSent(fn (Request $r) => str_contains($r->url(), 'anthropic'));
+    }
+
+    public function test_a_legal_question_never_reaches_a_cloud_model(): void
+    {
+        config(['najem_llm.providers.anthropic.key' => 'a', 'najem_llm.providers.openai.key' => 'o']);
+        Http::fake(['127.0.0.1:11434/*' => Http::response(['error' => 'model not found'], 404), '*' => Http::response([], 500)]);
+
+        $this->ask('هل أرفع دعوى أمام المحكمة بسبب العقد؟')
+            ->assertOk()
+            ->assertJsonPath('legal_context', true)
+            ->assertJsonPath('provider', 'extractive')
+            ->assertJsonPath('answer', fn (string $a) => str_contains($a, 'سؤال قانوني'));
+
+        Http::assertNotSent(fn (Request $r) => ! str_contains($r->url(), '127.0.0.1:11434'));
+    }
+
+    public function test_memory_files_ground_the_answer(): void
+    {
+        Storage::fake('local');
+        Storage::disk('local')->put('memory/abc.txt', "سياسة الإجازات\nيستحق الموظف ثلاثين يوماً إجازة سنوية مدفوعة بعد سنة خدمة.");
+        MemoryFile::create(['original_name' => 'سياسة الموارد البشرية.txt', 'stored_path' => 'memory/abc.txt', 'extension' => 'txt', 'size' => 100, 'sha256' => str_repeat('a', 64)]);
+        Http::fake();
+
+        $this->ask('كم يوم الإجازة السنوية للموظف؟', ['mode' => 'search'])
+            ->assertOk()
+            ->assertJsonPath('sources.0.name', 'سياسة الموارد البشرية.txt')
+            ->assertJsonPath('sources.0.excerpt', fn (string $e) => str_contains($e, 'ثلاثين يوماً'));
+    }
+
+    public function test_office_files_are_read_and_masked(): void
+    {
+        $path = tempnam(sys_get_temp_dir(), 'docx');
+        $zip = new ZipArchive;
+        $zip->open($path, ZipArchive::OVERWRITE);
+        $zip->addFromString('word/document.xml', '<w:document><w:body><w:p><w:r><w:t>عقد إيجار</w:t></w:r></w:p><w:p><w:r><w:t>هوية المستأجر '.self::EID.'</w:t></w:r></w:p></w:body></w:document>');
+        $zip->close();
+
+        $this->post('/api/v1/chat/extract', ['file' => new UploadedFile($path, 'عقد.docx', null, null, true)], ['Accept' => 'application/json'])
+            ->assertOk()
+            ->assertJsonPath('text', "عقد إيجار\nهوية المستأجر 784-****-*******-1");
+
+        $this->post('/api/v1/chat/extract', ['file' => UploadedFile::fake()->create('x.exe', 1)], ['Accept' => 'application/json'])->assertStatus(422);
+    }
+
+    public function test_performance_sums_chats_by_day_and_provider(): void
+    {
+        Http::fake();
+        $this->ask('مرحبا');
+        $this->ask('شكرا');
+
+        $this->getJson('/api/v1/performance?days=7')
+            ->assertOk()
+            ->assertJsonCount(7, 'series')
+            ->assertJsonPath('series.6.chats', 2)
+            ->assertJsonPath('chat.count', 2)
+            ->assertJsonPath('chat.by_provider.extractive', 2);
+
+        $this->getJson('/api/v1/performance?days=5')->assertStatus(422);
+    }
+}

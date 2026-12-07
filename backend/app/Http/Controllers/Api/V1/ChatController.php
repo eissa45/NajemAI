@@ -1,0 +1,242 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Http\Controllers\Controller;
+use App\Models\ChatLog;
+use App\Models\OrganizationSetting;
+use App\Services\AgentCatalogService;
+use App\Services\DocumentText;
+use App\Services\Llm\LlmGateway;
+use App\Services\Llm\LlmUnavailable;
+use App\Services\MemorySearch;
+use App\Services\PrivacyGuardService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+/**
+ * Najem Bot. Masks the conversation, picks the agents and memory passages that fit the
+ * question, and asks a cloud model — or the local one when the question is legal. When no
+ * model can answer, it replies from the sources alone and says so.
+ */
+class ChatController extends Controller
+{
+    public const MODES = ['chat', 'slides', 'documents', 'search'];
+
+    public const DEPTHS = ['low', 'medium', 'high', 'max'];
+
+    // Characters of attached text sent with the question, by depth.
+    private const ATTACHMENT_BUDGET = ['low' => 12000, 'medium' => 30000, 'high' => 60000, 'max' => 120000];
+
+    private const MAX_ATTACHMENT_CHARS = 120000;
+
+    public function __construct(
+        private readonly AgentCatalogService $catalog,
+        private readonly PrivacyGuardService $privacy,
+        private readonly MemorySearch $memory,
+        private readonly LlmGateway $llm,
+        private readonly DocumentText $documents,
+    ) {}
+
+    public function providers(): JsonResponse
+    {
+        return response()->json([
+            'available' => array_map(fn (string $id) => ['id' => $id, 'label' => $this->llm->label($id)], $this->llm->available()),
+            'depths' => collect(config('najem_llm.depths'))->map(fn (array $d, string $id) => ['id' => $id, 'label' => $d['label']])->values(),
+        ]);
+    }
+
+    /** Text of an uploaded Word, Excel, PowerPoint or text file, masked. */
+    public function extract(Request $request): JsonResponse
+    {
+        $request->validate([
+            'file' => ['required', 'file', 'max:20480', 'extensions:'.implode(',', DocumentText::EXTENSIONS)],
+        ], [
+            'file.required' => 'اختر ملفاً.',
+            'file.max' => 'الحد الأقصى للملف 20 ميغابايت.',
+            'file.extensions' => 'يُقرأ هنا Word وExcel وPowerPoint والنصوص.',
+        ]);
+
+        $file = $request->file('file');
+        $text = $this->documents->extract($file->getRealPath(), $file->getClientOriginalExtension());
+        if ($text === null || $text === '') {
+            return response()->json(['message' => 'لم نجد نصاً مقروءاً في هذا الملف.'], 422);
+        }
+
+        $truncated = mb_strlen($text) > self::MAX_ATTACHMENT_CHARS;
+
+        return response()->json([
+            'name' => $this->privacy->mask($file->getClientOriginalName()),
+            'text' => $this->privacy->mask(mb_substr($text, 0, self::MAX_ATTACHMENT_CHARS)),
+            'chars' => mb_strlen($text),
+            'truncated' => $truncated,
+        ]);
+    }
+
+    public function reply(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'messages' => ['required', 'array', 'min:1', 'max:40'],
+            'messages.*.role' => ['required', 'in:user,assistant'],
+            'messages.*.content' => ['required', 'string', 'max:20000'],
+            'depth' => ['required', 'in:'.implode(',', self::DEPTHS)],
+            'mode' => ['required', 'in:'.implode(',', self::MODES)],
+            'provider' => ['sometimes', 'nullable', 'in:auto,'.implode(',', LlmGateway::PROVIDERS)],
+            'attachments' => ['sometimes', 'array', 'max:5'],
+            'attachments.*.name' => ['required', 'string', 'max:200'],
+            'attachments.*.text' => ['required', 'string', 'max:'.self::MAX_ATTACHMENT_CHARS],
+        ], [
+            'messages.required' => 'اكتب رسالتك.',
+            'messages.*.content.max' => 'الرسالة أطول من المسموح (20 ألف حرف).',
+            'attachments.max' => 'يمكن إرفاق خمسة ملفات في الرسالة الواحدة.',
+        ]);
+
+        $started = hrtime(true);
+        $raw = json_encode($data, JSON_UNESCAPED_UNICODE) ?: '';
+        $masked = array_sum($this->privacy->findings($raw)) > 0;
+        $data = $this->privacy->maskArray($data);
+
+        $messages = array_map(fn (array $m) => ['role' => $m['role'], 'content' => $m['content']], $data['messages']);
+        if (end($messages)['role'] !== 'user') {
+            return response()->json(['message' => 'آخر رسالة يجب أن تكون منك.'], 422);
+        }
+        $question = end($messages)['content'];
+        $depth = $data['depth'];
+        $mode = $data['mode'];
+        $settings = config("najem_llm.depths.$depth");
+        $attachments = $data['attachments'] ?? [];
+
+        $legal = $this->catalog->legalKeywords($question) !== [];
+        $agents = array_slice($this->catalog->select($question), 0, $settings['agents']);
+        $sources = $this->memory->search($question, $mode === 'search' ? max(6, $settings['passages']) : $settings['passages'], $attachments);
+
+        $system = $this->systemPrompt($mode, $agents, $sources, $attachments, self::ATTACHMENT_BUDGET[$depth]);
+
+        $answer = null;
+        foreach ($this->candidates($legal, $data['provider'] ?? 'auto') as $provider) {
+            try {
+                $answer = $this->llm->complete($provider, $depth, $system, $messages);
+                break;
+            } catch (LlmUnavailable) {
+                continue;
+            }
+        }
+
+        $answer ??= [
+            'text' => $this->extractive($legal, $sources),
+            'provider' => ChatLog::PROVIDER_EXTRACTIVE,
+            'model' => null,
+        ];
+
+        $latency = (int) ((hrtime(true) - $started) / 1_000_000);
+        ChatLog::create([
+            'mode' => $mode,
+            'depth' => $depth,
+            'provider' => $answer['provider'],
+            'model' => $answer['model'],
+            'legal_context' => $legal,
+            'masked' => $masked,
+            'attachments' => count($attachments),
+            'sources' => count($sources),
+            'agents' => array_column($agents, 'id'),
+            'latency_ms' => $latency,
+        ]);
+
+        return response()->json([
+            'answer' => $this->privacy->mask($answer['text']),
+            'provider' => $answer['provider'],
+            'provider_label' => $answer['provider'] === ChatLog::PROVIDER_EXTRACTIVE ? 'من مصادرك مباشرة' : $this->llm->label($answer['provider']),
+            'model' => $answer['model'],
+            'depth' => $depth,
+            'mode' => $mode,
+            'legal_context' => $legal,
+            'masked' => $masked,
+            'agents' => array_map(fn (array $a) => ['id' => $a['id'], 'name' => $a['name_ar'] ?? $a['id'], 'company' => $a['company'] ?? null], $agents),
+            'sources' => array_map(fn (array $s) => ['name' => $s['name'], 'excerpt' => mb_substr($s['excerpt'], 0, 400)], $sources),
+            'latency_ms' => $latency,
+        ]);
+    }
+
+    /** @return list<string> */
+    private function candidates(bool $legal, string $chosen): array
+    {
+        if ($legal) {
+            return ['ollama'];
+        }
+        $available = $this->llm->available();
+        if ($chosen !== 'auto' && in_array($chosen, $available, true)) {
+            return array_values(array_unique([$chosen, ...$available]));
+        }
+
+        return $available;
+    }
+
+    private function systemPrompt(string $mode, array $agents, array $sources, array $attachments, int $budget): string
+    {
+        $org = OrganizationSetting::query()->first();
+        $orgLine = $org?->organization_name
+            ? "تعمل لصالح منشأة «{$org->organization_name}»".($org->emirate ? " في إمارة {$org->emirate}" : '').'.'
+            : 'تعمل لصالح منشأة في دولة الإمارات العربية المتحدة.';
+
+        $task = match ($mode) {
+            'slides' => "المطلوب عرض تقديمي. اكتب كل شريحة بعنوان من المستوى الثاني بالشكل «## الشريحة N: العنوان» ثم من ثلاث إلى خمس نقاط قصيرة، وأضف بعدها سطراً يبدأ بـ «ملاحظات المتحدث:». من ست إلى اثنتي عشرة شريحة ما لم يُطلب غير ذلك.",
+            'documents' => 'المطلوب مستند رسمي جاهز للاستخدام: عنوان، ثم أقسام بعناوين واضحة، بلغة عربية فصيحة مهنية تناسب الجهات في الإمارات. اترك الحقول المجهولة بين قوسين مربعين مثل [اسم الطرف الثاني].',
+            'search' => 'المطلوب إجابة مبنية على المصادر المرقمة أدناه فقط. اذكر رقم المصدر بين قوسين مربعين بعد كل معلومة مثل [2]. إن لم تكفِ المصادر فقل ذلك صراحة ولا تخمّن.',
+            default => 'أجب بإيجاز ووضوح، وابدأ بالجواب المباشر ثم التفاصيل عند الحاجة.',
+        };
+
+        $lines = [
+            'أنت «نجم بوت»، مساعد منصة نجم للذكاء الاصطناعي. '.$orgLine,
+            'اكتب بالعربية ما لم يكتب المستخدم بلغة أخرى. استخدم الدرهم الإماراتي للمبالغ، وضريبة القيمة المضافة 5%، والتقويم الميلادي.',
+            'المعلومات الشخصية في النص مخفية عمداً (مثل 784-****-*******- أو AE** ***)؛ لا تحاول استنتاجها.',
+            'إن تعلّق السؤال بالقانون أو الضرائب أو العمل فاذكر أن الإجابة إرشادية وأن القرار النهائي يُراجع مع مختص مرخّص في الدولة.',
+            $task,
+        ];
+
+        if ($agents !== []) {
+            $lines[] = "\nوكلاء نجم المكلّفون بهذا الطلب — أجب بخبرتهم:";
+            foreach ($agents as $agent) {
+                $lines[] = '- '.($agent['name_ar'] ?? $agent['id']).(isset($agent['description_ar']) ? ': '.$agent['description_ar'] : '');
+            }
+        }
+
+        if ($sources !== []) {
+            $lines[] = "\nمصادر من ملفات المنشأة والمرفقات (مرقمة):";
+            foreach ($sources as $i => $source) {
+                $lines[] = '['.($i + 1)."] ({$source['name']})\n{$source['excerpt']}";
+            }
+        }
+
+        if ($attachments !== [] && $mode !== 'search') {
+            $lines[] = "\nالملفات المرفقة بالرسالة:";
+            $share = intdiv($budget, max(1, count($attachments)));
+            foreach ($attachments as $file) {
+                $text = mb_substr($file['text'], 0, $share);
+                $cut = mb_strlen($file['text']) > $share ? "\n[… بقية الملف لم تُرسل]" : '';
+                $lines[] = "<file name=\"{$file['name']}\">\n{$text}{$cut}\n</file>";
+            }
+        }
+
+        return implode("\n", $lines);
+    }
+
+    private function extractive(bool $legal, array $sources): string
+    {
+        $intro = $legal
+            ? 'هذا سؤال قانوني، ونجم يبقي الأسئلة القانونية داخل خادمه المحلي ولا يرسلها إلى أي نموذج خارجي. النموذج المحلي غير جاهز الآن، لذلك هذه أقرب المقاطع من ملفاتك:'
+            : 'لم يُضبط نموذج لغوي بعد على الخادم (Claude أو OpenAI أو Gemini)، لذلك هذه أقرب المقاطع من ملفاتك ومرفقاتك:';
+
+        if ($sources === []) {
+            return $legal
+                ? 'هذا سؤال قانوني، ونجم يبقيه داخل خادمه المحلي. النموذج المحلي غير جاهز الآن، ولم نجد في ملفاتك ما يجيب عنه. أضف العقود أو المستندات ذات الصلة في الإعدادات ثم أعد السؤال.'
+                : 'لم يُضبط نموذج لغوي بعد على الخادم، ولم نجد في ملفاتك ما يجيب عن السؤال. يمكن للمسؤول إضافة مفتاح Claude أو OpenAI أو Gemini، أو رفع ملفات الذاكرة من الإعدادات.';
+        }
+
+        $parts = [$intro];
+        foreach (array_slice($sources, 0, 5) as $i => $source) {
+            $parts[] = '['.($i + 1)."] {$source['name']}\n".mb_substr($source['excerpt'], 0, 500);
+        }
+
+        return implode("\n\n", $parts);
+    }
+}

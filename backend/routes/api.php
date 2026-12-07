@@ -1,9 +1,12 @@
 <?php
 
 use App\Http\Controllers\Api\V1\AdminController;
+use App\Http\Controllers\Api\V1\ChatController;
+use App\Http\Controllers\Api\V1\PerformanceController;
 use App\Http\Controllers\Api\V1\InvoiceAuditController;
 use App\Http\Controllers\Api\V1\OllamaProxyController;
 use App\Http\Controllers\Api\V1\OrchestratorController;
+use App\Http\Controllers\Api\V1\SettingsController;
 use App\Http\Middleware\EnsureOrchestratorToken;
 use Illuminate\Support\Facades\Route;
 
@@ -40,4 +43,22 @@ Route::prefix('v1')
             Route::post('invoices/{reference}/reject', [AdminController::class, 'reject'])->where('reference', $reference)->name('invoices.reject');
             Route::get('workflows', [AdminController::class, 'workflows'])->name('workflows');
         });
+
+        // Organisation settings; the BFF checks the admin session before forwarding.
+        Route::prefix('settings')->name('settings.')->group(function () {
+            Route::get('/', [SettingsController::class, 'show'])->name('show');
+            Route::put('/', [SettingsController::class, 'update'])->name('update');
+            Route::post('files', [SettingsController::class, 'upload'])->middleware('throttle:30,1')->name('files.upload');
+            Route::get('files/{file}', [SettingsController::class, 'download'])->whereNumber('file')->name('files.download');
+            Route::delete('files/{file}', [SettingsController::class, 'destroy'])->whereNumber('file')->name('files.destroy');
+        });
+
+        // Najem Bot; the BFF checks the admin session before forwarding.
+        Route::prefix('chat')->name('chat.')->group(function () {
+            Route::get('providers', [ChatController::class, 'providers'])->name('providers');
+            Route::post('/', [ChatController::class, 'reply'])->middleware('throttle:30,1')->name('reply');
+            Route::post('extract', [ChatController::class, 'extract'])->middleware('throttle:30,1')->name('extract');
+        });
+
+        Route::get('performance', [PerformanceController::class, 'show'])->name('performance');
     });

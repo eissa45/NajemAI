@@ -28,7 +28,7 @@ const UNREACHABLE = 'تعذر الوصول إلى خادم نجم حالياً. 
 
 export async function backendRequest<T>(
   path: string,
-  init: { method?: 'GET' | 'POST'; body?: unknown; timeoutMs?: number } = {},
+  init: { method?: 'GET' | 'POST' | 'PUT' | 'DELETE'; body?: unknown; timeoutMs?: number } = {},
 ): Promise<BackendResult<T>> {
   const base = backendBaseUrl();
   if (!base) return { ok: false, status: 503, message: UNREACHABLE, reachable: false };
@@ -58,4 +58,28 @@ export async function backendRequest<T>(
   // anything else (HTML error pages, stack traces) is replaced.
   const message = typeof data?.message === 'string' && response.status < 500 ? data.message : UNREACHABLE;
   return { ok: false, status: response.status, message, reachable: true, data };
+}
+
+/**
+ * Raw call for uploads and downloads: multipart bodies go through untouched and the response
+ * is returned as is. Callers must not pass the backend's error text to the browser unread.
+ */
+export async function backendRaw(
+  path: string,
+  init: { method?: 'GET' | 'POST'; body?: FormData; timeoutMs?: number } = {},
+): Promise<Response | null> {
+  const base = backendBaseUrl();
+  if (!base) return null;
+  const token = process.env.NAJEM_ORCHESTRATOR_TOKEN?.trim();
+  try {
+    return await fetch(`${base}/${path.replace(/^\/+/, '')}`, {
+      method: init.method ?? 'GET',
+      headers: { Accept: 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      body: init.body,
+      cache: 'no-store',
+      signal: AbortSignal.timeout(init.timeoutMs ?? 60000),
+    });
+  } catch {
+    return null;
+  }
 }

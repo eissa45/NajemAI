@@ -338,17 +338,19 @@ test('the privacy step masks Emirates IDs and IBANs in what is sent, never the T
   assert.equal(plain(protectInvoice({ ...header, notes: undefined }, [lines[1]])).masked.length, 0);
 });
 
-const { editDag, LOCKED_STAGES } = load('lib/agents/dagEdit.ts');
+const { editDag, stagePolicy } = load('lib/agents/dagEdit.ts');
 
 test('workflow stages can be removed except the locked ones; agents keep at least one', () => {
-  const dag = buildDag('تدقيق فواتير الموردين ومطابقة أوامر الشراء', NAJEM_CATALOG, {});
+  const prompt = 'تدقيق فواتير الموردين ومطابقة أوامر الشراء';
+  const dag = buildDag(prompt, NAJEM_CATALOG, {});
   assert.equal(dag.stages.length, 6);
-  const edited = editDag(dag, ['notification', 'trigger', 'privacy_guard'], []);
+  const policy = stagePolicy(dag, prompt);
+  assert.equal(policy.decision_gate, 'money', 'invoices move money, so approval is locked');
+  const edited = editDag(dag, ['notification', 'trigger', 'privacy_guard', 'decision_gate'], [], policy);
   assert.deepEqual(plain(edited.stages.map(s => s.key)), ['trigger', 'privacy_guard', 'agent_core', 'decision_gate', 'system_sync']);
   assert.deepEqual(plain(edited.stages.map(s => s.order)), [1, 2, 3, 4, 5]);
   assert.deepEqual(plain(edited.edges.at(-1)), ['decision_gate', 'system_sync']);
   assert.equal(edited.edges.length, 4);
-  assert.deepEqual(plain(LOCKED_STAGES), ['trigger', 'privacy_guard', 'agent_core', 'decision_gate']);
   const ids = dag.agents.map(a => a.id);
   assert.ok(ids.length >= 2);
   assert.deepEqual(plain(editDag(dag, [], [ids[0]]).agents.map(a => a.id)), plain(ids.slice(1)));
@@ -385,19 +387,22 @@ test('admin sign-in is locked for 15 minutes after 5 failures', () => {
   assert.equal(limiter.blockedFor('1.2.3.4', now), 0);
 });
 
-test('every admin API route checks the session before calling the backend', () => {
-  const dir = at('src', 'app', 'api', 'admin');
+test('every admin, settings, chat and performance API route checks the session first', () => {
   const routes = [];
   const walk = d => fs.readdirSync(d, { withFileTypes: true }).forEach(e => (e.isDirectory() ? walk(path.join(d, e.name)) : e.name === 'route.ts' && routes.push(path.join(d, e.name))));
-  walk(dir);
-  assert.ok(routes.length >= 5);
+  for (const area of ['admin', 'settings', 'chat', 'performance']) {
+    const dir = at('src', 'app', 'api', area);
+    if (area === 'admin' || area === 'settings') assert.ok(fs.existsSync(dir), area);
+    if (fs.existsSync(dir)) walk(dir);
+  }
+  assert.ok(routes.length >= 8);
   for (const file of routes) {
     const source = fs.readFileSync(file, 'utf8');
-    if (file.includes(`${path.sep}session${path.sep}`)) {
+    if (file.includes(`${path.sep}admin${path.sep}session${path.sep}`)) {
       assert.match(source, /sameOrigin\(req\)/, 'sign-in and sign-out check the origin');
       continue;
     }
-    const handlers = source.match(/export async function (GET|POST|DELETE)/g) ?? [];
+    const handlers = source.match(/export async function (GET|POST|PUT|DELETE)/g) ?? [];
     const guards = source.match(/await adminGuard\(req\)/g) ?? [];
     assert.equal(guards.length, handlers.length, `${path.relative(FRONTEND, file)}: every handler is guarded`);
   }
@@ -427,4 +432,37 @@ test('a workflow reads as plain sentences with its own numbers and choices', () 
   assert.match(story[3], /20,000 درهم/);
   assert.equal(story[5], 'تصلك النتيجة على واتساب والبريد.');
   assert.equal(STAGE_TITLES.decision_gate, 'موافقتك');
+});
+
+const { parseSlides } = load('lib/chat/slides.ts');
+
+test('a slide deck answer is split into slides with points and speaker notes', () => {
+  const deck = parseSlides([
+    '## الشريحة 1: المقدمة',
+    '- من نحن',
+    '- ماذا نقدم',
+    'ملاحظات المتحدث: رحّب بالحضور.',
+    '## الشريحة 2: **الخطة**',
+    '1. الربع الأول',
+  ].join('\n'));
+  assert.deepEqual(plain(deck), [
+    { title: 'المقدمة', points: ['من نحن', 'ماذا نقدم'], notes: 'رحّب بالحضور.' },
+    { title: 'الخطة', points: ['الربع الأول'], notes: '' },
+  ]);
+  assert.deepEqual(plain(parseSlides('إجابة عادية\n- نقطة')), []);
+});
+
+test('approval is locked only for automations that act; reports like Nafis can drop it', () => {
+  const policyOf = id => {
+    const t = AUTOMATION_TEMPLATES.find(x => x.id === id);
+    return stagePolicy(buildDag(t.prompt, NAJEM_CATALOG, {}), t.prompt);
+  };
+  const nafis = policyOf('hr-emiratisation');
+  assert.equal(nafis.decision_gate, undefined, 'Emiratisation report needs no approval');
+  assert.equal(nafis.privacy_guard, 'privacy');
+  assert.equal(policyOf('ops-new-hire').decision_gate, 'people');
+  const gated = AUTOMATION_TEMPLATES.filter(t => stagePolicy(buildDag(t.prompt, NAJEM_CATALOG, {}), t.prompt).decision_gate);
+  assert.ok(gated.length > 0 && gated.length < AUTOMATION_TEMPLATES.length, 'some automations lock approval, some do not');
+  const legal = buildDag('رفع دعوى أمام المحكمة', NAJEM_CATALOG, {});
+  assert.equal(stagePolicy(legal, 'رفع دعوى أمام المحكمة').decision_gate, 'legal');
 });

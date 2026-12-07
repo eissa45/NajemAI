@@ -1,0 +1,198 @@
+'use client';
+
+import Link from 'next/link';
+import { usePathname, useSearchParams } from 'next/navigation';
+import { Suspense, useEffect, useState, type ComponentType } from 'react';
+import {
+  BarChart3,
+  FileSearch,
+  FileText,
+  Home,
+  Menu,
+  MessagesSquare,
+  Plus,
+  Presentation,
+  Search,
+  Settings,
+  ShieldCheck,
+  Sparkles,
+  Workflow,
+  X,
+} from 'lucide-react';
+import { NajemBrandMark } from '@/components/branding/NajemBrandMark';
+import { cn } from '@/lib/utils';
+
+type Section = 'chat' | 'work';
+
+interface Item {
+  href: string;
+  label: string;
+  icon: ComponentType<{ className?: string }>;
+  /** Highlighted entry (the bot itself). */
+  star?: boolean;
+  /** Matches when the path starts with href and, if given, the `mode` query equals this. */
+  mode?: string | null;
+}
+
+const CHAT: Item[] = [
+  { href: '/chat', label: 'نجم بوت', icon: Sparkles, star: true, mode: null },
+  { href: '/chat?new=1', label: 'محادثة جديدة', icon: Plus },
+  { href: '/chat?mode=slides', label: 'الشرائح', icon: Presentation, mode: 'slides' },
+  { href: '/chat?mode=documents', label: 'المستندات', icon: FileText, mode: 'documents' },
+  { href: '/chat?mode=search', label: 'البحث', icon: Search, mode: 'search' },
+  { href: '/performance', label: 'لوحة الأداء', icon: BarChart3 },
+];
+
+const WORK: Item[] = [
+  { href: '', label: 'الرئيسية', icon: Home },
+  { href: '/workflow', label: 'منشئ الأتمتة', icon: Workflow },
+  { href: '/invoices/audit', label: 'تدقيق الفواتير', icon: FileSearch },
+  { href: '/performance', label: 'لوحة الأداء', icon: BarChart3 },
+  { href: '/settings', label: 'الإعدادات', icon: Settings },
+  { href: '/admin', label: 'لوحة الإدارة', icon: ShieldCheck },
+];
+
+const SECTION_LABEL: Record<Section, string> = { chat: 'Chat', work: 'Work' };
+
+/**
+ * Side navigation in two sections. Chat holds the bot and its modes; Work holds the
+ * automation builder and every other section. The performance dashboard sits in both.
+ * Fixed at the start edge on large screens, a drawer on phones.
+ */
+export function AppSidebar({ locale }: { locale: string }) {
+  return (
+    <Suspense fallback={<SidebarView locale={locale} mode={null} />}>
+      <WithMode locale={locale} />
+    </Suspense>
+  );
+}
+
+function WithMode({ locale }: { locale: string }) {
+  return <SidebarView locale={locale} mode={useSearchParams().get('mode')} />;
+}
+
+function SidebarView({ locale, mode }: { locale: string; mode: string | null }) {
+  const pathname = usePathname();
+  const inChat = pathname.startsWith(`/${locale}/chat`);
+  const [section, setSection] = useState<Section>(inChat ? 'chat' : 'work');
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    if (inChat) setSection('chat');
+    setOpen(false);
+  }, [pathname, inChat]);
+
+  useEffect(() => {
+    if (!open) return;
+    const close = (event: KeyboardEvent) => event.key === 'Escape' && setOpen(false);
+    window.addEventListener('keydown', close);
+    return () => window.removeEventListener('keydown', close);
+  }, [open]);
+
+  const isCurrent = (item: Item) => {
+    const [path] = item.href.split('?');
+    const href = `/${locale}${path}`;
+    if (item.href === '') return pathname === href;
+    if (!pathname.startsWith(href)) return false;
+    if (item.mode === undefined) return !item.href.includes('?');
+    return mode === item.mode;
+  };
+
+  const items = section === 'chat' ? CHAT : WORK;
+
+  const panel = (
+    <nav aria-label="التنقل الرئيسي" className="flex h-full flex-col gap-4 p-3">
+      <Link href={`/${locale}`} className="self-start rounded-[14px] bg-[#F4F7FC] px-3 py-1.5" aria-label="نجم للذكاء الاصطناعي — الرئيسية">
+        <NajemBrandMark height={30} priority />
+      </Link>
+
+      <div role="tablist" aria-label="أقسام القائمة" className="grid grid-cols-2 gap-1 rounded-[14px] p-1 shadow-well">
+        {(['chat', 'work'] as Section[]).map(key => (
+          <button
+            key={key}
+            type="button"
+            role="tab"
+            aria-selected={section === key}
+            onClick={() => setSection(key)}
+            className={cn(
+              'flex items-center justify-center gap-2 rounded-[10px] py-2 text-sm font-medium transition-colors',
+              section === key ? 'bg-white/[0.08] text-ink shadow-raised-sm' : 'text-mist hover:text-ink',
+            )}
+          >
+            {key === 'chat' ? <MessagesSquare className="h-4 w-4" aria-hidden /> : <Workflow className="h-4 w-4" aria-hidden />}
+            <span dir="ltr">{SECTION_LABEL[key]}</span>
+          </button>
+        ))}
+      </div>
+
+      <ul role="tabpanel" aria-label={SECTION_LABEL[section]} className="flex flex-col gap-1">
+        {items.map(item => {
+          const current = isCurrent(item);
+          const Icon = item.icon;
+          return (
+            <li key={item.href + item.label}>
+              <Link
+                href={`/${locale}${item.href}`}
+                aria-current={current ? 'page' : undefined}
+                className={cn(
+                  'flex items-center gap-3 rounded-[12px] px-3 py-2.5 text-sm transition-colors',
+                  current ? 'bg-white/[0.07] text-ink' : 'text-mist hover:bg-white/[0.04] hover:text-ink',
+                  item.star && 'font-semibold',
+                )}
+              >
+                <Icon className={cn('h-[18px] w-[18px] shrink-0', item.star ? 'text-najem-cyan' : current ? 'text-ink' : 'text-mist')} />
+                <span className="min-w-0 flex-1 truncate">{item.label}</span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+
+      <p className="mt-auto px-3 text-xs leading-6 text-mist">بياناتك تُخفى قبل أن تصل إلى أي نموذج خارجي.</p>
+    </nav>
+  );
+
+  return (
+    <>
+      {/* Phone bar */}
+      <header className="sticky top-0 z-40 flex items-center justify-between gap-3 bg-night/80 px-3 py-2 backdrop-blur-xl lg:hidden">
+        <Link href={`/${locale}`} className="rounded-[12px] bg-[#F4F7FC] px-2.5 py-1" aria-label="نجم للذكاء الاصطناعي — الرئيسية">
+          <NajemBrandMark height={26} />
+        </Link>
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-expanded={open}
+          aria-controls="app-drawer"
+          className="flex h-10 w-10 items-center justify-center rounded-[12px] text-ink shadow-raised-sm"
+        >
+          <Menu className="h-5 w-5" aria-hidden />
+          <span className="sr-only">القائمة</span>
+        </button>
+      </header>
+
+      {/* Desktop rail */}
+      <aside className="fixed inset-y-3 start-3 z-40 hidden w-60 overflow-y-auto rounded-[22px] bg-night/80 shadow-raised backdrop-blur-xl lg:block">
+        {panel}
+      </aside>
+
+      {/* Phone drawer */}
+      {open && (
+        <div className="fixed inset-0 z-50 lg:hidden">
+          <button type="button" aria-label="إغلاق القائمة" className="absolute inset-0 bg-black/60" onClick={() => setOpen(false)} />
+          <aside id="app-drawer" className="absolute inset-y-0 start-0 w-[min(18rem,85vw)] overflow-y-auto bg-night shadow-raised">
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              className="absolute end-3 top-3 flex h-9 w-9 items-center justify-center rounded-[10px] text-mist hover:text-ink"
+            >
+              <X className="h-5 w-5" aria-hidden />
+              <span className="sr-only">إغلاق</span>
+            </button>
+            {panel}
+          </aside>
+        </div>
+      )}
+    </>
+  );
+}

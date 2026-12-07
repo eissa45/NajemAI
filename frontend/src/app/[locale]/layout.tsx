@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { Toaster } from 'sonner';
 import { SiteFooter } from '@/components/site/SiteFooter';
-import { SiteNav } from '@/components/site/SiteNav';
+import { AppSidebar } from '@/components/site/AppSidebar';
 import { DIRECTION, LOCALES, isLocale } from '@/lib/i18n';
 import '../globals.css';
 
@@ -39,10 +39,12 @@ export default async function LocaleLayout({ children, params }: { children: Rea
         <a href="#content" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:start-3 focus:z-50 focus:rounded-xl focus:bg-najem-cyan focus:px-4 focus:py-2 focus:text-night">
           انتقل إلى المحتوى
         </a>
-        <SiteNav locale={locale} />
-        {/* The page scrolls as a whole; nothing clips content below the first screen. */}
-        <main id="content">{children}</main>
-        <SiteFooter locale={locale} />
+        <AppSidebar locale={locale} />
+        {/* The page scrolls as a whole; on large screens it sits beside the fixed side rail. */}
+        <div className="lg:ps-[16.5rem]">
+          <main id="content">{children}</main>
+          <SiteFooter locale={locale} />
+        </div>
         <Toaster dir={DIRECTION[locale]} theme="dark" position="top-center" richColors closeButton />
       </body>
     </html>
