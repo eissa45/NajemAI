@@ -1,20 +1,24 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, CheckCircle2, FileText, Loader2, Minus, Plus, Send, Trash2, Upload, X, XCircle } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, ClipboardCheck, FileText, Loader2, Minus, Plus, Send, ShieldCheck, Trash2, Upload, X, XCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { DecisionGatePill } from '@/components/invoices/DecisionGatePill';
+import { InvoiceReviewDialog } from '@/components/invoices/InvoiceReviewDialog';
+import { InvoiceSteps } from '@/components/invoices/InvoiceSteps';
 import { NeuroButton, NeuroCard, NeuroInput, NeuroPill } from '@/components/neuromorphic/NeuroPrimitives';
 import { NajemBrandMark } from '@/components/branding/NajemBrandMark';
 import { findAgent } from '@/lib/agents/catalog';
 import { formatAed, isValidTrn, MAX_QUANTITY, MAX_UNIT_PRICE } from '@/lib/invoices/invoiceMath';
 import { auditInvoice, invoiceKey, readInvoiceText, type AuditNote, type ReadInvoice } from '@/lib/invoices/invoiceReader';
+import { DEFAULT_STEPS, normalizeSteps, protectInvoice, type StepId } from '@/lib/invoices/invoiceSteps';
 import type { OcrProgress } from '@/lib/invoices/ocr';
 import type { InvoiceHeader, PostLedgerResult } from '@/types/automation';
 import { cn } from '@/lib/utils';
 
 const UPLOAD_ACCEPT = '.pdf,.csv,.txt,.png,.jpg,.jpeg,.webp';
 const SEEN_KEY = 'najem.audited-invoices';
+const STEPS_KEY = 'najem.invoice-steps';
 
 type Source = { name: string; kind: 'pdf' | 'image' | 'text'; url: string; text?: string; note?: string; ocr?: boolean };
 
@@ -66,9 +70,30 @@ export function InvoiceAuditSplitView() {
   const [ocr, setOcr] = useState<OcrProgress | null>(null);
   const [view, setView] = useState<'original' | 'rebuilt'>('rebuilt');
   const [seen, setSeen] = useState<string[]>([]);
+  const [steps, setSteps] = useState<StepId[]>(DEFAULT_STEPS);
+  const [reviewing, setReviewing] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
+  const has = (id: StepId) => steps.includes(id);
 
-  useEffect(() => setSeen(readSeen()), []);
+  useEffect(() => {
+    setSeen(readSeen());
+    try {
+      const saved = localStorage.getItem(STEPS_KEY);
+      if (saved) setSteps(normalizeSteps(JSON.parse(saved)));
+    } catch {
+      // Unreadable choice: keep the default procedure.
+    }
+  }, []);
+
+  const changeSteps = (next: StepId[]) => {
+    const valid = normalizeSteps(next);
+    setSteps(valid);
+    try {
+      localStorage.setItem(STEPS_KEY, JSON.stringify(valid));
+    } catch {
+      // Private mode: the choice lasts for this visit only.
+    }
+  };
   useEffect(() => () => {
     if (source) URL.revokeObjectURL(source.url);
   }, [source]);
@@ -83,6 +108,13 @@ export function InvoiceAuditSplitView() {
       ),
     [header, lines, stated, seen, source?.ocr],
   );
+
+  // What leaves the browser: masked by the privacy step when it is part of the procedure.
+  const outgoing = useMemo(() => {
+    const plainLines = totals.lines.map(({ description, quantity, unit_price, taxable }) => ({ description: description.trim(), quantity, unit_price, taxable }));
+    return has('privacy') ? protectInvoice(header, plainLines) : { header, lines: plainLines, masked: [] };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- has() reads steps
+  }, [header, totals, steps]);
 
   async function upload(file: File) {
     const kind: Source['kind'] | null = /\.pdf$/i.test(file.name) || file.type === 'application/pdf'
@@ -174,11 +206,7 @@ export function InvoiceAuditSplitView() {
       const response = await fetch('/api/invoices', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          action: 'post',
-          invoice: header,
-          lines: totals.lines.map(({ description, quantity, unit_price, taxable }) => ({ description: description.trim(), quantity, unit_price, taxable })),
-        }),
+        body: JSON.stringify({ action: 'post', invoice: outgoing.header, lines: outgoing.lines }),
       });
       const body = await response.json().catch(() => null);
       if (!response.ok || !body) {
@@ -186,6 +214,7 @@ export function InvoiceAuditSplitView() {
         throw new Error((typeof body?.error === 'string' ? body.error : 'تعذر ترحيل الفاتورة.') + suffix);
       }
       setPosted(body);
+      setReviewing(false);
       const key = invoiceKey(header);
       if (key) {
         try {
@@ -206,7 +235,33 @@ export function InvoiceAuditSplitView() {
   return (
     // RTL: the first column sits on the right (live editor), the second on the left (document).
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-2">
-      <AgentNotes notes={notes} reading={reading} ocr={ocr} />
+      <InvoiceSteps steps={steps} onChange={changeSteps} />
+
+      {has('audit') ? (
+        <AgentNotes notes={notes} reading={reading} ocr={ocr} />
+      ) : (
+        reading && (
+          <NeuroCard className="lg:col-span-2" aria-live="polite">
+            <NeuroPill tone="info">
+              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+              {ocr ? `${ocr.label} ${ocr.percent}%` : 'يقرأ مدقق استلام الفواتير الملف'}
+            </NeuroPill>
+          </NeuroCard>
+        )
+      )}
+
+      {reviewing && (
+        <InvoiceReviewDialog
+          header={outgoing.header}
+          totals={totals}
+          notes={has('audit') ? notes : null}
+          privacy={has('privacy')}
+          masked={outgoing.masked}
+          posting={posting}
+          onConfirm={post}
+          onClose={() => setReviewing(false)}
+        />
+      )}
 
       <NeuroCard className="flex min-w-0 flex-col gap-5" aria-label="محرر البنود">
         <h2 className="text-base font-bold">بيانات الفاتورة والبنود</h2>
@@ -311,11 +366,18 @@ export function InvoiceAuditSplitView() {
 
         <div className="flex flex-wrap items-center gap-3">
           <DecisionGatePill decision={totals.decision} thresholdAed={totals.threshold_aed} />
-          <NeuroButton tone="primary" onClick={post} disabled={!canPost} className="ms-auto">
-            {posting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-            ترحيل إلى دفتر الأستاذ
+          <NeuroButton tone="primary" onClick={() => (has('review') ? setReviewing(true) : post())} disabled={!canPost} className="ms-auto">
+            {posting ? <Loader2 className="h-4 w-4 animate-spin" /> : has('review') ? <ClipboardCheck className="h-4 w-4" /> : <Send className="h-4 w-4" />}
+            {has('review') ? 'مراجعة قبل الترحيل' : 'ترحيل إلى دفتر الأستاذ'}
           </NeuroButton>
         </div>
+
+        {has('privacy') && outgoing.masked.length > 0 && (
+          <p className="flex items-start gap-2 text-xs text-mist">
+            <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-najem-cyan" aria-hidden />
+            سيُخفي حارس الخصوصية {outgoing.masked.length === 1 ? 'قيمة واحدة' : `${outgoing.masked.length} قيم`} (رقم هوية أو آيبان) قبل الإرسال: {outgoing.masked.map(m => m.field).join('، ')}.
+          </p>
+        )}
 
         {posted && (
           <NeuroCard inset className="flex flex-col gap-2 p-4 text-sm" aria-live="polite">
@@ -346,10 +408,12 @@ export function InvoiceAuditSplitView() {
         <div className="flex flex-wrap items-center gap-2">
           <FileText className="h-4 w-4 shrink-0" aria-hidden />
           <h2 className="me-auto truncate text-base font-bold">معاينة فاتورة المورد</h2>
-          <NeuroButton tone="primary" onClick={() => fileInput.current?.click()} disabled={reading}>
-            {reading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
-            رفع فاتورة
-          </NeuroButton>
+          {has('upload') && (
+            <NeuroButton tone="primary" onClick={() => fileInput.current?.click()} disabled={reading}>
+              {reading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
+              رفع فاتورة
+            </NeuroButton>
+          )}
           <input
             ref={fileInput}
             type="file"
@@ -407,7 +471,7 @@ export function InvoiceAuditSplitView() {
               <X className="h-4 w-4" />
             </NeuroButton>
           </div>
-        ) : (
+        ) : has('upload') && (
           <button
             type="button"
             onClick={() => fileInput.current?.click()}

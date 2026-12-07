@@ -309,3 +309,29 @@ test('the locale redirect leaves the OCR engine and other static files alone', (
     assert.equal(redirected(p), false, p);
   for (const p of ['/', '/workflow', '/invoices/audit', '/ocrx']) assert.equal(redirected(p), true, p);
 });
+
+const { INVOICE_STEPS, DEFAULT_STEPS, normalizeSteps, protectInvoice } = load('lib/invoices/invoiceSteps.ts');
+
+test('optional invoice steps can be removed and added back; the gate and the posting cannot', () => {
+  assert.deepEqual(plain(DEFAULT_STEPS), ['upload', 'privacy', 'audit', 'review', 'gate', 'post']);
+  assert.deepEqual(plain(INVOICE_STEPS.filter(s => s.locked).map(s => s.id)), ['gate', 'post']);
+  assert.deepEqual(plain(normalizeSteps([])), ['gate', 'post'], 'removing everything keeps the locked steps');
+  assert.deepEqual(plain(normalizeSteps(['post', 'review', 'privacy', 'nonsense'])), ['privacy', 'review', 'gate', 'post'], 'order and validity are restored');
+  assert.deepEqual(plain(normalizeSteps('garbage')), plain(DEFAULT_STEPS));
+});
+
+test('the privacy step masks Emirates IDs and IBANs in what is sent, never the TRN', () => {
+  const header = { supplier_name: 'Gulf Supplies', supplier_trn: '100123456700003', invoice_number: 'INV-9', invoice_date: '2026-12-01', po_reference: 'PO-1', notes: 'حوّل إلى AE07 0331 2345 6789 0123 456' };
+  const lines = [
+    { description: 'أتعاب موظف هوية 784-1990-1234567-8', quantity: 1, unit_price: 100, taxable: true },
+    { description: 'Steel beams', quantity: 2, unit_price: 50, taxable: true },
+  ];
+  const out = plain(protectInvoice(header, lines));
+  assert.equal(out.header.supplier_trn, '100123456700003');
+  assert.equal(out.header.notes, 'حوّل إلى AE** *** **** **** **** ***');
+  assert.equal(out.lines[0].description, 'أتعاب موظف هوية 784-****-*******-8');
+  assert.equal(out.lines[1].description, 'Steel beams');
+  assert.deepEqual(out.masked.map(m => m.field), ['الملاحظات', 'وصف البند 1']);
+  assert.equal(out.lines[0].quantity, 1);
+  assert.equal(plain(protectInvoice({ ...header, notes: undefined }, [lines[1]])).masked.length, 0);
+});
