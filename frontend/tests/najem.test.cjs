@@ -256,3 +256,56 @@ test('the audit agents flag missing TRN, future dates, duplicates and the 50,000
   assert.deepEqual(severity(again, 'FIN-025'), ['error'], 'same supplier and number seen before');
   assert.deepEqual(severity(auditInvoice({ ...header, supplier_trn: '200123456700003' }, lines, { today: '2026-12-08' }).notes, 'FIN-004'), ['warning']);
 });
+
+const { ocrLines } = load('lib/invoices/ocrLines.ts');
+
+test('OCR words are put back into rows, Arabic right to left', () => {
+  const word = (text, x0, y0, x1 = x0 + 40 * text.length / 4, y1 = y0 + 30) => ({ text, bbox: { x0, y0, x1, y1 } });
+  // Column blocks as Tesseract returns them: all labels first, then all numbers.
+  const words = [
+    word('الإجمالي', 1050, 752), word('المستحق', 930, 752),
+    word('جسور', 1100, 452), word('حديدية', 990, 450),
+    word('45,057.14', 300, 750),
+    word('10', 300, 452), word('3,000.00', 420, 451), word('30,000.00', 620, 452),
+    word('TAX', 60, 62), word('INVOICE', 130, 62),
+  ];
+  assert.equal(ocrLines(words), ['INVOICE TAX'.split(' ').reverse().join(' '), 'جسور حديدية 30,000.00 3,000.00 10', 'الإجمالي المستحق 45,057.14'].join('\n'));
+});
+
+test('a scanned Arabic invoice image is read by OCR and audited', { timeout: 120_000 }, async () => {
+  require('child_process').execFileSync(process.execPath, [at('scripts', 'copy-ocr-assets.cjs')]);
+  for (const file of ['worker.min.js', 'core/tesseract-core-simd-lstm.wasm.js', 'lang/ara.traineddata.gz', 'lang/eng.traineddata.gz'])
+    assert.ok(fs.existsSync(at('public', 'ocr', file)), file + ' is served from this site');
+
+  const { createWorker, OEM, PSM } = require('tesseract.js');
+  const worker = await createWorker(['ara', 'eng'], OEM.LSTM_ONLY, { langPath: at('public', 'ocr', 'lang'), gzip: true, cacheMethod: 'none' });
+  try {
+    // Same settings as src/lib/invoices/ocr.ts.
+    await worker.setParameters({ tessedit_pageseg_mode: PSM.AUTO, preserve_interword_spaces: '1' });
+    const { data } = await worker.recognize(at('tests', 'fixtures', 'scanned-invoice.png'), {}, { blocks: true, text: true });
+    const words = data.blocks.flatMap(b => b.paragraphs.flatMap(p => p.lines.flatMap(l => l.words)));
+    const read = plain(readInvoiceText(ocrLines(words), 'scanned-invoice.png'));
+
+    assert.match(read.header.supplier_name, /مؤسسة الخليج للتوريدات الإنشائية/);
+    assert.equal(read.header.supplier_trn, '100123456700003');
+    assert.equal(read.header.invoice_number, 'INV-2026-0042');
+    assert.equal(read.header.invoice_date, '2026-12-01');
+    assert.deepEqual(read.lines.map(l => [l.quantity, l.unit_price]), [[10, 3000], [1, 12857.14]]);
+    assert.deepEqual(read.stated, { subtotal: 42857.14, vat: 2200, total: 45057.14 });
+
+    const { notes } = auditInvoice(read.header, read.lines, { stated: read.stated, today: '2026-12-08', ocr: true });
+    assert.deepEqual(plain(notes.filter(n => n.severity === 'error').map(n => n.agent)), ['FIN-002', 'FIN-002'], 'the printed VAT is wrong');
+    assert.ok(notes.some(n => n.agent === 'FIN-001' && n.severity === 'warning' && /التعرّف الضوئي/.test(n.text)), 'asks for a check against the original');
+  } finally {
+    await worker.terminate();
+  }
+});
+
+test('the locale redirect leaves the OCR engine and other static files alone', () => {
+  const source = fs.readFileSync(at('src', 'middleware.ts'), 'utf8');
+  const [, pattern] = source.match(/matcher: \['([^']+)'\]/);
+  const redirected = pathname => new RegExp('^' + pattern + '$').test(pathname);
+  for (const p of ['/ocr/worker.min.js', '/ocr/lang/ara.traineddata.gz', '/assets/branding/najem-logo.png', '/api/invoices/read', '/ar/workflow'])
+    assert.equal(redirected(p), false, p);
+  for (const p of ['/', '/workflow', '/invoices/audit', '/ocrx']) assert.equal(redirected(p), true, p);
+});

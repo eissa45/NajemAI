@@ -9,13 +9,14 @@ import { NajemBrandMark } from '@/components/branding/NajemBrandMark';
 import { findAgent } from '@/lib/agents/catalog';
 import { formatAed, isValidTrn, MAX_QUANTITY, MAX_UNIT_PRICE } from '@/lib/invoices/invoiceMath';
 import { auditInvoice, invoiceKey, readInvoiceText, type AuditNote, type ReadInvoice } from '@/lib/invoices/invoiceReader';
+import type { OcrProgress } from '@/lib/invoices/ocr';
 import type { InvoiceHeader, PostLedgerResult } from '@/types/automation';
 import { cn } from '@/lib/utils';
 
 const UPLOAD_ACCEPT = '.pdf,.csv,.txt,.png,.jpg,.jpeg,.webp';
 const SEEN_KEY = 'najem.audited-invoices';
 
-type Source = { name: string; kind: 'pdf' | 'image' | 'text'; url: string; text?: string; note?: string };
+type Source = { name: string; kind: 'pdf' | 'image' | 'text'; url: string; text?: string; note?: string; ocr?: boolean };
 
 const readSeen = (): string[] => {
   try {
@@ -62,6 +63,7 @@ export function InvoiceAuditSplitView() {
   const [source, setSource] = useState<Source | null>(null);
   const [stated, setStated] = useState<ReadInvoice['stated'] | null>(null);
   const [reading, setReading] = useState(false);
+  const [ocr, setOcr] = useState<OcrProgress | null>(null);
   const [view, setView] = useState<'original' | 'rebuilt'>('rebuilt');
   const [seen, setSeen] = useState<string[]>([]);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -77,9 +79,9 @@ export function InvoiceAuditSplitView() {
       auditInvoice(
         header,
         lines.map(l => ({ description: l.description, quantity: toNumber(l.quantity), unit_price: toNumber(l.unit_price), taxable: l.taxable })),
-        { stated, seen },
+        { stated, seen, ocr: Boolean(source?.ocr) },
       ),
-    [header, lines, stated, seen],
+    [header, lines, stated, seen, source?.ocr],
   );
 
   async function upload(file: File) {
@@ -99,6 +101,7 @@ export function InvoiceAuditSplitView() {
     try {
       let text = '';
       let note: string | undefined;
+      let scanned = kind === 'image';
       if (kind === 'pdf') {
         const form = new FormData();
         form.append('file', file);
@@ -106,15 +109,25 @@ export function InvoiceAuditSplitView() {
         const body = await response.json().catch(() => null);
         if (!response.ok || !body) throw new Error(typeof body?.error === 'string' ? body.error : 'تعذرت قراءة الفاتورة.');
         text = body.text;
-        if (body.scanned) note = 'ملف PDF ممسوح ضوئياً بلا نص قابل للقراءة؛ أدخل البيانات بجانب الأصل.';
+        scanned = Boolean(body.scanned);
       } else if (kind === 'text') {
         text = await file.text();
-      } else {
-        note = 'قراءة الصور تحتاج نموذج تعرّف ضوئي غير مفعّل بعد؛ أدخل البيانات بجانب الصورة.';
+      }
+
+      if (scanned) {
+        // Photos and scans: optical recognition in this browser; the file is not uploaded.
+        setOcr({ label: 'تحميل محرك التعرّف الضوئي', percent: 0 });
+        const { ocrImage, ocrPdf } = await import('@/lib/invoices/ocr');
+        try {
+          text = kind === 'pdf' ? (await ocrPdf(file, setOcr)).text : await ocrImage(file, setOcr);
+        } catch {
+          throw new Error('تعذر التعرّف على نص الفاتورة الممسوحة؛ أدخل البيانات بجانب الأصل.');
+        }
+        if (text.replace(/\s/g, '').length < 20) note = 'لم يُعثر على نص واضح في الصورة؛ جرّب صورة أوضح أو أدخل البيانات يدوياً.';
       }
 
       const read = readInvoiceText(text, file.name);
-      setSource({ name: file.name, kind, url: URL.createObjectURL(file), text: kind === 'text' ? text.slice(0, 20000) : undefined, note });
+      setSource({ name: file.name, kind, url: URL.createObjectURL(file), text: kind === 'text' ? text.slice(0, 20000) : undefined, note, ocr: scanned });
       setView('original');
       setHeader(read.header);
       setLines(
@@ -124,11 +137,12 @@ export function InvoiceAuditSplitView() {
       );
       setStated(read.stated);
       if (note) toast.warning(note);
-      else toast.success(`قرأ مدقق استلام الفواتير ${read.lines.length} ${read.lines.length === 1 ? 'بنداً' : 'بنود'} و${read.found.length} حقلاً من ${file.name}.`);
+      else toast.success(`قرأ مدقق استلام الفواتير${scanned ? ' بالتعرّف الضوئي' : ''} ${read.lines.length} ${read.lines.length === 1 ? 'بنداً' : 'بنود'} و${read.found.length} حقلاً من ${file.name}.`);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'تعذرت قراءة الفاتورة.');
     } finally {
       setReading(false);
+      setOcr(null);
     }
   }
 
@@ -192,7 +206,7 @@ export function InvoiceAuditSplitView() {
   return (
     // RTL: the first column sits on the right (live editor), the second on the left (document).
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-2">
-      <AgentNotes notes={notes} reading={reading} fileName={source?.name} />
+      <AgentNotes notes={notes} reading={reading} ocr={ocr} />
 
       <NeuroCard className="flex min-w-0 flex-col gap-5" aria-label="محرر البنود">
         <h2 className="text-base font-bold">بيانات الفاتورة والبنود</h2>
@@ -406,7 +420,7 @@ export function InvoiceAuditSplitView() {
             className="flex items-center gap-3 rounded-2xl border border-dashed border-white/15 px-4 py-3 text-start text-xs text-mist transition-colors hover:border-najem-cyan/60 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-najem-cyan"
           >
             <Upload className="h-5 w-5 shrink-0 text-najem-cyan" aria-hidden />
-            <span className="min-w-0 flex-1">اسحب فاتورة المورد هنا أو اضغط للرفع. يقرأ مدقق استلام الفواتير ملفات PDF وCSV ويملأ البنود، ثم يبدي الوكلاء ملاحظاتهم.</span>
+            <span className="min-w-0 flex-1">اسحب فاتورة المورد هنا أو اضغط للرفع. يقرأ مدقق استلام الفواتير ملفات PDF وCSV والصور والفواتير الممسوحة ضوئياً ويملأ البنود، ثم يبدي الوكلاء ملاحظاتهم. تُقرأ الصور داخل متصفحك ولا تُرفع.</span>
           </button>
         )}
 
@@ -484,7 +498,7 @@ const SEVERITY = {
 } as const;
 
 /** The audit notes, one row per finding, signed by the agent that made it. */
-function AgentNotes({ notes, reading, fileName }: { notes: AuditNote[]; reading: boolean; fileName?: string }) {
+function AgentNotes({ notes, reading, ocr }: { notes: AuditNote[]; reading: boolean; ocr: OcrProgress | null }) {
   const order = { error: 0, warning: 1, ok: 2 };
   const sorted = [...notes].sort((a, b) => order[a.severity] - order[b.severity]);
   const errors = notes.filter(n => n.severity === 'error').length;
@@ -497,7 +511,13 @@ function AgentNotes({ notes, reading, fileName }: { notes: AuditNote[]; reading:
         {reading ? (
           <NeuroPill tone="info">
             <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
-            يقرأ مدقق استلام الفواتير {fileName ?? 'الملف'}
+            {ocr ? (
+              <span>
+                {ocr.label} <span className="tabular-nums" dir="ltr">{ocr.percent}%</span>
+              </span>
+            ) : (
+              'يقرأ مدقق استلام الفواتير الملف'
+            )}
           </NeuroPill>
         ) : (
           <>

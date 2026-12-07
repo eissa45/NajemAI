@@ -40,7 +40,7 @@ const AMOUNT = String.raw`(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)`;
 function labelled(lines: string[], labels: RegExp, skip?: RegExp): number | null {
   for (const line of [...lines].reverse()) {
     if (!labels.test(line) || (skip && skip.test(line))) continue;
-    const numbers = Array.from(line.replace(/\d+(?:\.\d+)?\s*%/g, ' ').matchAll(new RegExp(AMOUNT, 'g')), m => amount(m[1])).filter((n): n is number => n !== null);
+    const numbers = Array.from(line.replace(/\d+(?:\.\d+)?\s*%|%\s*\d+(?:\.\d+)?/g, ' ').matchAll(new RegExp(AMOUNT, 'g')), m => amount(m[1])).filter((n): n is number => n !== null);
     if (numbers.length) return numbers[numbers.length - 1];
   }
   return null;
@@ -83,13 +83,17 @@ function readLines(rows: string[]): InvoiceLine[] {
     const tokens = row.split(' ');
     let end = tokens.length;
     while (end > 0 && NUMBER_TOKEN.test(tokens[end - 1])) end--;
-    let line = readRow(tokens.slice(0, end), tokens.slice(end));
-    if (!line) {
-      // Right-to-left PDFs often come out mirrored: numbers first, last column first.
-      let start = 0;
-      while (start < tokens.length && NUMBER_TOKEN.test(tokens[start])) start++;
-      line = readRow(tokens.slice(start), tokens.slice(0, start).reverse());
-    }
+    // Numbers after the description, or before it (right-to-left PDFs come out
+    // mirrored); either way the columns may be in reading or in visual order.
+    let start = 0;
+    while (start < tokens.length && NUMBER_TOKEN.test(tokens[start])) start++;
+    const after = tokens.slice(end);
+    const before = tokens.slice(0, start);
+    const line =
+      readRow(tokens.slice(0, end), after) ??
+      readRow(tokens.slice(0, end), [...after].reverse()) ??
+      readRow(tokens.slice(start), [...before].reverse()) ??
+      readRow(tokens.slice(start), before);
     if (line) out.push(line);
   }
   return out;
@@ -117,7 +121,11 @@ function readCsv(text: string): InvoiceLine[] | null {
 
 export function readInvoiceText(raw: string, fileName = ''): ReadInvoice {
   const text = normalizeDigits(raw);
-  const rows = text.split(/\r?\n/).map(r => r.replace(/\s+/g, ' ').trim()).filter(Boolean);
+  const rows = text
+    .split(/\r?\n/)
+    // OCR glues Arabic words to the number beside them ("حديدية30,000.00").
+    .map(r => r.replace(/([؀-ۿ])(\d)/g, '$1 $2').replace(/(\d)([؀-ۿ])/g, '$1 $2').replace(/\s+/g, ' ').trim())
+    .filter(Boolean);
   const found: ReadInvoice['found'] = [];
 
   const csvLines = /\.(csv|tsv)$/i.test(fileName) ? readCsv(text) : null;
@@ -145,7 +153,7 @@ export function readInvoiceText(raw: string, fileName = ''): ReadInvoice {
     rows.find(r => /^(supplier|vendor|from|seller|المورد|اسم المورد|من)\s*[:：]/i.test(r))?.replace(/^[^:：]+[:：]\s*/, '') ??
     // Otherwise the first line of words, without the document title printed beside it.
     rows
-      .map(r => r.replace(/(tax invoice|invoice|فاتورة ضريبية|فاتورة)/gi, ' ').replace(/\s+/g, ' ').trim())
+      .map(r => r.replace(/(tax invoice|invoice tax|invoice|فاتورة ضريبية|فاتورة)/gi, ' ').replace(/\s+/g, ' ').trim())
       .find(r => !/\d{4,}/.test(r) && !/(description|qty|quantity|البيان|الكمية|الوصف|date|تاريخ)/i.test(r) && /[A-Za-z؀-ۿ]{3}/.test(r));
   const supplierName = (supplierLine ?? '').slice(0, 255);
   if (supplierName) found.push('supplier_name');
@@ -177,7 +185,7 @@ const off = (a: number, b: number) => Math.abs(a - b) > 0.05;
 export function auditInvoice(
   header: InvoiceHeader,
   lines: InvoiceLine[],
-  options: { stated?: ReadInvoice['stated'] | null; seen?: string[]; today?: string; thresholdAed?: number } = {},
+  options: { stated?: ReadInvoice['stated'] | null; seen?: string[]; today?: string; thresholdAed?: number; ocr?: boolean } = {},
 ): { totals: InvoiceTotals; notes: AuditNote[] } {
   const totals = calculateInvoice(lines, options.thresholdAed ?? DEFAULT_THRESHOLD_AED);
   const notes: AuditNote[] = [];
@@ -198,7 +206,8 @@ export function auditInvoice(
     const days = (Date.parse(today) - Date.parse(header.invoice_date)) / 86_400_000;
     if (days > 365) add('FIN-001', 'warning', `الفاتورة أقدم من سنة (${Math.floor(days)} يوماً)؛ راجع مدة استرداد ضريبة المدخلات.`);
   }
-  if (!missing.length && lines.length && !notes.some(n => n.agent === 'FIN-001')) add('FIN-001', 'ok', `بيانات الفاتورة مكتملة، ${lines.length} ${lines.length === 1 ? 'بند' : 'بنود'}.`);
+  if (options.ocr) add('FIN-001', 'warning', 'قُرئت الفاتورة بالتعرّف الضوئي؛ طابق الأرقام والرقم الضريبي مع الأصل قبل الترحيل.');
+  if (!missing.length && lines.length && !notes.some(n => n.agent === 'FIN-001' && n.severity !== 'warning')) add('FIN-001', 'ok', `بيانات الفاتورة مكتملة، ${lines.length} ${lines.length === 1 ? 'بند' : 'بنود'}.`);
 
   // FIN-004 TRN
   if (!header.supplier_trn) add('FIN-004', 'error', 'لا يوجد رقم ضريبي للمورد؛ لا يمكن استرداد ضريبة المدخلات بدونه.');
