@@ -1,14 +1,15 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, FileText, Loader2, Paperclip, Search, ShieldCheck, Sparkles, X } from 'lucide-react';
+import { ArrowLeft, FileText, Loader2, Lock, Paperclip, Plus, Search, ShieldCheck, Sparkles, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { NeuroButton, NeuroCard, NeuroInput, NeuroPill, NeuroTextarea } from '@/components/neuromorphic/NeuroPrimitives';
 import { SandboxModal } from '@/components/workflow/SandboxModal';
 import { TemplateGallery } from '@/components/workflow/TemplateGallery';
 import { AGENTS_CATALOG, COMPANIES, NAJEM_CATALOG } from '@/lib/agents/catalog';
 import { buildDag, normalize } from '@/lib/agents/semanticRouter';
-import type { CompanyId, OllamaHealth, WorkflowDag } from '@/types/automation';
+import { editDag, isLockedStage } from '@/lib/agents/dagEdit';
+import type { CompanyId, DagStage, OllamaHealth, StageKey, WorkflowDag } from '@/types/automation';
 import { cn } from '@/lib/utils';
 
 const ATTACH_ACCEPT = '.pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.xls,.xlsx,.csv,.txt';
@@ -36,6 +37,8 @@ export function WorkflowSynthesizer() {
   const [health, setHealth] = useState<(OllamaHealth & { backend: boolean }) | null>(null);
   const [files, setFiles] = useState<File[]>([]);
   const [dragging, setDragging] = useState(false);
+  const [removedStages, setRemovedStages] = useState<StageKey[]>([]);
+  const [removedAgents, setRemovedAgents] = useState<string[]>([]);
   const fileInput = useRef<HTMLInputElement>(null);
   const promptBox = useRef<HTMLTextAreaElement>(null);
 
@@ -57,7 +60,8 @@ export function WorkflowSynthesizer() {
     () => (prompt.trim().length >= 3 ? buildDag(prompt, NAJEM_CATALOG, { forceLocal, thresholdAed: threshold, pinned }) : null),
     [prompt, forceLocal, threshold, pinned],
   );
-  const shown = dag ?? preview;
+  const base = dag ?? preview;
+  const shown = useMemo(() => (base ? editDag(base, removedStages, removedAgents) : null), [base, removedStages, removedAgents]);
 
   useEffect(() => {
     let alive = true;
@@ -72,6 +76,20 @@ export function WorkflowSynthesizer() {
   }, []);
 
   useEffect(() => setDag(null), [prompt, forceLocal, threshold, pinned]);
+  useEffect(() => setRemovedAgents([]), [prompt, pinned]);
+
+  /** Drops the whole workflow: prompt, result, pinned agents, attachments and edits. */
+  function cancel() {
+    setPrompt('');
+    setDag(null);
+    setPinned([]);
+    setFiles([]);
+    setRemovedStages([]);
+    setRemovedAgents([]);
+    setSandbox(false);
+    promptBox.current?.focus();
+    toast.info('أُلغي سير العمل.');
+  }
 
   async function synthesize() {
     if (prompt.trim().length < 3) return;
@@ -187,7 +205,13 @@ export function WorkflowSynthesizer() {
                 className="w-32 min-w-0 shrink text-left tabular-nums"
               />
             </label>
-            <NeuroButton tone="primary" onClick={synthesize} disabled={busy || prompt.trim().length < 3} className="ms-auto">
+            {(prompt || files.length > 0 || pinned.length > 0) && (
+              <NeuroButton onClick={cancel} disabled={busy} className="ms-auto">
+                <X className="h-4 w-4" />
+                إلغاء
+              </NeuroButton>
+            )}
+            <NeuroButton tone="primary" onClick={synthesize} disabled={busy || prompt.trim().length < 3} className={prompt || files.length > 0 || pinned.length > 0 ? '' : 'ms-auto'}>
               {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
               إنشاء سير العمل
             </NeuroButton>
@@ -204,7 +228,17 @@ export function WorkflowSynthesizer() {
         />
 
         {shown ? (
-          <DagView dag={shown} health={health} attachments={files.length} onSandbox={() => setSandbox(true)} />
+          <DagView
+            dag={shown}
+            all={base?.stages ?? []}
+            health={health}
+            attachments={files.length}
+            onSandbox={() => setSandbox(true)}
+            onCancel={cancel}
+            onRemoveStage={key => setRemovedStages(previous => [...previous, key])}
+            onRestoreStage={key => setRemovedStages(previous => previous.filter(k => k !== key))}
+            onRemoveAgent={id => setRemovedAgents(previous => [...previous, id])}
+          />
         ) : (
           <NeuroCard inset className="py-10 text-center text-sm text-mist">
             اكتب وصفاً لسير العمل لتظهر المراحل الست والوكلاء المقترحون.
@@ -221,20 +255,31 @@ export function WorkflowSynthesizer() {
 
 function DagView({
   dag,
+  all,
   health,
   attachments,
   onSandbox,
+  onCancel,
+  onRemoveStage,
+  onRestoreStage,
+  onRemoveAgent,
 }: {
   dag: WorkflowDag;
+  all: DagStage[];
   health: (OllamaHealth & { backend: boolean }) | null;
   attachments: number;
   onSandbox: () => void;
+  onCancel: () => void;
+  onRemoveStage: (key: StageKey) => void;
+  onRestoreStage: (key: StageKey) => void;
+  onRemoveAgent: (id: string) => void;
 }) {
   const local = dag.engine.mode === 'ollama_local';
+  const missing = all.filter(stage => !dag.stages.some(s => s.key === stage.key));
   return (
     <NeuroCard className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center gap-2">
-        <h2 className="me-auto text-base font-bold">مسار التنفيذ — 6 مراحل</h2>
+        <h2 className="me-auto text-base font-bold">مسار التنفيذ — <span className="tabular-nums">{dag.stages.length}</span> مراحل</h2>
         <NeuroPill tone={local ? 'sovereign' : 'info'} data-engine={dag.engine.mode}>
           <ShieldCheck className="h-3.5 w-3.5" aria-hidden />
           {dag.engine.badge_ar}
@@ -261,6 +306,19 @@ function DagView({
                 {stage.order}
               </span>
               <span className="min-w-0 flex-1 truncate text-sm font-bold">{stage.title_ar}</span>
+              {isLockedStage(stage.key) ? (
+                <Lock className="h-3.5 w-3.5 shrink-0 text-mist/70" aria-label="مرحلة إلزامية" />
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => onRemoveStage(stage.key)}
+                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-mist shadow-raised-sm hover:text-red-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-najem-cyan"
+                  aria-label={`إزالة مرحلة ${stage.title_ar}`}
+                  title="إزالة المرحلة"
+                >
+                  <X className="h-3.5 w-3.5" aria-hidden />
+                </button>
+              )}
               {index < dag.stages.length - 1 && <ArrowLeft className="h-4 w-4 shrink-0 text-najem-cyan" aria-hidden />}
             </div>
             <p className="text-xs leading-6 text-mist">{stage.detail_ar}</p>
@@ -274,8 +332,18 @@ function DagView({
               <ul className="flex flex-wrap gap-1.5">
                 {dag.agents.map(agent => (
                   <li key={agent.id}>
-                    <NeuroPill className="max-w-full font-medium" title={agent.name_en}>
+                    <NeuroPill className="max-w-full gap-1 pe-1 font-medium" title={agent.name_en}>
                       <span className="truncate">{agent.name_ar}</span>
+                      {dag.agents.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => onRemoveAgent(agent.id)}
+                          className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-mist hover:text-red-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-najem-cyan"
+                          aria-label={`إزالة الوكيل ${agent.name_ar}`}
+                        >
+                          <X className="h-3 w-3" aria-hidden />
+                        </button>
+                      )}
                     </NeuroPill>
                   </li>
                 ))}
@@ -285,7 +353,17 @@ function DagView({
         ))}
       </ol>
 
-      <div className="flex justify-end">
+      <div className="flex flex-wrap items-center gap-3">
+        {missing.map(stage => (
+          <NeuroButton key={stage.key} onClick={() => onRestoreStage(stage.key)} className="min-h-8 px-3 py-1 text-xs">
+            <Plus className="h-3.5 w-3.5" />
+            إعادة مرحلة {stage.title_ar}
+          </NeuroButton>
+        ))}
+        <NeuroButton onClick={onCancel} className="ms-auto">
+          <X className="h-4 w-4" />
+          إلغاء سير العمل
+        </NeuroButton>
         <NeuroButton onClick={onSandbox}>تشغيل تجريبي في بيئة الاختبار</NeuroButton>
       </div>
     </NeuroCard>

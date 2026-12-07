@@ -335,3 +335,21 @@ test('the privacy step masks Emirates IDs and IBANs in what is sent, never the T
   assert.equal(out.lines[0].quantity, 1);
   assert.equal(plain(protectInvoice({ ...header, notes: undefined }, [lines[1]])).masked.length, 0);
 });
+
+const { editDag, LOCKED_STAGES } = load('lib/agents/dagEdit.ts');
+
+test('workflow stages can be removed except the locked ones; agents keep at least one', () => {
+  const dag = buildDag('تدقيق فواتير الموردين ومطابقة أوامر الشراء', NAJEM_CATALOG, {});
+  assert.equal(dag.stages.length, 6);
+  const edited = editDag(dag, ['notification', 'trigger', 'privacy_guard'], []);
+  assert.deepEqual(plain(edited.stages.map(s => s.key)), ['trigger', 'privacy_guard', 'agent_core', 'decision_gate', 'system_sync']);
+  assert.deepEqual(plain(edited.stages.map(s => s.order)), [1, 2, 3, 4, 5]);
+  assert.deepEqual(plain(edited.edges.at(-1)), ['decision_gate', 'system_sync']);
+  assert.equal(edited.edges.length, 4);
+  assert.deepEqual(plain(LOCKED_STAGES), ['trigger', 'privacy_guard', 'agent_core', 'decision_gate']);
+  const ids = dag.agents.map(a => a.id);
+  assert.ok(ids.length >= 2);
+  assert.deepEqual(plain(editDag(dag, [], [ids[0]]).agents.map(a => a.id)), plain(ids.slice(1)));
+  assert.equal(editDag(dag, [], ids).agents.length, 1, 'removing every agent keeps one');
+  assert.equal(dag.stages.length, 6, 'the original is not changed');
+});
