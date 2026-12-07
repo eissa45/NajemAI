@@ -1,4 +1,5 @@
 import { NextRequest } from 'next/server';
+import { userGuard } from '@/lib/admin/session';
 import { z } from 'zod';
 import { backendRequest } from '@/lib/api/client';
 import { calculateInvoice, MAX_QUANTITY, MAX_UNIT_PRICE, postResultFromWire, totalsFromWire } from '@/lib/invoices/invoiceMath';
@@ -35,6 +36,8 @@ const post = z.object({
 const input = z.discriminatedUnion('action', [recalculate, post]);
 
 export async function POST(req: NextRequest) {
+  const denied = await userGuard(req);
+  if (denied) return denied;
   let body: z.infer<typeof input>;
   try {
     body = input.parse(await req.json());

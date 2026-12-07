@@ -76,7 +76,7 @@ export function AutomationWizard({
               <span
                 className={cn(
                   'flex h-6 w-6 items-center justify-center rounded-full tabular-nums',
-                  index < step ? 'bg-najem-cyan text-night' : index === step ? 'shadow-well text-najem-cyan ring-1 ring-najem-cyan/50' : 'shadow-well text-mist',
+                  index < step ? 'bg-accent text-night' : index === step ? 'shadow-well text-accent ring-1 ring-accent/50' : 'shadow-well text-mist',
                 )}
                 aria-current={index === step ? 'step' : undefined}
               >
@@ -102,9 +102,9 @@ export function AutomationWizard({
                     setTemplate(null);
                     setStep(1);
                   }}
-                  className="flex h-full w-full items-start gap-3 rounded-2xl p-4 text-start shadow-raised-sm transition-shadow hover:shadow-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-najem-cyan"
+                  className="flex h-full w-full items-start gap-3 rounded-2xl p-4 text-start shadow-raised-sm transition-shadow hover:shadow-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 >
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-najem-cyan shadow-well">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-accent shadow-well">
                     <Icon className="h-5 w-5" aria-hidden />
                   </span>
                   <span className="min-w-0 flex-1">
@@ -135,7 +135,7 @@ export function AutomationWizard({
                     setStep(2);
                   }}
                   className={cn(
-                    'flex h-full w-full flex-col gap-1 rounded-2xl p-3 text-start transition-shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-najem-cyan',
+                    'flex h-full w-full flex-col gap-1 rounded-2xl p-3 text-start transition-shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
                     template?.id === t.id ? 'shadow-well' : 'shadow-raised-sm hover:shadow-raised',
                   )}
                 >

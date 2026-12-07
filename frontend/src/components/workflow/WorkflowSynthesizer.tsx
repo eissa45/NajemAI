@@ -160,12 +160,12 @@ export function WorkflowSynthesizer() {
                 if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) synthesize();
               }}
               placeholder="مثال: أريد تدقيق عقد توريد تجاري وتجهيز صحيفة دعوى للمحكمة، أو اختر نموذجاً من المكتبة"
-              className={cn('pb-12', dragging && 'ring-2 ring-najem-cyan')}
+              className={cn('pb-12', dragging && 'ring-2 ring-accent')}
             />
             <button
               type="button"
               onClick={() => fileInput.current?.click()}
-              className="absolute bottom-2.5 end-2.5 flex h-9 w-9 items-center justify-center rounded-full text-mist shadow-raised-sm transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-najem-cyan"
+              className="absolute bottom-2.5 end-2.5 flex h-9 w-9 items-center justify-center rounded-full text-mist shadow-raised-sm transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               aria-label="إرفاق ملفات"
               title="إرفاق ملفات (PDF، صور، Word، Excel، CSV)"
             >
@@ -189,13 +189,13 @@ export function WorkflowSynthesizer() {
             <ul className="flex flex-wrap gap-2" aria-label="المرفقات">
               {files.map(file => (
                 <li key={`${file.name}:${file.size}`} className="flex max-w-full items-center gap-2 rounded-full bg-night/50 py-1 pe-1 ps-3 text-xs shadow-well">
-                  <FileText className="h-3.5 w-3.5 shrink-0 text-najem-cyan" aria-hidden />
+                  <FileText className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden />
                   <span className="min-w-0 truncate" dir="auto">{file.name}</span>
                   <span className="shrink-0 tabular-nums text-mist">{fileSize(file.size)}</span>
                   <button
                     type="button"
                     onClick={() => setFiles(previous => previous.filter(f => f !== file))}
-                    className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-mist hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-najem-cyan"
+                    className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-mist hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                     aria-label={`إزالة ${file.name}`}
                   >
                     <X className="h-3.5 w-3.5" aria-hidden />
@@ -339,14 +339,14 @@ function DagView({
                 <button
                   type="button"
                   onClick={() => onRemoveStage(stage.key)}
-                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-mist shadow-raised-sm hover:text-red-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-najem-cyan"
+                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-mist shadow-raised-sm hover:text-red-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                   aria-label={`حذف خطوة ${STAGE_TITLES[stage.key]}`}
                   title="خطوة اختيارية: احذفها إن لم تحتجها"
                 >
                   <Trash2 className="h-3.5 w-3.5" aria-hidden />
                 </button>
               )}
-              {index < dag.stages.length - 1 && <ArrowLeft className="h-4 w-4 shrink-0 text-najem-cyan" aria-hidden />}
+              {index < dag.stages.length - 1 && <ArrowLeft className="h-4 w-4 shrink-0 text-accent" aria-hidden />}
             </div>
             <p className="text-xs leading-6 text-mist">{stageSentence(stage.key, dag, setup)}</p>
             {stage.key === 'decision_gate' && !policy.decision_gate && (
@@ -368,7 +368,7 @@ function DagView({
                         <button
                           type="button"
                           onClick={() => onRemoveAgent(agent.id)}
-                          className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-mist hover:text-red-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-najem-cyan"
+                          className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-mist hover:text-red-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                           aria-label={`إزالة الوكيل ${agent.name_ar}`}
                           title="إزالة الوكيل"
                         >
@@ -442,7 +442,7 @@ function AgentPicker({ pinned, onToggle }: { pinned: string[]; onToggle: (id: st
                 disabled={!selected && pinned.length >= 4}
                 className={cn(
                   'flex w-full items-center gap-2 rounded-2xl px-3 py-2 text-start text-sm transition-shadow disabled:opacity-50',
-                  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-najem-cyan',
+                  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
                   selected ? 'shadow-well' : 'shadow-raised-sm hover:shadow-raised',
                 )}
               >

@@ -57,14 +57,17 @@ function sky(): Star[] {
 
 const STARS = sky();
 
+// A few strands per company carry a travelling light down to the star: the companies at work.
+const PULSES = STARS.filter((_, index) => index % 9 === 0).map((star, i) => ({ ...star, begin: (i * 0.73) % 6, dur: 3.4 + (i % 5) * 0.45 }));
+
 export function Constellation({ className }: { className?: string }) {
   return (
     <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMin slice" className={className} aria-hidden focusable="false">
       <defs>
         <radialGradient id="najem-focus" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#E6F9FD" stopOpacity="0.95" />
-          <stop offset="25%" stopColor="#15BEDD" stopOpacity="0.55" />
-          <stop offset="100%" stopColor="#15BEDD" stopOpacity="0" />
+          <stop offset="0%" stopColor="#FFF4DC" stopOpacity="0.95" />
+          <stop offset="25%" stopColor="#C8A56A" stopOpacity="0.55" />
+          <stop offset="100%" stopColor="#C8A56A" stopOpacity="0" />
         </radialGradient>
       </defs>
       <g fill="none" strokeWidth="0.8" strokeLinecap="round">
@@ -82,13 +85,39 @@ export function Constellation({ className }: { className?: string }) {
         ))}
       </g>
       <g>
-        {STARS.map(star => (
-          <circle key={star.id} cx={star.x} cy={star.y} r={star.r} fill={star.color} className="animate-appear" style={{ animationDelay: `${star.delay}s` }}>
+        {STARS.map((star, index) => (
+          <circle
+            key={star.id}
+            cx={star.x}
+            cy={star.y}
+            r={star.r}
+            fill={star.color}
+            style={{
+              animation: index % 3 === 0
+                ? `appear 1.2s ease-out ${star.delay}s both, twinkle ${2.6 + (index % 5) * 0.4}s ease-in-out ${star.delay + 1.4}s infinite`
+                : `appear 1.2s ease-out ${star.delay}s both`,
+            }}
+          >
             <title>{star.id}</title>
           </circle>
         ))}
       </g>
+      <g className="motion-reduce:hidden">
+        {PULSES.map(pulse => (
+          <circle key={pulse.id} r="2.4" fill={pulse.color} opacity="0">
+            <animateMotion dur={`${pulse.dur}s`} begin={`${2.4 + pulse.begin}s`} repeatCount="indefinite" path={pulse.path} />
+            <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.15;0.8;1" dur={`${pulse.dur}s`} begin={`${2.4 + pulse.begin}s`} repeatCount="indefinite" />
+          </circle>
+        ))}
+      </g>
       <circle cx={FOCUS.x} cy={FOCUS.y} r="70" fill="url(#najem-focus)" className="animate-appear" style={{ animationDelay: '1.4s' }} />
+      <circle
+        cx={FOCUS.x}
+        cy={FOCUS.y}
+        r="46"
+        fill="url(#najem-focus)"
+        style={{ transformBox: 'fill-box', transformOrigin: 'center', animation: 'breathe 4s ease-in-out 2.6s infinite' }}
+      />
     </svg>
   );
 }

@@ -1,6 +1,6 @@
 import { NextRequest } from 'next/server';
 import { extractTextItems, getDocumentProxy } from 'unpdf';
-import { adminGuard } from '@/lib/admin/session';
+import { userGuard } from '@/lib/admin/session';
 import { backendRaw } from '@/lib/api/client';
 import { pageLines } from '@/lib/invoices/pdfLines';
 import { firstError } from '@/types/settings';
@@ -16,7 +16,7 @@ const UNREACHABLE = 'تعذر الوصول إلى خادم نجم حالياً. 
  * by Laravel. Nothing is stored: the text goes back to the browser for this conversation.
  */
 export async function POST(req: NextRequest) {
-  const denied = await adminGuard(req);
+  const denied = await userGuard(req);
   if (denied) return denied;
 
   const form = await req.formData().catch(() => null);

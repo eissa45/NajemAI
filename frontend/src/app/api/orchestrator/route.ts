@@ -1,4 +1,5 @@
 import { NextRequest } from 'next/server';
+import { userGuard } from '@/lib/admin/session';
 import { z } from 'zod';
 import { backendRequest } from '@/lib/api/client';
 import { NAJEM_CATALOG } from '@/lib/agents/catalog';
@@ -31,6 +32,8 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
+  const denied = await userGuard(req);
+  if (denied) return denied;
   let body: z.infer<typeof input>;
   try {
     body = input.parse(await req.json());

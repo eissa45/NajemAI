@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server';
-import { adminGuard } from '@/lib/admin/session';
+import { userGuard } from '@/lib/admin/session';
 import { backendRequest } from '@/lib/api/client';
 import { firstError } from '@/types/settings';
 import { CHAT_MODES, CHAT_PROVIDERS, DEPTHS, type ChatReply } from '@/types/chat';
@@ -11,7 +11,7 @@ const pick = <T extends string>(value: unknown, allowed: readonly T[], fallback:
 
 /** Najem Bot: forwards the conversation to Laravel, which masks it and picks the model. */
 export async function POST(req: NextRequest) {
-  const denied = await adminGuard(req);
+  const denied = await userGuard(req);
   if (denied) return denied;
   const body = (await req.json().catch(() => null)) as Record<string, unknown> | null;
   if (!body) return Response.json({ error: 'بيانات غير صحيحة.' }, { status: 422 });

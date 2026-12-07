@@ -24,6 +24,8 @@ class User extends Authenticatable
         'password',
     ];
 
+    /** role (user|admin) and google_sub are set with forceFill only, never from request input. */
+
     /**
      * The attributes that should be hidden for serialization.
      *

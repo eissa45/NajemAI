@@ -258,7 +258,7 @@ export function NajemChat({ locale }: { locale: string }) {
                     mode === m ? 'bg-white/[0.08] text-ink' : 'text-mist hover:text-ink',
                   )}
                 >
-                  <Icon className={cn('h-4 w-4', m === 'chat' && 'text-najem-cyan')} aria-hidden />
+                  <Icon className={cn('h-4 w-4', m === 'chat' && 'text-accent')} aria-hidden />
                   {CHAT_MODE_AR[m]}
                 </button>
               );
@@ -278,7 +278,7 @@ export function NajemChat({ locale }: { locale: string }) {
         <div className="relative min-h-0 flex-1 overflow-y-auto px-4 py-6 sm:px-8" aria-live="polite">
           {messages.length === 0 ? (
             <div className="mx-auto flex max-w-xl flex-col items-center gap-5 pt-[8vh] text-center">
-              <span className="flex h-14 w-14 items-center justify-center rounded-full text-najem-cyan shadow-glow">
+              <span className="flex h-14 w-14 items-center justify-center rounded-full text-accent shadow-glow">
                 <ModeIcon className="h-6 w-6" aria-hidden />
               </span>
               <div>
@@ -304,7 +304,7 @@ export function NajemChat({ locale }: { locale: string }) {
               ))}
               {busy && (
                 <li className="flex items-center gap-3 text-sm text-mist">
-                  <Loader2 className="h-4 w-4 animate-spin text-najem-cyan" aria-hidden />
+                  <Loader2 className="h-4 w-4 animate-spin text-accent" aria-hidden />
                   {depth === 'max' ? 'نجم يفكر بعمق، قد يستغرق ذلك دقيقة أو أكثر…' : 'نجم يكتب الإجابة…'}
                 </li>
               )}
@@ -325,7 +325,7 @@ export function NajemChat({ locale }: { locale: string }) {
             <ul className="flex flex-wrap gap-2" aria-label="الملفات المرفقة">
               {attachments.map(a => (
                 <li key={a.name} className="flex max-w-[16rem] items-center gap-2 rounded-[10px] bg-white/[0.05] py-1 pe-1 ps-3 text-xs text-ink/85">
-                  <FileText className="h-3.5 w-3.5 shrink-0 text-najem-cyan" aria-hidden />
+                  <FileText className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden />
                   <span className="min-w-0 flex-1 truncate" dir="auto" title={a.truncated ? 'الملف طويل، أُخذ أوله فقط' : undefined}>{a.name}</span>
                   <button type="button" onClick={() => setAttachments(list => list.filter(x => x.name !== a.name))} className="rounded-md p-1 text-mist hover:text-ink">
                     <X className="h-3.5 w-3.5" aria-hidden />
@@ -385,7 +385,7 @@ export function NajemChat({ locale }: { locale: string }) {
                 <span className="sr-only">إيقاف</span>
               </button>
             ) : (
-              <button type="submit" disabled={!input.trim() || reading.length > 0} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-najem-cyan text-night shadow-glow transition-colors hover:bg-[#3fd0ea] disabled:opacity-40 disabled:shadow-none">
+              <button type="submit" disabled={!input.trim() || reading.length > 0} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-accent text-night shadow-glow transition-colors hover:bg-accent-hover disabled:opacity-40 disabled:shadow-none">
                 <ArrowUp className="h-5 w-5" aria-hidden />
                 <span className="sr-only">إرسال</span>
               </button>
@@ -398,7 +398,7 @@ export function NajemChat({ locale }: { locale: string }) {
               <span className="text-xs text-mist" aria-hidden>درجة البحث</span>
               <div className="flex gap-1 rounded-[12px] p-1 shadow-well">
                 {DEPTHS.map(d => (
-                  <label key={d} title={DEPTH_HINT[d]} className={cn('cursor-pointer rounded-[9px] px-2.5 py-1 text-xs transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-najem-cyan', depth === d ? 'bg-najem-cyan/15 text-najem-cyan' : 'text-mist hover:text-ink')}>
+                  <label key={d} title={DEPTH_HINT[d]} className={cn('cursor-pointer rounded-[9px] px-2.5 py-1 text-xs transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent', depth === d ? 'bg-accent/15 text-accent' : 'text-mist hover:text-ink')}>
                     <input type="radio" name="depth" value={d} aria-label={`${DEPTH_AR[d]}: ${DEPTH_HINT[d]}`} checked={depth === d} onChange={() => setDepth(d)} className="sr-only" />
                     {DEPTH_AR[d]}
                   </label>
@@ -413,7 +413,7 @@ export function NajemChat({ locale }: { locale: string }) {
                 <select
                   value={provider}
                   onChange={event => setProvider(event.target.value as ChatProvider)}
-                  className="rounded-[10px] bg-abyss px-2 py-1 text-xs text-ink shadow-well focus:outline-none focus-visible:ring-2 focus-visible:ring-najem-cyan"
+                  className="rounded-[10px] bg-abyss px-2 py-1 text-xs text-ink shadow-well focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 >
                   <option value="auto">تلقائي</option>
                   {(providers ?? []).map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
@@ -479,7 +479,7 @@ export function NajemChat({ locale }: { locale: string }) {
 function UserBubble({ message }: { message: ChatMessage }) {
   return (
     <>
-      <div className="max-w-[85%] whitespace-pre-wrap rounded-[18px] rounded-ss-[6px] bg-najem-navy/70 px-4 py-3 text-[0.95rem] leading-7 text-ink shadow-raised-sm" dir="auto">
+      <div className="max-w-[85%] whitespace-pre-wrap rounded-[18px] rounded-ss-[6px] bg-brand-royal/70 px-4 py-3 text-[0.95rem] leading-7 text-ink shadow-raised-sm" dir="auto">
         {message.content}
       </div>
       {message.files && message.files.length > 0 && (
@@ -518,7 +518,7 @@ function AssistantAnswer({ message, mode }: { message: ChatMessage; mode: ChatMo
           {slides.map((slide, i) => (
             <li key={i} className="flex aspect-[16/10] flex-col gap-2 overflow-hidden rounded-[16px] bg-glass p-4 shadow-raised-sm">
               <div className="flex items-baseline gap-2">
-                <span className="shrink-0 text-xs tabular-nums text-najem-cyan">{i + 1}</span>
+                <span className="shrink-0 text-xs tabular-nums text-accent">{i + 1}</span>
                 <h3 className="min-w-0 flex-1 text-sm font-semibold leading-6" dir="auto">{slide.title}</h3>
               </div>
               <ul className="min-h-0 flex-1 list-disc space-y-1 overflow-hidden ps-5 text-xs leading-6 text-ink/85 marker:text-mist" dir="auto">
@@ -571,7 +571,7 @@ function AssistantAnswer({ message, mode }: { message: ChatMessage; mode: ChatMo
       {meta && meta.agents.length > 0 && (
         <p className="flex flex-wrap items-center gap-1.5 text-xs text-mist">
           <span>الوكلاء:</span>
-          {meta.agents.map(a => <span key={a.id} className="rounded-md bg-najem-cyan/10 px-2 py-0.5 text-najem-cyan">{a.name}</span>)}
+          {meta.agents.map(a => <span key={a.id} className="rounded-md bg-accent/10 px-2 py-0.5 text-accent">{a.name}</span>)}
         </p>
       )}
 
@@ -581,7 +581,7 @@ function AssistantAnswer({ message, mode }: { message: ChatMessage; mode: ChatMo
           <ol className="mt-2 flex flex-col gap-2">
             {meta.sources.map((s, i) => (
               <li key={i} className="leading-6">
-                <span className="text-najem-cyan">[{i + 1}]</span> <span className="text-ink/85" dir="auto">{s.name}</span>
+                <span className="text-accent">[{i + 1}]</span> <span className="text-ink/85" dir="auto">{s.name}</span>
                 <p className="line-clamp-3 whitespace-pre-line" dir="auto">{s.excerpt}</p>
               </li>
             ))}

@@ -358,7 +358,34 @@ test('workflow stages can be removed except the locked ones; agents keep at leas
   assert.equal(dag.stages.length, 6, 'the original is not changed');
 });
 
-const { createSessionToken, verifySessionToken, LoginLimiter, SESSION_TTL_MS } = load('lib/admin/sessionToken.ts');
+const { createSessionToken, verifySessionToken, LoginLimiter, SESSION_TTL_MS, createUserToken, readUserToken } = load('lib/admin/sessionToken.ts');
+const { safeNextPath, googleClaims } = load('lib/auth/nextPath.ts');
+
+test('account sessions are signed, and only @najemai.ae accounts are administrators', () => {
+  const secret = 's'.repeat(40);
+  const now = 1_800_000_000_000;
+  const admin = createUserToken({ id: 1, name: 'Ops', email: 'ops@najemai.ae', role: 'admin' }, secret, now);
+  assert.equal(readUserToken(admin, secret, now).role, 'admin');
+  assert.equal(readUserToken(admin, 't'.repeat(40), now), null, 'other secret');
+  assert.equal(readUserToken(admin, secret, now + SESSION_TTL_MS + 1), null, 'expired');
+  const outsider = createUserToken({ id: 2, name: 'X', email: 'x@gmail.com', role: 'admin' }, secret, now);
+  assert.equal(readUserToken(outsider, secret, now).role, 'user', 'role admin without the domain is a user');
+  const [v, body, sig] = admin.split('.');
+  const forged = Buffer.from(JSON.stringify({ ...JSON.parse(Buffer.from(body, 'base64url')), email: 'me@najemai.ae' })).toString('base64url');
+  assert.equal(readUserToken(`${v}.${forged}.${sig}`, secret, now), null, 'tampering breaks the signature');
+});
+
+test('after sign-in only paths on this site are followed, and Google tokens are checked', () => {
+  assert.equal(safeNextPath('/ar/workflow?x=1'), '/ar/workflow?x=1');
+  for (const bad of ['https://evil.test', '//evil.test', '/\\evil.test', 'javascript:alert(1)', null]) assert.equal(safeNextPath(bad), '/ar/chat');
+  const now = 1_800_000_000_000;
+  const token = claims => `h.${Buffer.from(JSON.stringify(claims)).toString('base64url')}.s`;
+  const good = { iss: 'https://accounts.google.com', aud: 'cid', exp: now / 1000 + 60, sub: '1', email: 'a@najemai.ae', email_verified: true, hd: 'najemai.ae' };
+  assert.equal(googleClaims(token(good), 'cid', now).hd, 'najemai.ae');
+  assert.equal(googleClaims(token({ ...good, aud: 'other' }), 'cid', now), null, 'wrong audience');
+  assert.equal(googleClaims(token({ ...good, iss: 'https://evil.test' }), 'cid', now), null, 'wrong issuer');
+  assert.equal(googleClaims(token({ ...good, exp: now / 1000 - 1 }), 'cid', now), null, 'expired');
+});
 
 test('admin session tokens are signed, expire, and need a long secret', () => {
   const secret = 'x'.repeat(40);
@@ -387,10 +414,10 @@ test('admin sign-in is locked for 15 minutes after 5 failures', () => {
   assert.equal(limiter.blockedFor('1.2.3.4', now), 0);
 });
 
-test('every admin, settings, chat and performance API route checks the session first', () => {
+test('every app API route checks the session first, and admin routes need an administrator', () => {
   const routes = [];
   const walk = d => fs.readdirSync(d, { withFileTypes: true }).forEach(e => (e.isDirectory() ? walk(path.join(d, e.name)) : e.name === 'route.ts' && routes.push(path.join(d, e.name))));
-  for (const area of ['admin', 'settings', 'chat', 'performance']) {
+  for (const area of ['admin', 'settings', 'chat', 'performance', 'orchestrator', 'invoices']) {
     const dir = at('src', 'app', 'api', area);
     if (area === 'admin' || area === 'settings') assert.ok(fs.existsSync(dir), area);
     if (fs.existsSync(dir)) walk(dir);
@@ -398,12 +425,12 @@ test('every admin, settings, chat and performance API route checks the session f
   assert.ok(routes.length >= 8);
   for (const file of routes) {
     const source = fs.readFileSync(file, 'utf8');
-    if (file.includes(`${path.sep}admin${path.sep}session${path.sep}`)) {
-      assert.match(source, /sameOrigin\(req\)/, 'sign-in and sign-out check the origin');
-      continue;
-    }
-    const handlers = source.match(/export async function (GET|POST|PUT|DELETE)/g) ?? [];
-    const guards = source.match(/await adminGuard\(req\)/g) ?? [];
+    const rel = path.relative(at('src', 'app', 'api'), file);
+    const adminArea = /^(admin|settings|performance)[\\/]/.test(rel);
+    // The orchestrator catalogue (GET) stays public; everything that does work is guarded.
+    const handlers = (source.match(/export async function (GET|POST|PUT|DELETE)/g) ?? [])
+      .filter(h => !(rel.startsWith('orchestrator') && h.endsWith('GET')));
+    const guards = source.match(adminArea ? /await adminGuard\(req\)/g : /await (?:admin|user)Guard\(req\)/g) ?? [];
     assert.equal(guards.length, handlers.length, `${path.relative(FRONTEND, file)}: every handler is guarded`);
   }
 });

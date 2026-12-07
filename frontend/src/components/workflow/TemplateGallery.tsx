@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils';
 
 const DOT: Record<TemplateGroup, string> = {
   cross: 'bg-ink',
-  finance: 'bg-najem-cyan',
+  finance: 'bg-accent',
   legal: 'bg-gold',
   operations: 'bg-iris',
   marketing: 'bg-rose-300',
@@ -52,7 +52,7 @@ export function TemplateGallery({ onPick }: { onPick: (template: AutomationTempl
               aria-pressed={kind === k}
               onClick={() => setKind(k)}
               className={cn(
-                'rounded-full px-3 py-1 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-najem-cyan',
+                'rounded-full px-3 py-1 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
                 kind === k ? 'bg-glass text-ink shadow-raised-sm' : 'text-mist hover:text-ink',
               )}
             >
@@ -82,7 +82,7 @@ export function TemplateGallery({ onPick }: { onPick: (template: AutomationTempl
             <button
               type="button"
               onClick={() => onPick(t)}
-              className="flex h-full w-full flex-col gap-2 rounded-2xl p-4 text-start shadow-raised-sm transition-shadow hover:shadow-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-najem-cyan"
+              className="flex h-full w-full flex-col gap-2 rounded-2xl p-4 text-start shadow-raised-sm transition-shadow hover:shadow-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
               <span className="flex items-center gap-2">
                 <span className={cn('h-2 w-2 shrink-0 rounded-full', DOT[t.group])} aria-hidden />

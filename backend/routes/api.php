@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\Api\V1\AdminController;
+use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\ProviderKeyController;
 use App\Http\Controllers\Api\V1\ChatController;
 use App\Http\Controllers\Api\V1\PerformanceController;
 use App\Http\Controllers\Api\V1\InvoiceAuditController;
@@ -42,6 +44,16 @@ Route::prefix('v1')
             Route::post('invoices/{reference}/approve', [AdminController::class, 'approve'])->where('reference', $reference)->name('invoices.approve');
             Route::post('invoices/{reference}/reject', [AdminController::class, 'reject'])->where('reference', $reference)->name('invoices.reject');
             Route::get('workflows', [AdminController::class, 'workflows'])->name('workflows');
+            Route::get('provider-keys', [ProviderKeyController::class, 'index'])->name('provider-keys');
+            Route::put('provider-keys/{provider}', [ProviderKeyController::class, 'update'])->whereAlpha('provider')->name('provider-keys.update');
+            Route::delete('provider-keys/{provider}', [ProviderKeyController::class, 'destroy'])->whereAlpha('provider')->name('provider-keys.destroy');
+        });
+
+        // Accounts; the BFF keeps the session cookie.
+        Route::prefix('auth')->name('auth.')->middleware('throttle:20,1')->group(function () {
+            Route::post('register', [AuthController::class, 'register'])->name('register');
+            Route::post('login', [AuthController::class, 'login'])->name('login');
+            Route::post('google', [AuthController::class, 'google'])->name('google');
         });
 
         // Organisation settings; the BFF checks the admin session before forwarding.

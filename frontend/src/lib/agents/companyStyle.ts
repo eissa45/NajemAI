@@ -2,28 +2,30 @@ import type { CompanyId } from '../../types/automation';
 
 /** One colour per Najem company, used for dots, labels and the hero sky. */
 export const COMPANY_TEXT: Record<CompanyId, string> = {
-  finance: 'text-najem-cyan',
-  legal: 'text-gold',
-  operations: 'text-iris',
-  marketing: 'text-rose-300',
-  real_estate: 'text-emerald-300',
+  finance: 'text-company-finance',
+  legal: 'text-company-legal',
+  operations: 'text-company-operations',
+  marketing: 'text-company-marketing',
+  real_estate: 'text-company-real_estate',
 };
 
 export const COMPANY_DOT: Record<CompanyId, string> = {
-  finance: 'bg-najem-cyan',
-  legal: 'bg-gold',
-  operations: 'bg-iris',
-  marketing: 'bg-rose-300',
-  real_estate: 'bg-emerald-300',
+  finance: 'bg-company-finance',
+  legal: 'bg-company-legal',
+  operations: 'bg-company-operations',
+  marketing: 'bg-company-marketing',
+  real_estate: 'bg-company-real_estate',
 };
 
 export const COMPANY_HEX: Record<CompanyId, string> = {
-  finance: '#15BEDD',
-  legal: '#D4B26A',
-  operations: '#9AA8FF',
-  marketing: '#FDA4AF',
-  real_estate: '#6EE7B7',
+  finance: '#E0C48E',
+  legal: '#C4A6FF',
+  operations: '#8FB8FF',
+  marketing: '#F29CC4',
+  real_estate: '#7ED6C0',
 };
+
+/** Literal class names so Tailwind keeps them: text-company-finance text-company-legal text-company-operations text-company-marketing text-company-real_estate bg-company-finance bg-company-legal bg-company-operations bg-company-marketing bg-company-real_estate */
 
 /** Short Arabic names, as people say them. */
 export const COMPANY_SHORT: Record<CompanyId, string> = {

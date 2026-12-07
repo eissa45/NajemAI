@@ -1,38 +1,53 @@
 import { cookies } from 'next/headers';
 import type { NextRequest } from 'next/server';
-import { LoginLimiter, MIN_SECRET_LENGTH, SESSION_TTL_MS, createSessionToken, sameText, verifySessionToken } from '@/lib/admin/sessionToken';
+import { backendRequest } from '@/lib/api/client';
+import {
+  LoginLimiter,
+  MIN_SECRET_LENGTH,
+  SESSION_TTL_MS,
+  createUserToken,
+  readUserToken,
+  type SessionUser,
+} from '@/lib/admin/sessionToken';
 
 /**
- * Administrator sign-in. Configured on the server only:
- *   NAJEM_ADMIN_PASSWORD  the administrator's password
- *   NAJEM_ADMIN_SECRET    at least 32 random characters, used to sign the session cookie
- * When either is missing the admin area answers "not enabled" and no sign-in is possible.
+ * Accounts and sessions. The BFF keeps a signed, httpOnly session cookie; Laravel keeps the
+ * accounts. Configured on the server only:
+ *   NAJEM_SESSION_SECRET  at least 32 random characters (NAJEM_ADMIN_SECRET is read as a fallback)
+ *   GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, NAJEM_PUBLIC_URL  for "Continue with Google"
+ * Administrators are @najemai.ae accounts; everyone else is a user.
  */
-export const ADMIN_COOKIE = 'najem_admin';
+export const SESSION_COOKIE = 'najem_session';
 
 const limiter = new LoginLimiter();
 
-function settings() {
-  const password = process.env.NAJEM_ADMIN_PASSWORD ?? '';
-  const secret = process.env.NAJEM_ADMIN_SECRET ?? '';
-  return { password, secret, configured: password.length >= 8 && secret.length >= MIN_SECRET_LENGTH };
+function secret(): string {
+  return (process.env.NAJEM_SESSION_SECRET || process.env.NAJEM_ADMIN_SECRET || '').trim();
 }
 
-export const adminConfigured = () => settings().configured;
+/** Sign-in works only once the session secret is set. */
+export const authConfigured = () => secret().length >= MIN_SECRET_LENGTH;
+/** Kept for the admin pages. */
+export const adminConfigured = authConfigured;
 
-/** True when the request carries a valid administrator session. */
-export async function isAdmin(): Promise<boolean> {
-  const { secret, configured } = settings();
-  if (!configured) return false;
+export const googleConfigured = () =>
+  Boolean(process.env.GOOGLE_CLIENT_ID?.trim() && process.env.GOOGLE_CLIENT_SECRET?.trim() && process.env.NAJEM_PUBLIC_URL?.trim());
+
+export async function currentUser(): Promise<SessionUser | null> {
+  if (!authConfigured()) return null;
   const jar = await cookies();
-  return verifySessionToken(jar.get(ADMIN_COOKIE)?.value, secret);
+  return readUserToken(jar.get(SESSION_COOKIE)?.value, secret());
+}
+
+export async function isAdmin(): Promise<boolean> {
+  return (await currentUser())?.role === 'admin';
 }
 
 export function clientKey(req: NextRequest): string {
   return req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || req.headers.get('x-real-ip') || 'local';
 }
 
-/** Rejects cross-site state changes: the Origin of a POST/DELETE must be this site. */
+/** Rejects cross-site state changes: the Origin of a POST/PUT/DELETE must be this site. */
 export function sameOrigin(req: NextRequest): boolean {
   const origin = req.headers.get('origin');
   if (!origin) return false;
@@ -44,42 +59,57 @@ export function sameOrigin(req: NextRequest): boolean {
   }
 }
 
-export type SignInResult = { ok: true } | { ok: false; status: number; message: string };
-
-export async function signIn(req: NextRequest, password: string): Promise<SignInResult> {
-  const settingsNow = settings();
-  if (!settingsNow.configured) return { ok: false, status: 503, message: 'لوحة الإدارة غير مفعّلة على هذا الخادم.' };
-
-  const client = clientKey(req);
-  const wait = limiter.blockedFor(client);
-  if (wait > 0) {
-    return { ok: false, status: 429, message: `محاولات كثيرة. حاول بعد ${Math.ceil(wait / 60000)} دقيقة.` };
-  }
-  if (!sameText(password, settingsNow.password)) {
-    limiter.fail(client);
-    return { ok: false, status: 401, message: 'كلمة المرور غير صحيحة.' };
-  }
-
-  limiter.succeed(client);
+export async function startSession(user: SessionUser): Promise<void> {
   const jar = await cookies();
-  jar.set(ADMIN_COOKIE, createSessionToken(settingsNow.secret), {
+  jar.set(SESSION_COOKIE, createUserToken(user, secret()), {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
-    sameSite: 'strict',
+    sameSite: 'lax', // lax so the Google redirect back to us keeps the cookie
     path: '/',
     maxAge: SESSION_TTL_MS / 1000,
   });
-  return { ok: true };
 }
 
 export async function signOut(): Promise<void> {
   const jar = await cookies();
-  jar.delete(ADMIN_COOKIE);
+  jar.delete(SESSION_COOKIE);
 }
 
-/** Shared guard for the admin API routes: a session, and for writes a same-site origin. */
+export type AuthResult = { ok: true; user: SessionUser } | { ok: false; status: number; message: string };
+
+/** Email and password sign-in, or a new account, through Laravel. */
+export async function passwordAuth(
+  req: NextRequest,
+  kind: 'login' | 'register',
+  fields: { email: string; password: string; name?: string },
+): Promise<AuthResult> {
+  if (!authConfigured()) return { ok: false, status: 503, message: 'تسجيل الدخول غير مفعّل على هذا الخادم.' };
+  const client = clientKey(req);
+  const wait = limiter.blockedFor(client);
+  if (wait > 0) return { ok: false, status: 429, message: `محاولات كثيرة. حاول بعد ${Math.ceil(wait / 60000)} دقيقة.` };
+
+  const result = await backendRequest<{ user: SessionUser }>(`auth/${kind}`, { method: 'POST', body: fields });
+  if (!result.ok) {
+    if (kind === 'login' && result.status === 401) limiter.fail(client);
+    return { ok: false, status: result.status, message: result.message };
+  }
+  limiter.succeed(client);
+  await startSession(result.data.user);
+  return { ok: true, user: result.data.user };
+}
+
+/** Guard for API routes any signed-in account may call; writes must come from this site. */
+export async function userGuard(req: NextRequest): Promise<Response | null> {
+  if (!(await currentUser())) return Response.json({ error: 'سجّل الدخول للمتابعة.' }, { status: 401 });
+  if (req.method !== 'GET' && !sameOrigin(req)) return Response.json({ error: 'طلب غير مسموح.' }, { status: 403 });
+  return null;
+}
+
+/** Guard for the admin API routes: an @najemai.ae administrator session. */
 export async function adminGuard(req: NextRequest): Promise<Response | null> {
-  if (!(await isAdmin())) return Response.json({ error: 'انتهت الجلسة. سجّل الدخول مرة أخرى.' }, { status: 401 });
+  const user = await currentUser();
+  if (!user) return Response.json({ error: 'انتهت الجلسة. سجّل الدخول مرة أخرى.' }, { status: 401 });
+  if (user.role !== 'admin') return Response.json({ error: 'هذه الصفحة لحسابات najemai.ae فقط.' }, { status: 403 });
   if (req.method !== 'GET' && !sameOrigin(req)) return Response.json({ error: 'طلب غير مسموح.' }, { status: 403 });
   return null;
 }

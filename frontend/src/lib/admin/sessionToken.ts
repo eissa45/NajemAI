@@ -59,3 +59,34 @@ export class LoginLimiter {
     this.failures.delete(client);
   }
 }
+
+/** The signed-in account carried in the session cookie. */
+export type SessionUser = { id: number; name: string; email: string; role: 'admin' | 'user' };
+
+export const ADMIN_DOMAIN = 'najemai.ae';
+
+/** Administrators are @najemai.ae accounts only, whatever any other field says. */
+export const isAdminEmail = (email: string) => email.trim().toLowerCase().endsWith(`@${ADMIN_DOMAIN}`);
+
+/** A signed "v2.<base64url JSON>.<signature>" token for an account, valid for SESSION_TTL_MS. */
+export function createUserToken(user: SessionUser, secret: string, now = Date.now()): string {
+  const body = Buffer.from(JSON.stringify({ ...user, exp: now + SESSION_TTL_MS, n: randomBytes(6).toString('base64url') })).toString('base64url');
+  const payload = `v2.${body}`;
+  return `${payload}.${sign(payload, secret)}`;
+}
+
+export function readUserToken(token: string | undefined | null, secret: string, now = Date.now()): SessionUser | null {
+  if (!token || secret.length < MIN_SECRET_LENGTH) return null;
+  const parts = token.split('.');
+  if (parts.length !== 3 || parts[0] !== 'v2') return null;
+  if (!sameText(sign(`${parts[0]}.${parts[1]}`, secret), parts[2])) return null;
+  try {
+    const data = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8'));
+    if (!Number.isFinite(data.exp) || data.exp <= now || data.exp > now + SESSION_TTL_MS) return null;
+    if (typeof data.email !== 'string' || typeof data.name !== 'string' || !Number.isInteger(data.id)) return null;
+    const role = data.role === 'admin' && isAdminEmail(data.email) ? 'admin' : 'user';
+    return { id: data.id, name: data.name, email: data.email, role };
+  } catch {
+    return null;
+  }
+}

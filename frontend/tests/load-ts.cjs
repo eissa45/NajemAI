@@ -26,7 +26,7 @@ module.exports = function load(entry, globals = {}) {
       compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true },
     }).outputText;
     const { moduleMocks, ...rest } = globals;
-    vm.runInNewContext(output, { require: localRequire, exports: mod.exports, module: mod, console, process, URL, AbortSignal, Response, ...rest }, { filename: file });
+    vm.runInNewContext(output, { require: localRequire, exports: mod.exports, module: mod, console, process, URL, AbortSignal, Response, Buffer, ...rest }, { filename: file });
     return mod.exports;
   }
   return read(path.join(SRC, entry));

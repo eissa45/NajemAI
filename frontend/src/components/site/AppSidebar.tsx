@@ -7,6 +7,7 @@ import {
   BarChart3,
   FileSearch,
   FileText,
+  LogOut,
   Home,
   Menu,
   MessagesSquare,
@@ -20,6 +21,8 @@ import {
   X,
 } from 'lucide-react';
 import { NajemBrandMark } from '@/components/branding/NajemBrandMark';
+import { Pulse } from '@/components/ui/Pulse';
+import type { SessionUser } from '@/lib/admin/sessionToken';
 import { cn } from '@/lib/utils';
 
 type Section = 'chat' | 'work';
@@ -32,6 +35,8 @@ interface Item {
   star?: boolean;
   /** Matches when the path starts with href and, if given, the `mode` query equals this. */
   mode?: string | null;
+  /** Shown to @najemai.ae administrators only. */
+  admin?: boolean;
 }
 
 const CHAT: Item[] = [
@@ -40,16 +45,16 @@ const CHAT: Item[] = [
   { href: '/chat?mode=slides', label: 'الشرائح', icon: Presentation, mode: 'slides' },
   { href: '/chat?mode=documents', label: 'المستندات', icon: FileText, mode: 'documents' },
   { href: '/chat?mode=search', label: 'البحث', icon: Search, mode: 'search' },
-  { href: '/performance', label: 'لوحة الأداء', icon: BarChart3 },
+  { href: '/performance', label: 'لوحة الأداء', icon: BarChart3, admin: true },
 ];
 
 const WORK: Item[] = [
   { href: '', label: 'الرئيسية', icon: Home },
   { href: '/workflow', label: 'منشئ الأتمتة', icon: Workflow },
   { href: '/invoices/audit', label: 'تدقيق الفواتير', icon: FileSearch },
-  { href: '/performance', label: 'لوحة الأداء', icon: BarChart3 },
-  { href: '/settings', label: 'الإعدادات', icon: Settings },
-  { href: '/admin', label: 'لوحة الإدارة', icon: ShieldCheck },
+  { href: '/performance', label: 'لوحة الأداء', icon: BarChart3, admin: true },
+  { href: '/settings', label: 'الإعدادات', icon: Settings, admin: true },
+  { href: '/admin', label: 'لوحة الإدارة', icon: ShieldCheck, admin: true },
 ];
 
 const SECTION_LABEL: Record<Section, string> = { chat: 'Chat', work: 'Work' };
@@ -59,19 +64,19 @@ const SECTION_LABEL: Record<Section, string> = { chat: 'Chat', work: 'Work' };
  * automation builder and every other section. The performance dashboard sits in both.
  * Fixed at the start edge on large screens, a drawer on phones.
  */
-export function AppSidebar({ locale }: { locale: string }) {
+export function AppSidebar({ locale, user }: { locale: string; user: SessionUser }) {
   return (
-    <Suspense fallback={<SidebarView locale={locale} mode={null} />}>
-      <WithMode locale={locale} />
+    <Suspense fallback={<SidebarView locale={locale} user={user} mode={null} />}>
+      <WithMode locale={locale} user={user} />
     </Suspense>
   );
 }
 
-function WithMode({ locale }: { locale: string }) {
-  return <SidebarView locale={locale} mode={useSearchParams().get('mode')} />;
+function WithMode({ locale, user }: { locale: string; user: SessionUser }) {
+  return <SidebarView locale={locale} user={user} mode={useSearchParams().get('mode')} />;
 }
 
-function SidebarView({ locale, mode }: { locale: string; mode: string | null }) {
+function SidebarView({ locale, user, mode }: { locale: string; user: SessionUser; mode: string | null }) {
   const pathname = usePathname();
   const inChat = pathname.startsWith(`/${locale}/chat`);
   const [section, setSection] = useState<Section>(inChat ? 'chat' : 'work');
@@ -98,11 +103,16 @@ function SidebarView({ locale, mode }: { locale: string; mode: string | null }) 
     return mode === item.mode;
   };
 
-  const items = section === 'chat' ? CHAT : WORK;
+  const items = (section === 'chat' ? CHAT : WORK).filter(item => !item.admin || user.role === 'admin');
+
+  async function signOut() {
+    await fetch('/api/auth/session', { method: 'DELETE' }).catch(() => null);
+    window.location.assign(`/${locale}`);
+  }
 
   const panel = (
     <nav aria-label="التنقل الرئيسي" className="flex h-full flex-col gap-4 p-3">
-      <Link href={`/${locale}`} className="self-start rounded-[14px] bg-[#F4F7FC] px-3 py-1.5" aria-label="نجم للذكاء الاصطناعي — الرئيسية">
+      <Link href={`/${locale}`} className="self-start rounded-[14px] px-1 py-1" aria-label="نجم للذكاء الاصطناعي — الرئيسية">
         <NajemBrandMark height={30} priority />
       </Link>
 
@@ -116,7 +126,7 @@ function SidebarView({ locale, mode }: { locale: string; mode: string | null }) 
             onClick={() => setSection(key)}
             className={cn(
               'flex items-center justify-center gap-2 rounded-[10px] py-2 text-sm font-medium transition-colors',
-              section === key ? 'bg-white/[0.08] text-ink shadow-raised-sm' : 'text-mist hover:text-ink',
+              section === key ? 'bg-brand-royal/70 text-ink shadow-violet' : 'text-mist hover:text-ink',
             )}
           >
             {key === 'chat' ? <MessagesSquare className="h-4 w-4" aria-hidden /> : <Workflow className="h-4 w-4" aria-hidden />}
@@ -136,19 +146,34 @@ function SidebarView({ locale, mode }: { locale: string; mode: string | null }) 
                 aria-current={current ? 'page' : undefined}
                 className={cn(
                   'flex items-center gap-3 rounded-[12px] px-3 py-2.5 text-sm transition-colors',
-                  current ? 'bg-white/[0.07] text-ink' : 'text-mist hover:bg-white/[0.04] hover:text-ink',
+                  current ? 'bg-brand-deep/25 text-ink shadow-[inset_0_0_0_1px_rgb(200_165_106/0.28)]' : 'text-mist hover:bg-white/[0.04] hover:text-ink',
                   item.star && 'font-semibold',
                 )}
               >
-                <Icon className={cn('h-[18px] w-[18px] shrink-0', item.star ? 'text-najem-cyan' : current ? 'text-ink' : 'text-mist')} />
+                <Icon className={cn('h-[18px] w-[18px] shrink-0', item.star ? 'text-accent' : current ? 'text-ink' : 'text-mist')} />
                 <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                {current && <Pulse className="bg-accent text-accent" />}
               </Link>
             </li>
           );
         })}
       </ul>
 
-      <p className="mt-auto px-3 text-xs leading-6 text-mist">بياناتك تُخفى قبل أن تصل إلى أي نموذج خارجي.</p>
+      <div className="mt-auto flex items-center gap-3 rounded-[14px] p-2.5 shadow-well">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-royal font-display text-sm text-gold" aria-hidden>
+          {(user.name || user.email).trim().charAt(0).toUpperCase()}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm text-ink">{user.name}</span>
+          <span className="block truncate text-[11px] text-mist" dir="ltr">{user.role === 'admin' ? 'Admin · ' : ''}{user.email}</span>
+        </span>
+        <button type="button" onClick={signOut} className="shrink-0 rounded-[10px] p-2 text-mist transition-colors hover:bg-white/[0.06] hover:text-ink" title="تسجيل الخروج">
+          <LogOut className="h-4 w-4" aria-hidden />
+          <span className="sr-only">تسجيل الخروج</span>
+        </button>
+      </div>
+
+      <p className="flex items-start gap-2 px-3 text-xs leading-6 text-mist"><span className="mt-2"><Pulse className="bg-company-real_estate text-company-real_estate" /></span>بياناتك تُخفى قبل أن تصل إلى أي نموذج خارجي.</p>
     </nav>
   );
 
@@ -156,7 +181,7 @@ function SidebarView({ locale, mode }: { locale: string; mode: string | null }) 
     <>
       {/* Phone bar */}
       <header className="sticky top-0 z-40 flex items-center justify-between gap-3 bg-night/80 px-3 py-2 backdrop-blur-xl lg:hidden">
-        <Link href={`/${locale}`} className="rounded-[12px] bg-[#F4F7FC] px-2.5 py-1" aria-label="نجم للذكاء الاصطناعي — الرئيسية">
+        <Link href={`/${locale}`} className="rounded-[12px] px-1 py-1" aria-label="نجم للذكاء الاصطناعي — الرئيسية">
           <NajemBrandMark height={26} />
         </Link>
         <button

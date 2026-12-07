@@ -33,12 +33,12 @@ export const NeuroButton = forwardRef<
       aria-pressed={active}
       className={cn(
         'inline-flex min-h-10 items-center justify-center gap-2 rounded-[14px] px-4 py-2 text-sm font-semibold transition-[box-shadow,background-color,color]',
-        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-najem-cyan focus-visible:ring-offset-2 focus-visible:ring-offset-night',
+        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-night',
         'disabled:cursor-not-allowed disabled:opacity-45',
         tone === 'primary'
-          ? 'bg-najem-cyan text-night shadow-glow hover:bg-[#3fd0ea] active:bg-[#10a9c5]'
+          ? 'bg-accent text-night shadow-glow hover:bg-accent-hover active:bg-accent-press'
           : active
-            ? 'bg-najem-cyan/10 text-najem-cyan shadow-well'
+            ? 'bg-accent/10 text-accent shadow-well'
             : 'bg-glass text-ink/85 shadow-raised-sm hover:bg-white/[0.07] hover:text-ink active:shadow-well',
         className,
       )}
@@ -56,7 +56,7 @@ export const NeuroInput = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLI
       ref={ref}
       className={cn(
         'min-h-10 w-full rounded-[14px] bg-night/60 px-3 py-2 text-sm text-ink shadow-well placeholder:text-mist/60',
-        'focus:outline-none focus-visible:ring-2 focus-visible:ring-najem-cyan',
+        'focus:outline-none focus-visible:ring-2 focus-visible:ring-accent',
         className,
       )}
       {...props}
@@ -73,7 +73,7 @@ export const NeuroTextarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttribu
       ref={ref}
       className={cn(
         'w-full resize-none rounded-[18px] bg-night/60 px-4 py-3 text-sm leading-7 text-ink shadow-well placeholder:text-mist/60',
-        'focus:outline-none focus-visible:ring-2 focus-visible:ring-najem-cyan',
+        'focus:outline-none focus-visible:ring-2 focus-visible:ring-accent',
         className,
       )}
       {...props}
@@ -87,7 +87,7 @@ const PILL_TONES = {
   warning: 'text-amber-300',
   danger: 'text-red-300',
   sovereign: 'text-gold ring-1 ring-gold/30',
-  info: 'text-najem-cyan',
+  info: 'text-accent',
 } as const;
 
 export function NeuroPill({

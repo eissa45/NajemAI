@@ -1,4 +1,5 @@
 import { NextRequest } from 'next/server';
+import { userGuard } from '@/lib/admin/session';
 import { extractTextItems, getDocumentProxy } from 'unpdf';
 import { pageLines } from '@/lib/invoices/pdfLines';
 
@@ -12,6 +13,8 @@ const MAX_BYTES = 10 * 1024 * 1024;
  * says so, and the invoice is entered by hand.
  */
 export async function POST(req: NextRequest) {
+  const denied = await userGuard(req);
+  if (denied) return denied;
   const form = await req.formData().catch(() => null);
   const file = form?.get('file');
   if (!(file instanceof File)) return Response.json({ error: 'أرفق ملف الفاتورة.' }, { status: 422 });

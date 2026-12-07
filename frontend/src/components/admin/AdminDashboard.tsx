@@ -196,7 +196,7 @@ function DecisionQueue({
                   <button
                     type="button"
                     onClick={() => onOpen(invoice.reference)}
-                    className="block max-w-full truncate text-start font-semibold hover:text-najem-cyan focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-najem-cyan"
+                    className="block max-w-full truncate text-start font-semibold hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                     dir="auto"
                   >
                     {invoice.supplier_name}
@@ -355,7 +355,7 @@ function InvoiceRegister({ version, onOpen }: { version: number; onOpen: (refere
                   <button
                     type="button"
                     onClick={() => onOpen(invoice.reference)}
-                    className="font-mono text-xs text-najem-cyan hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-najem-cyan"
+                    className="font-mono text-xs text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                     dir="ltr"
                   >
                     {invoice.reference}
@@ -461,7 +461,7 @@ function TopAgents({ overview }: { overview: AdminOverview }) {
                 <span className="shrink-0 tabular-nums text-mist">{agent.count}</span>
               </div>
               <span className="h-1.5 rounded-full bg-night shadow-well" aria-hidden>
-                <span className="block h-full rounded-full bg-najem-cyan/80" style={{ width: `${(agent.count / max) * 100}%` }} />
+                <span className="block h-full rounded-full bg-accent/80" style={{ width: `${(agent.count / max) * 100}%` }} />
               </span>
             </li>
           ))}

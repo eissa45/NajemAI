@@ -11,9 +11,9 @@ import { PROVIDER_AR, type Performance } from '@/types/performance';
 const WINDOWS = [7, 30, 90] as const;
 
 const SERIES = [
-  { key: 'chats', label: 'محادثات', color: '#15BEDD' },
-  { key: 'workflows', label: 'أتمتات', color: '#9AA8FF' },
-  { key: 'invoices', label: 'فواتير', color: '#D4B26A' },
+  { key: 'chats', label: 'محادثات', color: '#C8A56A' },
+  { key: 'workflows', label: 'أتمتات', color: '#B49AF0' },
+  { key: 'invoices', label: 'فواتير', color: '#F29CC4' },
 ] as const;
 
 const aed = (value: string | number) => Number(value).toLocaleString('en-US', { maximumFractionDigits: 0 });
@@ -54,7 +54,7 @@ export function PerformanceDashboard() {
         <div className="flex items-center gap-2">
           <div role="radiogroup" aria-label="الفترة" className="flex gap-1 rounded-[12px] p-1 shadow-well">
             {WINDOWS.map(w => (
-              <button key={w} type="button" role="radio" aria-checked={days === w} onClick={() => setDays(w)} className={cn('rounded-[9px] px-3 py-1.5 text-sm', days === w ? 'bg-najem-cyan/15 text-najem-cyan' : 'text-mist hover:text-ink')}>
+              <button key={w} type="button" role="radio" aria-checked={days === w} onClick={() => setDays(w)} className={cn('rounded-[9px] px-3 py-1.5 text-sm', days === w ? 'bg-accent/15 text-accent' : 'text-mist hover:text-ink')}>
                 {w} يوماً
               </button>
             ))}
@@ -168,7 +168,7 @@ function Breakdown({ title, rows }: { title: string; rows: [string, number][] })
                 <span className="shrink-0 tabular-nums text-mist">{value}</span>
               </div>
               <div className="h-1.5 overflow-hidden rounded-full bg-white/[0.05]">
-                <div className="h-full rounded-full bg-najem-cyan" style={{ width: `${(value / total) * 100}%` }} />
+                <div className="h-full rounded-full bg-accent" style={{ width: `${(value / total) * 100}%` }} />
               </div>
             </li>
           ))}
@@ -206,9 +206,9 @@ function DailyChart({ series }: { series: Performance['series'] }) {
             </g>
           );
         })}
-        <text x={0} y={height + 15} fill="#8C9BBA" fontSize={11}>{label(series[0]?.day ?? '')}</text>
-        <text x={width} y={height + 15} fill="#8C9BBA" fontSize={11} textAnchor="end">{label(series[series.length - 1]?.day ?? '')}</text>
-        <text x={width} y={10} fill="#8C9BBA" fontSize={11} textAnchor="end">{max}</text>
+        <text x={0} y={height + 15} fill="#B7A9CF" fontSize={11}>{label(series[0]?.day ?? '')}</text>
+        <text x={width} y={height + 15} fill="#B7A9CF" fontSize={11} textAnchor="end">{label(series[series.length - 1]?.day ?? '')}</text>
+        <text x={width} y={10} fill="#B7A9CF" fontSize={11} textAnchor="end">{max}</text>
       </svg>
       <table className="sr-only">
         <caption>النشاط اليومي</caption>

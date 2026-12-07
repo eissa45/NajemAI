@@ -9,6 +9,7 @@ import { buildDag, selectAgents } from '@/lib/agents/semanticRouter';
 import { calculateInvoice, formatAed } from '@/lib/invoices/invoiceMath';
 import { maskSensitive } from '@/lib/privacy/mask';
 import { cn } from '@/lib/utils';
+import { Pulse } from '@/components/ui/Pulse';
 
 export const metadata: Metadata = { title: { absolute: `نجم للذكاء الاصطناعي — ${AGENTS_CATALOG.length} وكيلاً لشركتك` } };
 
@@ -40,8 +41,11 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
         <div className="mx-auto grid max-w-5xl grid-cols-3 gap-3 text-center sm:grid-cols-5 text-xs leading-5 sm:text-sm">
           {COMPANIES.map(company => (
             <p key={company.id} className={cn('animate-appear', COMPANY_COLOR[company.id])} style={{ animationDelay: '1s' }}>
-              {company.name_ar.replace(/^نجم لل/, 'ال')}
-              <span className="block tabular-nums text-mist">{company.agent_count} وكيلاً</span>
+              <span className="inline-flex items-center gap-1.5">
+                <Pulse className={COMPANY_DOT[company.id]} />
+                {company.name_ar.replace(/^نجم لل/, 'ال')}
+              </span>
+              <span className="block tabular-nums text-mist">{company.agent_count} وكيلاً يعملون</span>
             </p>
           ))}
         </div>
@@ -55,7 +59,7 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
             صِف ما تريد أتمتته بالعربية. يختار نجم الوكلاء من شركاته الخمس: المالية، والقانونية، والعمليات والموارد البشرية، والتسويق، والعقارات، ويُبقي العقود والقضايا على نموذج قضائي يعمل محلياً، ويعرض عليك كل فاتورة تتجاوز حد الاعتماد.
           </p>
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-            <Link href={`${app}/workflow`} className="rounded-[14px] bg-najem-cyan px-6 py-3 text-sm font-semibold text-night shadow-glow transition-colors hover:bg-[#3fd0ea]">
+            <Link href={`${app}/workflow`} className="rounded-[14px] bg-accent px-6 py-3 text-sm font-semibold text-night shadow-glow transition-colors hover:bg-accent-hover">
               ابنِ سير عمل
             </Link>
             <Link href={`${app}/invoices/audit`} className="rounded-[14px] bg-glass px-6 py-3 text-sm font-semibold text-ink shadow-raised-sm transition-colors hover:bg-white/[0.07]">
@@ -76,7 +80,7 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
             </div>
             <ol className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-2 sm:grid-cols-3 lg:grid-cols-6" aria-label="مراحل سير العمل">
               {DAG.stages.map(stage => (
-                <li key={stage.key} className={cn('min-w-0 rounded-[14px] p-3', stage.key === 'agent_core' ? 'bg-najem-cyan/10 ring-1 ring-najem-cyan/40' : 'bg-glass')}>
+                <li key={stage.key} className={cn('min-w-0 rounded-[14px] p-3', stage.key === 'agent_core' ? 'bg-accent/10 ring-1 ring-accent/40' : 'bg-glass')}>
                   <span className="block text-[11px] tabular-nums text-mist">المرحلة {stage.order}</span>
                   <span className="mt-1 block truncate text-sm font-semibold">{stage.title_ar}</span>
                 </li>
@@ -117,7 +121,7 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
       </section>
 
       {/* What Najem is: three answers, each beside a real output. */}
-      <section aria-labelledby="what" className="mx-auto mt-32 w-[min(72rem,calc(100%-2rem))]">
+      <section aria-labelledby="what" className="scroll-mt-28 mx-auto mt-32 w-[min(72rem,calc(100%-2rem))]">
         <h2 id="what" className="text-balance text-3xl font-semibold leading-snug sm:text-4xl">ما الذي يفعله نجم؟</h2>
         <p className="mt-4 max-w-2xl text-base leading-8 text-mist">منسّق واحد يقرأ طلبك، ويختار من يعمل عليه، ويحمي بياناتك، ويترك القرار المالي الكبير لك.</p>
         <div className="mt-10">
@@ -153,8 +157,8 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
                       <pre className="whitespace-pre-wrap rounded-[14px] bg-glass p-4 font-sans text-sm leading-7" dir="rtl">{RAW_PAYLOAD}</pre>
                     </div>
                     <div>
-                      <p className="mb-2 text-xs text-najem-cyan">ما يراه النموذج</p>
-                      <pre className="whitespace-pre-wrap rounded-[14px] bg-najem-cyan/[0.07] p-4 font-sans text-sm leading-7 ring-1 ring-najem-cyan/30" dir="rtl">{maskSensitive(RAW_PAYLOAD)}</pre>
+                      <p className="mb-2 text-xs text-accent">ما يراه النموذج</p>
+                      <pre className="whitespace-pre-wrap rounded-[14px] bg-accent/[0.07] p-4 font-sans text-sm leading-7 ring-1 ring-accent/30" dir="rtl">{maskSensitive(RAW_PAYLOAD)}</pre>
                     </div>
                   </div>
                 ),
@@ -171,7 +175,7 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
       </section>
 
       {/* Real outputs, each at the size its content needs. */}
-      <section aria-labelledby="outputs" className="mx-auto mt-32 w-[min(72rem,calc(100%-2rem))]">
+      <section aria-labelledby="outputs" className="scroll-mt-28 mx-auto mt-32 w-[min(72rem,calc(100%-2rem))]">
         <h2 id="outputs" className="text-balance text-3xl font-semibold leading-snug sm:text-4xl">ما يسلّمه نجم لفريقك</h2>
         <div className="mt-10 grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-6">
           <article className="rounded-panel bg-glass p-6 shadow-raised lg:col-span-4">
@@ -252,7 +256,7 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
             ['اعتمد وشغّل', 'يرحّل نجم ما يقع ضمن الحد، ويرسل الباقي إليك عبر واتساب للاعتماد.'],
           ].map(([title, body], index) => (
             <li key={title} className="border-t border-white/10 pt-5">
-              <span className="text-sm tabular-nums text-najem-cyan">{index + 1}</span>
+              <span className="text-sm tabular-nums text-accent">{index + 1}</span>
               <h3 className="mt-2 text-lg font-semibold">{title}</h3>
               <p className="mt-2 text-sm leading-7 text-mist">{body}</p>
             </li>
@@ -263,7 +267,7 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
       <section aria-labelledby="cta" className="mx-auto mt-32 w-[min(48rem,calc(100%-2rem))] text-center">
         <h2 id="cta" className="text-balance text-3xl font-semibold leading-snug sm:text-4xl">جرّب نجم على طلب من عملك</h2>
         <p className="mt-4 text-base leading-8 text-mist">لا يلزم تسجيل. اكتب طلباً وشاهد المسار والوكلاء خلال ثوانٍ.</p>
-        <Link href={`${app}/workflow`} className="mt-8 inline-block rounded-[14px] bg-najem-cyan px-7 py-3 text-sm font-semibold text-night shadow-glow transition-colors hover:bg-[#3fd0ea]">
+        <Link href={`${app}/workflow`} className="mt-8 inline-block rounded-[14px] bg-accent px-7 py-3 text-sm font-semibold text-night shadow-glow transition-colors hover:bg-accent-hover">
           ابنِ سير عمل
         </Link>
       </section>

@@ -2,6 +2,7 @@
 
 namespace App\Services\Llm;
 
+use App\Models\ProviderKey;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
@@ -19,7 +20,6 @@ final class LlmGateway
     /** Providers that have a key, in the configured order. */
     public function available(): array
     {
-        $providers = config('najem_llm.providers');
         $order = array_values(array_intersect(config('najem_llm.order'), self::PROVIDERS));
         foreach (self::PROVIDERS as $id) {
             if (! in_array($id, $order, true)) {
@@ -27,7 +27,7 @@ final class LlmGateway
             }
         }
 
-        return array_values(array_filter($order, fn (string $id) => filled($providers[$id]['key'] ?? null)));
+        return array_values(array_filter($order, fn (string $id) => ProviderKey::secretFor($id) !== null));
     }
 
     public function label(string $provider): string
@@ -76,7 +76,7 @@ final class LlmGateway
         $config = config('najem_llm.providers.anthropic');
         $response = Http::timeout($this->timeout())
             ->withHeaders([
-                'x-api-key' => $config['key'],
+                'x-api-key' => ProviderKey::secretFor('anthropic'),
                 'anthropic-version' => $config['version'],
                 // Server-side fallback when a safety classifier declines the request.
                 'anthropic-beta' => 'server-side-fallback-2026-07-01',
@@ -110,7 +110,7 @@ final class LlmGateway
     {
         $config = config('najem_llm.providers.openai');
         $response = Http::timeout($this->timeout())
-            ->withToken($config['key'])
+            ->withToken((string) ProviderKey::secretFor('openai'))
             ->acceptJson()
             ->post($config['base_url'].'/v1/responses', [
                 'model' => $model,
@@ -139,7 +139,7 @@ final class LlmGateway
     {
         $config = config('najem_llm.providers.gemini');
         $response = Http::timeout($this->timeout())
-            ->withHeaders(['x-goog-api-key' => $config['key']])
+            ->withHeaders(['x-goog-api-key' => ProviderKey::secretFor('gemini')])
             ->acceptJson()
             ->post($config['base_url'].'/v1beta/models/'.rawurlencode($model).':generateContent', [
                 'systemInstruction' => ['parts' => [['text' => $system]]],

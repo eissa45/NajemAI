@@ -336,7 +336,7 @@ export function InvoiceAuditSplitView() {
                         checked={line.taxable}
                         onChange={e => update(line.key, { taxable: e.target.checked })}
                         aria-label={`البند ${index + 1} خاضع للضريبة`}
-                        className="h-5 w-5 accent-najem-cyan"
+                        className="h-5 w-5 accent-accent"
                       />
                     </td>
                     <td className="whitespace-nowrap px-2 text-end tabular-nums" dir="ltr">{formatAed(computed.net)}</td>
@@ -374,7 +374,7 @@ export function InvoiceAuditSplitView() {
 
         {has('privacy') && outgoing.masked.length > 0 && (
           <p className="flex items-start gap-2 text-xs text-mist">
-            <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-najem-cyan" aria-hidden />
+            <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" aria-hidden />
             سيُخفي حارس الخصوصية {outgoing.masked.length === 1 ? 'قيمة واحدة' : `${outgoing.masked.length} قيم`} (رقم هوية أو آيبان) قبل الإرسال: {outgoing.masked.map(m => m.field).join('، ')}.
           </p>
         )}
@@ -450,7 +450,7 @@ export function InvoiceAuditSplitView() {
                   aria-pressed={view === v}
                   onClick={() => setView(v)}
                   className={cn(
-                    'rounded-full px-3 py-1 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-najem-cyan',
+                    'rounded-full px-3 py-1 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
                     view === v ? 'bg-glass text-ink shadow-raised-sm' : 'text-mist hover:text-ink',
                   )}
                 >
@@ -481,9 +481,9 @@ export function InvoiceAuditSplitView() {
               const file = event.dataTransfer.files?.[0];
               if (file) upload(file);
             }}
-            className="flex items-center gap-3 rounded-2xl border border-dashed border-white/15 px-4 py-3 text-start text-xs text-mist transition-colors hover:border-najem-cyan/60 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-najem-cyan"
+            className="flex items-center gap-3 rounded-2xl border border-dashed border-white/15 px-4 py-3 text-start text-xs text-mist transition-colors hover:border-accent/60 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
-            <Upload className="h-5 w-5 shrink-0 text-najem-cyan" aria-hidden />
+            <Upload className="h-5 w-5 shrink-0 text-accent" aria-hidden />
             <span className="min-w-0 flex-1">اسحب فاتورة المورد هنا أو اضغط للرفع. يقرأ مدقق استلام الفواتير ملفات PDF وCSV والصور والفواتير الممسوحة ضوئياً ويملأ البنود، ثم يبدي الوكلاء ملاحظاتهم. تُقرأ الصور داخل متصفحك ولا تُرفع.</span>
           </button>
         )}
@@ -517,7 +517,7 @@ export function InvoiceAuditSplitView() {
               </div>
             </header>
             <dl className="grid grid-cols-2 gap-2 py-3">
-              <div><dt className="text-mist">إلى</dt><dd className="flex items-center gap-2"><span className="shrink-0 rounded-md bg-[#F4F7FC] p-0.5"><NajemBrandMark variant="icon" height={18} /></span> نجم للذكاء الاصطناعي</dd></div>
+              <div><dt className="text-mist">إلى</dt><dd className="flex items-center gap-2"><span className="shrink-0 rounded-md"><NajemBrandMark variant="icon" height={18} /></span> نجم للذكاء الاصطناعي</dd></div>
               <div><dt className="text-mist">مرجع أمر الشراء</dt><dd dir="ltr" className="text-end font-mono">{header.po_reference || '—'}</dd></div>
             </dl>
             <table className="w-full border-collapse">

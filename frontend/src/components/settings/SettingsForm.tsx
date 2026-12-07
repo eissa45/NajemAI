@@ -147,7 +147,7 @@ export function SettingsForm() {
             <select
               value={form.emirate}
               onChange={event => setForm({ ...form, emirate: event.target.value })}
-              className="min-h-11 rounded-2xl bg-night/60 px-4 text-sm text-ink shadow-well focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-najem-cyan"
+              className="min-h-11 rounded-2xl bg-night/60 px-4 text-sm text-ink shadow-well focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
               <option value="">اختر الإمارة</option>
               {Object.entries(EMIRATES_AR).map(([value, label]) => (
@@ -188,7 +188,7 @@ export function SettingsForm() {
                 aria-label="نوع الرابط"
                 value={link.kind}
                 onChange={event => setLinks(links.map((l, i) => (i === index ? { ...l, kind: event.target.value as LinkKind } : l)))}
-                className="min-h-11 rounded-2xl bg-night/60 px-3 text-sm text-ink shadow-well focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-najem-cyan"
+                className="min-h-11 rounded-2xl bg-night/60 px-3 text-sm text-ink shadow-well focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               >
                 {LINK_KINDS.map(kind => (
                   <option key={kind} value={kind}>{LINK_KIND_AR[kind]}</option>
@@ -250,7 +250,7 @@ export function SettingsForm() {
             setDragging(false);
             upload(event.dataTransfer.files);
           }}
-          className={`flex flex-col items-center gap-3 rounded-2xl border border-dashed p-6 text-center text-sm ${dragging ? 'border-najem-cyan bg-najem-cyan/5' : 'border-white/15'}`}
+          className={`flex flex-col items-center gap-3 rounded-2xl border border-dashed p-6 text-center text-sm ${dragging ? 'border-accent bg-accent/5' : 'border-white/15'}`}
         >
           <FolderOpen className="h-6 w-6 text-mist" aria-hidden />
           <span className="text-mist">اسحب الملفات إلى هنا أو</span>
@@ -277,13 +277,13 @@ export function SettingsForm() {
           <ul className="flex flex-col gap-2">
             {files.map(file => (
               <li key={file.id} className="flex items-center gap-3 rounded-2xl px-4 py-2.5 text-sm shadow-raised-sm">
-                <FileText className="h-4 w-4 shrink-0 text-najem-cyan" aria-hidden />
+                <FileText className="h-4 w-4 shrink-0 text-accent" aria-hidden />
                 <span className="min-w-0 flex-1 truncate" dir="auto">{file.name}</span>
                 <span className="hidden shrink-0 text-xs tabular-nums text-mist sm:inline">{size(file.size)}</span>
                 <span className="hidden shrink-0 text-xs text-mist md:inline">{file.created_at ? DATE.format(new Date(file.created_at)) : ''}</span>
                 <a
                   href={`/api/settings/files/${file.id}`}
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-mist hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-najem-cyan"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-mist hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                   aria-label={`تنزيل ${file.name}`}
                 >
                   <Download className="h-4 w-4" aria-hidden />
@@ -291,7 +291,7 @@ export function SettingsForm() {
                 <button
                   type="button"
                   onClick={() => remove(file)}
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-mist hover:text-red-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-najem-cyan"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-mist hover:text-red-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                   aria-label={`حذف ${file.name}`}
                 >
                   <Trash2 className="h-4 w-4" aria-hidden />

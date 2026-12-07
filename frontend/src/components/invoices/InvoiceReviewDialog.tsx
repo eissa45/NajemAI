@@ -96,7 +96,7 @@ export function InvoiceReviewDialog({
 
           <section className="flex flex-col gap-2" aria-label="حماية البيانات">
             <p className="flex items-start gap-2 text-sm">
-              {privacy ? <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-najem-cyan" aria-hidden /> : <ShieldOff className="mt-0.5 h-4 w-4 shrink-0 text-mist" aria-hidden />}
+              {privacy ? <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-accent" aria-hidden /> : <ShieldOff className="mt-0.5 h-4 w-4 shrink-0 text-mist" aria-hidden />}
               {privacy
                 ? masked.length
                   ? `أخفى حارس الخصوصية ${masked.length === 1 ? 'قيمة واحدة' : `${masked.length} قيم`} قبل الإرسال:`
@@ -134,7 +134,7 @@ export function InvoiceReviewDialog({
 
           {errors.length > 0 && (
             <label className="flex items-start gap-3 rounded-2xl p-3 text-sm shadow-well">
-              <input type="checkbox" checked={acknowledged} onChange={e => setAcknowledged(e.target.checked)} className="mt-1 h-4 w-4 shrink-0 accent-najem-cyan" />
+              <input type="checkbox" checked={acknowledged} onChange={e => setAcknowledged(e.target.checked)} className="mt-1 h-4 w-4 shrink-0 accent-accent" />
               <span>اطلعت على {errors.length === 1 ? 'الملاحظة التي تحتاج تصحيحاً' : `${errors.length} ملاحظات تحتاج تصحيحاً`} وأرغب في الترحيل رغم ذلك.</span>
             </label>
           )}
