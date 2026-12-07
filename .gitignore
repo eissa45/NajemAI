@@ -1,0 +1,12 @@
+# Secrets and local state (each app also has its own .gitignore)
+.env
+.env.*
+!.env.example
+*.sqlite
+*.sqlite-journal
+node_modules/
+vendor/
+.next/
+build.log
+Thumbs.db
+.DS_Store

@@ -1,0 +1,56 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+  html {
+    background: #060d1e;
+  }
+  body {
+    @apply min-h-screen bg-night font-sans text-ink antialiased;
+    /* Aurora: cyan from the star, a violet breath, gold low on the horizon. */
+    background-image:
+      radial-gradient(60rem 30rem at 50% -8rem, rgb(21 190 221 / 0.16), transparent 70%),
+      radial-gradient(40rem 24rem at 85% 10%, rgb(154 168 255 / 0.10), transparent 70%),
+      radial-gradient(50rem 26rem at 10% 100%, rgb(173 135 50 / 0.08), transparent 70%);
+    background-attachment: fixed;
+  }
+  ::selection {
+    background: rgb(21 190 221 / 0.35);
+  }
+  :focus-visible {
+    outline: 2px solid #15bedd;
+    outline-offset: 2px;
+  }
+}
+
+@layer utilities {
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(140 155 186 / 0.3) transparent;
+  }
+  .scrollbar-thin::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    background-color: rgb(140 155 186 / 0.3);
+    border-radius: 3px;
+  }
+  .text-balance {
+    text-wrap: balance;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

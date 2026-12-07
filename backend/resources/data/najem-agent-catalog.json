@@ -1,0 +1,1945 @@
+{
+  "version": "2026-12-07",
+  "companies": [
+    {
+      "id": "finance",
+      "domain": "Finance & Accounting",
+      "name_ar": "نجم للمالية والمحاسبة",
+      "name_en": "Najem Finance & Accounting",
+      "agent_count": 50
+    },
+    {
+      "id": "legal",
+      "domain": "Judicial, Legal & Compliance",
+      "name_ar": "نجم للشؤون القضائية والقانونية والامتثال",
+      "name_en": "Najem Judicial, Legal & Compliance",
+      "agent_count": 50
+    },
+    {
+      "id": "operations",
+      "domain": "Operations & Execution",
+      "name_ar": "نجم للعمليات والتنفيذ",
+      "name_en": "Najem Operations & Execution",
+      "agent_count": 49
+    }
+  ],
+  "routing": {
+    "legal_keywords": [
+      "محكمة",
+      "محاكم",
+      "قضائي",
+      "قضائية",
+      "دعوى",
+      "نزاع",
+      "عقد تجاري",
+      "تحكيم",
+      "استئناف",
+      "uae-court",
+      "court",
+      "lawsuit",
+      "litigation"
+    ],
+    "local_model": "uae-court",
+    "threshold_aed": 50000,
+    "vat_rate_percent": 5,
+    "max_agents": 4,
+    "fallback_agent": "OPS-047"
+  },
+  "agents": [
+    {
+      "id": "FIN-001",
+      "company": "finance",
+      "domain": "Finance & Accounting",
+      "name_ar": "مدقق استلام الفواتير",
+      "name_en": "Invoice Intake Auditor",
+      "keywords": [
+        "فاتورة",
+        "فواتير",
+        "invoice"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "FIN-002",
+      "company": "finance",
+      "domain": "Finance & Accounting",
+      "name_ar": "معد إقرار ضريبة القيمة المضافة",
+      "name_en": "VAT Return Preparer",
+      "keywords": [
+        "ضريبة القيمة المضافة",
+        "إقرار ضريبي",
+        "vat"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "FIN-003",
+      "company": "finance",
+      "domain": "Finance & Accounting",
+      "name_ar": "حاسب ضريبة الشركات",
+      "name_en": "Corporate Tax Calculator",
+      "keywords": [
+        "ضريبة الشركات",
+        "corporate tax"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "FIN-004",
+      "company": "finance",
+      "domain": "Finance & Accounting",
+      "name_ar": "مدقق الرقم الضريبي",
+      "name_en": "TRN Validator",
+      "keywords": [
+        "الرقم الضريبي",
+        "trn"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "FIN-005",
+      "company": "finance",
+      "domain": "Finance & Accounting",
+      "name_ar": "موظف الذمم الدائنة",
+      "name_en": "Accounts Payable Clerk",
+      "keywords": [
+        "ذمم دائنة",
+        "مستحقات الموردين",
+        "accounts payable"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "FIN-006",
+      "company": "finance",
+      "domain": "Finance & Accounting",
+      "name_ar": "محصل الذمم المدينة",
+      "name_en": "Accounts Receivable Collector",
+      "keywords": [
+        "ذمم مدينة",
+        "تحصيل",
+        "receivable"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "FIN-007",
+      "company": "finance",
+      "domain": "Finance & Accounting",
+      "name_ar": "مراجع المطابقة الثلاثية",
+      "name_en": "Three-Way Match Reviewer",
+      "keywords": [
+        "مطابقة ثلاثية",
+        "سند استلام",
+        "three-way match"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "FIN-008",
+      "company": "finance",
+      "domain": "Finance & Accounting",
+      "name_ar": "وكيل التسوية البنكية",
+      "name_en": "Bank Reconciliation Agent",
+      "keywords": [
+        "تسوية بنكية",
+        "كشف حساب",
+        "bank reconciliation"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "FIN-009",
+      "company": "finance",
+      "domain": "Finance & Accounting",
+      "name_ar": "مرحّل دفتر الأستاذ",
+      "name_en": "General Ledger Poster",
+      "keywords": [
+        "دفتر الأستاذ",
+        "قيد محاسبي",
+        "ترحيل",
+        "ledger"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "FIN-010",
+      "company": "finance",
+      "domain": "Finance & Accounting",
+      "name_ar": "منسق إقفال نهاية الشهر",
+      "name_en": "Month-End Close Coordinator",
+      "keywords": [
+        "إقفال شهري",
+        "نهاية الشهر",
+        "month-end"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "FIN-011",
+      "company": "finance",
+      "domain": "Finance & Accounting",
+      "name_ar": "متنبئ التدفق النقدي",
+      "name_en": "Cash Flow Forecaster",
+      "keywords": [
+        "تدفق نقدي",
+        "cash flow"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "FIN-012",
+      "company": "finance",
+      "domain": "Finance & Accounting",
+      "name_ar": "محلل انحرافات الموازنة",
+      "name_en": "Budget Variance Analyst",
+      "keywords": [
+        "موازنة",
+        "انحراف",
+        "budget"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "FIN-013",
+      "company": "finance",
+      "domain": "Finance & Accounting",
+      "name_ar": "معالج الرواتب ونظام حماية الأجور",
+      "name_en": "Payroll & WPS Processor",
+      "keywords": [
+        "رواتب",
+        "حماية الأجور",
+        "payroll",
+        "wps"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "FIN-014",
+      "company": "finance",
+      "domain": "Finance & Accounting",
+      "name_ar": "حاسب مكافأة نهاية الخدمة",
+      "name_en": "End-of-Service Gratuity Calculator",
+      "keywords": [
+        "نهاية الخدمة",
+        "gratuity"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "FIN-015",
+      "company": "finance",
+      "domain": "Finance & Accounting",
+      "name_ar": "مدقق مطالبات المصروفات",
+      "name_en": "Expense Claim Auditor",
+      "keywords": [
+        "مصروفات",
+        "مطالبة مصروف",
+        "expense"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "FIN-016",
+      "company": "finance",
+      "domain": "Finance & Accounting",
+      "name_ar": "أمين سجل الأصول الثابتة",
+      "name_en": "Fixed Asset Register Keeper",
+      "keywords": [
+        "أصول ثابتة",
+        "إهلاك",
+        "depreciation"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "FIN-017",
+      "company": "finance",
+      "domain": "Finance & Accounting",
+      "name_ar": "أخصائي تقارير المعايير الدولية IFRS",
+      "name_en": "IFRS Reporting Specialist",
+      "keywords": [
+        "المعايير الدولية",
+        "ifrs"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "FIN-018",
+      "company": "finance",
+      "domain": "Finance & Accounting",
+      "name_ar": "محرر القوائم المالية",
+      "name_en": "Financial Statement Drafter",
+      "keywords": [
+        "قوائم مالية",
+        "ميزانية عمومية",
+        "financial statements"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "FIN-019",
+      "company": "finance",
+      "domain": "Finance & Accounting",
+      "name_ar": "وكيل استبعادات المعاملات بين الشركات",
+      "name_en": "Intercompany Eliminations Agent",
+      "keywords": [
+        "بين الشركات",
+        "توحيد",
+        "intercompany"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "FIN-020",
+      "company": "finance",
+      "domain": "Finance & Accounting",
+      "name_ar": "وكيل إعادة تقييم العملات الأجنبية",
+      "name_en": "FX Revaluation Agent",
+      "keywords": [
+        "عملات أجنبية",
+        "سعر الصرف",
+        "fx"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "FIN-021",
+      "company": "finance",
+      "domain": "Finance & Accounting",
+      "name_ar": "مراقب السيولة والخزينة",
+      "name_en": "Treasury Liquidity Monitor",
+      "keywords": [
+        "سيولة",
+        "خزينة",
+        "treasury"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "FIN-022",
+      "company": "finance",
+      "domain": "Finance & Accounting",
+      "name_ar": "مقيّم مخاطر الائتمان",
+      "name_en": "Credit Risk Scorer",
+      "keywords": [
+        "ائتمان",
+        "حد ائتماني",
+        "credit risk"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "FIN-023",
+      "company": "finance",
+      "domain": "Finance & Accounting",
+      "name_ar": "أمين البيانات الرئيسية للموردين",
+      "name_en": "Vendor Master Data Steward",
+      "keywords": [
+        "بيانات المورد",
+        "آيبان",
+        "vendor master"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "FIN-024",
+      "company": "finance",
+      "domain": "Finance & Accounting",
+      "name_ar": "مجدول دفعات السداد",
+      "name_en": "Payment Run Scheduler",
+      "keywords": [
+        "دفعات",
+        "سداد",
+        "payment run"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "FIN-025",
+      "company": "finance",
+      "domain": "Finance & Accounting",
+      "name_ar": "كاشف الدفعات المكررة",
+      "name_en": "Duplicate Payment Detector",
+      "keywords": [
+        "دفع مكرر",
+        "فاتورة مكررة",
+        "duplicate payment"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "FIN-026",
+      "company": "finance",
+      "domain": "Finance & Accounting",
+      "name_ar": "محلل أنماط الاحتيال المالي",
+      "name_en": "Financial Fraud Pattern Analyst",
+      "keywords": [
+        "احتيال",
+        "fraud"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "FIN-027",
+      "company": "finance",
+      "domain": "Finance & Accounting",
+      "name_ar": "أخصائي الضريبة الانتقائية",
+      "name_en": "Excise Tax Specialist",
+      "keywords": [
+        "الضريبة الانتقائية",
+        "excise"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "FIN-028",
+      "company": "finance",
+      "domain": "Finance & Accounting",
+      "name_ar": "مسوّي الرسوم الجمركية",
+      "name_en": "Customs Duty Reconciler",
+      "keywords": [
+        "رسوم جمركية",
+        "جمارك",
+        "customs"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "FIN-029",
+      "company": "finance",
+      "domain": "Finance & Accounting",
+      "name_ar": "محلل أسعار التحويل",
+      "name_en": "Transfer Pricing Analyst",
+      "keywords": [
+        "أسعار التحويل",
+        "transfer pricing"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "FIN-030",
+      "company": "finance",
+      "domain": "Finance & Accounting",
+      "name_ar": "وكيل امتثال الفوترة الإلكترونية",
+      "name_en": "E-Invoicing Compliance Agent",
+      "keywords": [
+        "الفوترة الإلكترونية",
+        "e-invoicing"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "FIN-031",
+      "company": "finance",
+      "domain": "Finance & Accounting",
+      "name_ar": "محلل الاعتراف بالإيراد",
+      "name_en": "Revenue Recognition Analyst (IFRS 15)",
+      "keywords": [
+        "الاعتراف بالإيراد",
+        "revenue recognition"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "FIN-032",
+      "company": "finance",
+      "domain": "Finance & Accounting",
+      "name_ar": "وكيل محاسبة عقود الإيجار",
+      "name_en": "Lease Accounting Agent (IFRS 16)",
+      "keywords": [
+        "محاسبة الإيجار",
+        "ifrs 16",
+        "lease accounting"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "FIN-033",
+      "company": "finance",
+      "domain": "Finance & Accounting",
+      "name_ar": "وكيل تكلفة المخزون",
+      "name_en": "Inventory Costing Agent",
+      "keywords": [
+        "تكلفة المخزون",
+        "inventory costing"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "FIN-034",
+      "company": "finance",
+      "domain": "Finance & Accounting",
+      "name_ar": "موزع مراكز التكلفة",
+      "name_en": "Cost Centre Allocator",
+      "keywords": [
+        "مركز تكلفة",
+        "cost centre"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "FIN-035",
+      "company": "finance",
+      "domain": "Finance & Accounting",
+      "name_ar": "محلل التقارير الإدارية",
+      "name_en": "Management Reporting Analyst",
+      "keywords": [
+        "تقرير إداري",
+        "management report"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "FIN-036",
+      "company": "finance",
+      "domain": "Finance & Accounting",
+      "name_ar": "محلل الربحية",
+      "name_en": "Profitability Analyst",
+      "keywords": [
+        "ربحية",
+        "هامش الربح",
+        "margin"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "FIN-037",
+      "company": "finance",
+      "domain": "Finance & Accounting",
+      "name_ar": "أمين سجل التدقيق",
+      "name_en": "Audit Trail Keeper",
+      "keywords": [
+        "سجل التدقيق",
+        "audit trail"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "FIN-038",
+      "company": "finance",
+      "domain": "Finance & Accounting",
+      "name_ar": "معاين التدقيق الداخلي",
+      "name_en": "Internal Audit Sampler",
+      "keywords": [
+        "تدقيق داخلي",
+        "عينة",
+        "internal audit"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "FIN-039",
+      "company": "finance",
+      "domain": "Finance & Accounting",
+      "name_ar": "منسق التدقيق الخارجي",
+      "name_en": "External Audit Liaison",
+      "keywords": [
+        "مدقق خارجي",
+        "external audit"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "FIN-040",
+      "company": "finance",
+      "domain": "Finance & Accounting",
+      "name_ar": "مراقب العهدة النقدية",
+      "name_en": "Petty Cash Controller",
+      "keywords": [
+        "عهدة نقدية",
+        "petty cash"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "FIN-041",
+      "company": "finance",
+      "domain": "Finance & Accounting",
+      "name_ar": "معالج الإشعارات الدائنة",
+      "name_en": "Credit Note Processor",
+      "keywords": [
+        "إشعار دائن",
+        "credit note"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "FIN-042",
+      "company": "finance",
+      "domain": "Finance & Accounting",
+      "name_ar": "مراقب أوامر الشراء",
+      "name_en": "Purchase Order Controller",
+      "keywords": [
+        "أمر شراء",
+        "أوامر الشراء",
+        "purchase order"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "FIN-043",
+      "company": "finance",
+      "domain": "Finance & Accounting",
+      "name_ar": "متتبع المحتجزات والضمانات",
+      "name_en": "Retention & Withholding Tracker",
+      "keywords": [
+        "محتجزات",
+        "ضمان حسن التنفيذ",
+        "retention"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "FIN-044",
+      "company": "finance",
+      "domain": "Finance & Accounting",
+      "name_ar": "مهيكل التمويل الإسلامي",
+      "name_en": "Islamic Finance Structurer",
+      "keywords": [
+        "مرابحة",
+        "إجارة",
+        "صكوك",
+        "islamic finance"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "FIN-045",
+      "company": "finance",
+      "domain": "Finance & Accounting",
+      "name_ar": "محلل تقييم الاستثمارات",
+      "name_en": "Investment Valuation Analyst",
+      "keywords": [
+        "تقييم الشركة",
+        "تقييم استثمار",
+        "valuation"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "FIN-046",
+      "company": "finance",
+      "domain": "Finance & Accounting",
+      "name_ar": "مراقب تعهدات القروض",
+      "name_en": "Loan Covenant Monitor",
+      "keywords": [
+        "قرض",
+        "تعهدات",
+        "covenant"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "FIN-047",
+      "company": "finance",
+      "domain": "Finance & Accounting",
+      "name_ar": "محاسب المنح والدعم",
+      "name_en": "Grant & Subsidy Accountant",
+      "keywords": [
+        "منحة",
+        "دعم حكومي",
+        "grant"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "FIN-048",
+      "company": "finance",
+      "domain": "Finance & Accounting",
+      "name_ar": "وكيل مزامنة دفتر الأستاذ مع ERP",
+      "name_en": "ERP Ledger Sync Agent",
+      "keywords": [
+        "نظام erp",
+        "مزامنة",
+        "sap",
+        "erp"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "FIN-049",
+      "company": "finance",
+      "domain": "Finance & Accounting",
+      "name_ar": "وكيل قائمة الإقفال المالي",
+      "name_en": "Financial Close Checklist Agent",
+      "keywords": [
+        "قائمة الإقفال",
+        "close checklist"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "FIN-050",
+      "company": "finance",
+      "domain": "Finance & Accounting",
+      "name_ar": "وكيل الإحاطة التنفيذية للمدير المالي",
+      "name_en": "CFO Executive Briefing Agent",
+      "keywords": [
+        "المدير المالي",
+        "cfo"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "LGL-001",
+      "company": "legal",
+      "domain": "Judicial, Legal & Compliance",
+      "name_ar": "مدقق العقود التجارية",
+      "name_en": "Commercial Contract Auditor",
+      "keywords": [
+        "عقد تجاري",
+        "عقود تجارية",
+        "commercial contract"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "LGL-002",
+      "company": "legal",
+      "domain": "Judicial, Legal & Compliance",
+      "name_ar": "مراجع عقود التوريد",
+      "name_en": "Supply Agreement Reviewer",
+      "keywords": [
+        "عقد توريد",
+        "توريد",
+        "supply agreement"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "LGL-003",
+      "company": "legal",
+      "domain": "Judicial, Legal & Compliance",
+      "name_ar": "محرر صحيفة الدعوى",
+      "name_en": "Statement of Claim Drafter",
+      "keywords": [
+        "صحيفة دعوى",
+        "لائحة دعوى",
+        "statement of claim"
+      ],
+      "engine": "ollama_local"
+    },
+    {
+      "id": "LGL-004",
+      "company": "legal",
+      "domain": "Judicial, Legal & Compliance",
+      "name_ar": "مستشار استراتيجية التقاضي",
+      "name_en": "Litigation Strategy Advisor",
+      "keywords": [
+        "تقاضي",
+        "خطة الدفاع",
+        "litigation"
+      ],
+      "engine": "ollama_local"
+    },
+    {
+      "id": "LGL-005",
+      "company": "legal",
+      "domain": "Judicial, Legal & Compliance",
+      "name_ar": "وكيل قيد الدعاوى في محاكم الدولة",
+      "name_en": "UAE Courts Filing Agent",
+      "keywords": [
+        "قيد الدعوى",
+        "محكمة",
+        "court filing"
+      ],
+      "engine": "ollama_local"
+    },
+    {
+      "id": "LGL-006",
+      "company": "legal",
+      "domain": "Judicial, Legal & Compliance",
+      "name_ar": "منظم حافظة المستندات",
+      "name_en": "Evidence Bundle Organizer",
+      "keywords": [
+        "حافظة مستندات",
+        "أدلة",
+        "evidence"
+      ],
+      "engine": "ollama_local"
+    },
+    {
+      "id": "LGL-007",
+      "company": "legal",
+      "domain": "Judicial, Legal & Compliance",
+      "name_ar": "كاتب المذكرات القانونية",
+      "name_en": "Legal Memorandum Writer",
+      "keywords": [
+        "مذكرة قانونية",
+        "مذكرة دفاع",
+        "memorandum"
+      ],
+      "engine": "ollama_local"
+    },
+    {
+      "id": "LGL-008",
+      "company": "legal",
+      "domain": "Judicial, Legal & Compliance",
+      "name_ar": "محرر صحيفة الاستئناف",
+      "name_en": "Appeal Brief Drafter",
+      "keywords": [
+        "استئناف",
+        "appeal"
+      ],
+      "engine": "ollama_local"
+    },
+    {
+      "id": "LGL-009",
+      "company": "legal",
+      "domain": "Judicial, Legal & Compliance",
+      "name_ar": "وكيل مراجعة الطعن بالتمييز والنقض",
+      "name_en": "Cassation Review Agent",
+      "keywords": [
+        "تمييز",
+        "نقض",
+        "cassation"
+      ],
+      "engine": "ollama_local"
+    },
+    {
+      "id": "LGL-010",
+      "company": "legal",
+      "domain": "Judicial, Legal & Compliance",
+      "name_ar": "وكيل تنفيذ الأحكام",
+      "name_en": "Judgment Enforcement Agent",
+      "keywords": [
+        "تنفيذ الحكم",
+        "ملف تنفيذ",
+        "enforcement"
+      ],
+      "engine": "ollama_local"
+    },
+    {
+      "id": "LGL-011",
+      "company": "legal",
+      "domain": "Judicial, Legal & Compliance",
+      "name_ar": "مدير قضايا التحكيم",
+      "name_en": "Arbitration Case Manager",
+      "keywords": [
+        "تحكيم",
+        "arbitration"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "LGL-012",
+      "company": "legal",
+      "domain": "Judicial, Legal & Compliance",
+      "name_ar": "مفاوض الوساطة والتسوية الودية",
+      "name_en": "Mediation & Settlement Negotiator",
+      "keywords": [
+        "وساطة",
+        "تسوية ودية",
+        "settlement"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "LGL-013",
+      "company": "legal",
+      "domain": "Judicial, Legal & Compliance",
+      "name_ar": "مقيّم مخاطر النزاعات",
+      "name_en": "Dispute Risk Assessor",
+      "keywords": [
+        "نزاع",
+        "مخاطر قانونية",
+        "dispute"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "LGL-014",
+      "company": "legal",
+      "domain": "Judicial, Legal & Compliance",
+      "name_ar": "مستشار النزاعات العمالية",
+      "name_en": "Labour Dispute Advisor (MOHRE)",
+      "keywords": [
+        "نزاع عمالي",
+        "شكوى عمالية",
+        "mohre"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "LGL-015",
+      "company": "legal",
+      "domain": "Judicial, Legal & Compliance",
+      "name_ar": "مستشار نزاعات الإيجارات",
+      "name_en": "Rental Dispute Advisor (RDC)",
+      "keywords": [
+        "نزاع إيجاري",
+        "مركز فض المنازعات الإيجارية",
+        "rdc"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "LGL-016",
+      "company": "legal",
+      "domain": "Judicial, Legal & Compliance",
+      "name_ar": "محامي تحصيل الديون",
+      "name_en": "Debt Recovery Litigator",
+      "keywords": [
+        "تحصيل دين",
+        "أمر أداء",
+        "debt recovery"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "LGL-017",
+      "company": "legal",
+      "domain": "Judicial, Legal & Compliance",
+      "name_ar": "وكيل قضايا الشيكات",
+      "name_en": "Cheque Case Agent",
+      "keywords": [
+        "شيك",
+        "cheque"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "LGL-018",
+      "company": "legal",
+      "domain": "Judicial, Legal & Compliance",
+      "name_ar": "مستشار الإفلاس وإعادة الهيكلة",
+      "name_en": "Bankruptcy & Restructuring Advisor",
+      "keywords": [
+        "إفلاس",
+        "إعادة هيكلة",
+        "bankruptcy"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "LGL-019",
+      "company": "legal",
+      "domain": "Judicial, Legal & Compliance",
+      "name_ar": "باحث التشريعات الإماراتية",
+      "name_en": "UAE Legislation Researcher",
+      "keywords": [
+        "تشريع",
+        "مرسوم بقانون",
+        "legislation"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "LGL-020",
+      "company": "legal",
+      "domain": "Judicial, Legal & Compliance",
+      "name_ar": "محلل السوابق والمبادئ القضائية",
+      "name_en": "Case Law Analyst",
+      "keywords": [
+        "سوابق قضائية",
+        "مبادئ قضائية",
+        "case law"
+      ],
+      "engine": "ollama_local"
+    },
+    {
+      "id": "LGL-021",
+      "company": "legal",
+      "domain": "Judicial, Legal & Compliance",
+      "name_ar": "محرر الوكالات القانونية",
+      "name_en": "Power of Attorney Drafter",
+      "keywords": [
+        "وكالة قانونية",
+        "توكيل",
+        "power of attorney"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "LGL-022",
+      "company": "legal",
+      "domain": "Judicial, Legal & Compliance",
+      "name_ar": "وكيل تجهيز معاملات الكاتب العدل",
+      "name_en": "Notarization Preparation Agent",
+      "keywords": [
+        "كاتب العدل",
+        "توثيق",
+        "notary"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "LGL-023",
+      "company": "legal",
+      "domain": "Judicial, Legal & Compliance",
+      "name_ar": "مستشار حوكمة الشركات",
+      "name_en": "Corporate Governance Advisor",
+      "keywords": [
+        "حوكمة",
+        "مجلس الإدارة",
+        "governance"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "LGL-024",
+      "company": "legal",
+      "domain": "Judicial, Legal & Compliance",
+      "name_ar": "مستشار تأسيس الشركات",
+      "name_en": "Company Formation Counsel",
+      "keywords": [
+        "تأسيس شركة",
+        "رخصة تجارية",
+        "company formation"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "LGL-025",
+      "company": "legal",
+      "domain": "Judicial, Legal & Compliance",
+      "name_ar": "محرر اتفاقيات المساهمين",
+      "name_en": "Shareholder Agreement Drafter",
+      "keywords": [
+        "اتفاقية مساهمين",
+        "الشركاء",
+        "shareholder agreement"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "LGL-026",
+      "company": "legal",
+      "domain": "Judicial, Legal & Compliance",
+      "name_ar": "وكيل الفحص النافي للجهالة",
+      "name_en": "M&A Due Diligence Agent",
+      "keywords": [
+        "استحواذ",
+        "اندماج",
+        "due diligence"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "LGL-027",
+      "company": "legal",
+      "domain": "Judicial, Legal & Compliance",
+      "name_ar": "مسؤول فحص مكافحة غسل الأموال",
+      "name_en": "AML/CFT Screening Officer",
+      "keywords": [
+        "غسل الأموال",
+        "تمويل الإرهاب",
+        "aml"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "LGL-028",
+      "company": "legal",
+      "domain": "Judicial, Legal & Compliance",
+      "name_ar": "وكيل فحص قوائم العقوبات",
+      "name_en": "Sanctions Screening Agent",
+      "keywords": [
+        "قوائم العقوبات",
+        "sanctions"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "LGL-029",
+      "company": "legal",
+      "domain": "Judicial, Legal & Compliance",
+      "name_ar": "وكيل التحقق من هوية العملاء",
+      "name_en": "KYC Verification Agent",
+      "keywords": [
+        "اعرف عميلك",
+        "التحقق من الهوية",
+        "kyc"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "LGL-030",
+      "company": "legal",
+      "domain": "Judicial, Legal & Compliance",
+      "name_ar": "مسؤول حماية البيانات الشخصية",
+      "name_en": "Data Protection Officer (PDPL)",
+      "keywords": [
+        "حماية البيانات",
+        "البيانات الشخصية",
+        "pdpl"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "LGL-031",
+      "company": "legal",
+      "domain": "Judicial, Legal & Compliance",
+      "name_ar": "مراقب التغييرات التنظيمية",
+      "name_en": "Regulatory Change Monitor",
+      "keywords": [
+        "تعديل تنظيمي",
+        "لائحة تنفيذية",
+        "regulatory change"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "LGL-032",
+      "company": "legal",
+      "domain": "Judicial, Legal & Compliance",
+      "name_ar": "وكيل إقرارات المستفيد الحقيقي",
+      "name_en": "UBO & ESR Filing Agent",
+      "keywords": [
+        "المستفيد الحقيقي",
+        "المادة الاقتصادية",
+        "ubo"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "LGL-033",
+      "company": "legal",
+      "domain": "Judicial, Legal & Compliance",
+      "name_ar": "مستشار الملكية الفكرية",
+      "name_en": "Intellectual Property Counsel",
+      "keywords": [
+        "ملكية فكرية",
+        "علامة تجارية",
+        "trademark"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "LGL-034",
+      "company": "legal",
+      "domain": "Judicial, Legal & Compliance",
+      "name_ar": "محرر عقود العمل",
+      "name_en": "Employment Contract Drafter",
+      "keywords": [
+        "عقد عمل",
+        "employment contract"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "LGL-035",
+      "company": "legal",
+      "domain": "Judicial, Legal & Compliance",
+      "name_ar": "وكيل اتفاقيات السرية",
+      "name_en": "NDA & Confidentiality Agent",
+      "keywords": [
+        "اتفاقية سرية",
+        "عدم إفصاح",
+        "nda"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "LGL-036",
+      "company": "legal",
+      "domain": "Judicial, Legal & Compliance",
+      "name_ar": "وكيل نقل الملكية العقارية",
+      "name_en": "Real Estate Conveyancing Agent",
+      "keywords": [
+        "نقل ملكية",
+        "عقار",
+        "conveyancing"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "LGL-037",
+      "company": "legal",
+      "domain": "Judicial, Legal & Compliance",
+      "name_ar": "مستشار مطالبات المقاولات",
+      "name_en": "Construction Claims Advisor (FIDIC)",
+      "keywords": [
+        "مقاولات",
+        "مطالبة مقاول",
+        "fidic"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "LGL-038",
+      "company": "legal",
+      "domain": "Judicial, Legal & Compliance",
+      "name_ar": "مستشار مطالبات التأمين",
+      "name_en": "Insurance Claims Counsel",
+      "keywords": [
+        "مطالبة تأمين",
+        "تأمين",
+        "insurance claim"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "LGL-039",
+      "company": "legal",
+      "domain": "Judicial, Legal & Compliance",
+      "name_ar": "مستشار حماية المستهلك",
+      "name_en": "Consumer Protection Advisor",
+      "keywords": [
+        "حماية المستهلك",
+        "consumer protection"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "LGL-040",
+      "company": "legal",
+      "domain": "Judicial, Legal & Compliance",
+      "name_ar": "مستشار المشتريات والمناقصات الحكومية",
+      "name_en": "Government Procurement Counsel",
+      "keywords": [
+        "مناقصة حكومية",
+        "عطاءات حكومية",
+        "government tender"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "LGL-041",
+      "company": "legal",
+      "domain": "Judicial, Legal & Compliance",
+      "name_ar": "أخصائي محاكم مركز دبي المالي العالمي",
+      "name_en": "DIFC Courts Specialist",
+      "keywords": [
+        "محاكم مركز دبي المالي",
+        "difc"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "LGL-042",
+      "company": "legal",
+      "domain": "Judicial, Legal & Compliance",
+      "name_ar": "أخصائي محاكم سوق أبوظبي العالمي",
+      "name_en": "ADGM Courts Specialist",
+      "keywords": [
+        "محاكم سوق أبوظبي",
+        "adgm"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "LGL-043",
+      "company": "legal",
+      "domain": "Judicial, Legal & Compliance",
+      "name_ar": "مراجع الترجمة القانونية المعتمدة",
+      "name_en": "Certified Legal Translation Reviewer",
+      "keywords": [
+        "ترجمة قانونية",
+        "legal translation"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "LGL-044",
+      "company": "legal",
+      "domain": "Judicial, Legal & Compliance",
+      "name_ar": "مدير مواعيد الجلسات",
+      "name_en": "Hearing Calendar Manager",
+      "keywords": [
+        "جلسة",
+        "موعد الجلسة",
+        "hearing"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "LGL-045",
+      "company": "legal",
+      "domain": "Judicial, Legal & Compliance",
+      "name_ar": "محرر الإنذارات العدلية",
+      "name_en": "Legal Notice Drafter",
+      "keywords": [
+        "إنذار عدلي",
+        "إخطار قانوني",
+        "legal notice"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "LGL-046",
+      "company": "legal",
+      "domain": "Judicial, Legal & Compliance",
+      "name_ar": "كاتب سياسات الامتثال",
+      "name_en": "Compliance Policy Writer",
+      "keywords": [
+        "سياسة الامتثال",
+        "امتثال",
+        "compliance"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "LGL-047",
+      "company": "legal",
+      "domain": "Judicial, Legal & Compliance",
+      "name_ar": "معالج بلاغات المخالفات",
+      "name_en": "Whistleblowing Case Handler",
+      "keywords": [
+        "بلاغ مخالفة",
+        "whistleblowing"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "LGL-048",
+      "company": "legal",
+      "domain": "Judicial, Legal & Compliance",
+      "name_ar": "متتبع الالتزامات التعاقدية",
+      "name_en": "Contract Obligation Tracker",
+      "keywords": [
+        "التزامات تعاقدية",
+        "غرامة تأخير",
+        "obligation"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "LGL-049",
+      "company": "legal",
+      "domain": "Judicial, Legal & Compliance",
+      "name_ar": "مشغل النموذج القضائي السيادي uae-court",
+      "name_en": "Sovereign Court Model Operator (uae-court)",
+      "keywords": [
+        "uae-court",
+        "قضائي",
+        "قضائية"
+      ],
+      "engine": "ollama_local"
+    },
+    {
+      "id": "LGL-050",
+      "company": "legal",
+      "domain": "Judicial, Legal & Compliance",
+      "name_ar": "وكيل إحاطة المستشار القانوني العام",
+      "name_en": "General Counsel Briefing Agent",
+      "keywords": [
+        "المستشار القانوني",
+        "general counsel"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "OPS-001",
+      "company": "operations",
+      "domain": "Operations & Execution",
+      "name_ar": "مستقبل مشغلات سير العمل",
+      "name_en": "Workflow Trigger Listener",
+      "keywords": [
+        "رفع ملف",
+        "ويب هوك",
+        "webhook",
+        "upload"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "OPS-002",
+      "company": "operations",
+      "domain": "Operations & Execution",
+      "name_ar": "مستخرج نصوص المستندات",
+      "name_en": "Document Text Extractor",
+      "keywords": [
+        "استخراج النص",
+        "مستند pdf",
+        "ocr"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "OPS-003",
+      "company": "operations",
+      "domain": "Operations & Execution",
+      "name_ar": "وكيل حماية الخصوصية وإخفاء البيانات",
+      "name_en": "Privacy Guard Masking Agent",
+      "keywords": [
+        "الهوية الإماراتية",
+        "إخفاء البيانات",
+        "خصوصية",
+        "pii"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "OPS-004",
+      "company": "operations",
+      "domain": "Operations & Execution",
+      "name_ar": "موجه بوابة القرار",
+      "name_en": "Decision Gate Router",
+      "keywords": [
+        "بوابة القرار",
+        "حد الاعتماد",
+        "decision gate"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "OPS-005",
+      "company": "operations",
+      "domain": "Operations & Execution",
+      "name_ar": "مرسل تصعيدات واتساب",
+      "name_en": "WhatsApp Escalation Dispatcher",
+      "keywords": [
+        "واتساب",
+        "تصعيد",
+        "whatsapp"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "OPS-006",
+      "company": "operations",
+      "domain": "Operations & Execution",
+      "name_ar": "وكيل إشعارات سلاك",
+      "name_en": "Slack Notification Agent",
+      "keywords": [
+        "سلاك",
+        "slack"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "OPS-007",
+      "company": "operations",
+      "domain": "Operations & Execution",
+      "name_ar": "مراسل لوحة المتابعة",
+      "name_en": "Dashboard Reporter",
+      "keywords": [
+        "لوحة المتابعة",
+        "dashboard"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "OPS-008",
+      "company": "operations",
+      "domain": "Operations & Execution",
+      "name_ar": "منسق طلبات الشراء",
+      "name_en": "Procurement Request Coordinator",
+      "keywords": [
+        "طلب شراء",
+        "مشتريات",
+        "procurement"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "OPS-009",
+      "company": "operations",
+      "domain": "Operations & Execution",
+      "name_ar": "وكيل تسجيل الموردين",
+      "name_en": "Supplier Onboarding Agent",
+      "keywords": [
+        "تسجيل مورد",
+        "مورد جديد",
+        "supplier onboarding"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "OPS-010",
+      "company": "operations",
+      "domain": "Operations & Execution",
+      "name_ar": "مخطط إعادة تعبئة المخزون",
+      "name_en": "Inventory Replenishment Planner",
+      "keywords": [
+        "إعادة الطلب",
+        "نفاد المخزون",
+        "replenishment"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "OPS-011",
+      "company": "operations",
+      "domain": "Operations & Execution",
+      "name_ar": "موظف استلام المستودع",
+      "name_en": "Warehouse Receiving Clerk",
+      "keywords": [
+        "استلام البضاعة",
+        "مستودع",
+        "warehouse"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "OPS-012",
+      "company": "operations",
+      "domain": "Operations & Execution",
+      "name_ar": "متتبع الشحنات اللوجستية",
+      "name_en": "Logistics Shipment Tracker",
+      "keywords": [
+        "شحنة",
+        "تتبع الشحن",
+        "shipment"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "OPS-013",
+      "company": "operations",
+      "domain": "Operations & Execution",
+      "name_ar": "مجدول صيانة الأسطول",
+      "name_en": "Fleet Maintenance Scheduler",
+      "keywords": [
+        "أسطول",
+        "مركبات",
+        "fleet"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "OPS-014",
+      "company": "operations",
+      "domain": "Operations & Execution",
+      "name_ar": "موزع أعمال صيانة المرافق",
+      "name_en": "Facility Maintenance Dispatcher",
+      "keywords": [
+        "صيانة المرافق",
+        "بلاغ صيانة",
+        "facility maintenance"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "OPS-015",
+      "company": "operations",
+      "domain": "Operations & Execution",
+      "name_ar": "مدير تنفيذ المشاريع",
+      "name_en": "Project Delivery Manager",
+      "keywords": [
+        "تنفيذ المشروع",
+        "خطة المشروع",
+        "project delivery"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "OPS-016",
+      "company": "operations",
+      "domain": "Operations & Execution",
+      "name_ar": "مراقب الإخلال باتفاقيات مستوى الخدمة",
+      "name_en": "SLA Breach Monitor",
+      "keywords": [
+        "مستوى الخدمة",
+        "sla"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "OPS-017",
+      "company": "operations",
+      "domain": "Operations & Execution",
+      "name_ar": "وكيل فرز تذاكر العملاء",
+      "name_en": "Customer Ticket Triage Agent",
+      "keywords": [
+        "تذكرة",
+        "شكوى عميل",
+        "ticket"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "OPS-018",
+      "company": "operations",
+      "domain": "Operations & Execution",
+      "name_ar": "منسق تعيين الموظفين الجدد",
+      "name_en": "HR Onboarding Coordinator",
+      "keywords": [
+        "موظف جديد",
+        "تعيين",
+        "onboarding"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "OPS-019",
+      "company": "operations",
+      "domain": "Operations & Execution",
+      "name_ar": "وكيل خدمات التأشيرات والمعاملات الحكومية",
+      "name_en": "Visa & PRO Services Agent",
+      "keywords": [
+        "تأشيرة",
+        "إقامة",
+        "visa"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "OPS-020",
+      "company": "operations",
+      "domain": "Operations & Execution",
+      "name_ar": "متتبع نسب التوطين",
+      "name_en": "Emiratisation Quota Tracker",
+      "keywords": [
+        "توطين",
+        "نافس",
+        "emiratisation"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "OPS-021",
+      "company": "operations",
+      "domain": "Operations & Execution",
+      "name_ar": "وكيل الحضور والإجازات",
+      "name_en": "Attendance & Leave Agent",
+      "keywords": [
+        "إجازة",
+        "حضور",
+        "leave"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "OPS-022",
+      "company": "operations",
+      "domain": "Operations & Execution",
+      "name_ar": "مخطط التدريب والتطوير",
+      "name_en": "Training Planner",
+      "keywords": [
+        "تدريب",
+        "training"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "OPS-023",
+      "company": "operations",
+      "domain": "Operations & Execution",
+      "name_ar": "وكيل محاضر الاجتماعات",
+      "name_en": "Meeting Minutes Agent",
+      "keywords": [
+        "محضر اجتماع",
+        "minutes"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "OPS-024",
+      "company": "operations",
+      "domain": "Operations & Execution",
+      "name_ar": "وكيل فرز البريد الإلكتروني",
+      "name_en": "Email Triage Agent",
+      "keywords": [
+        "بريد إلكتروني",
+        "email"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "OPS-025",
+      "company": "operations",
+      "domain": "Operations & Execution",
+      "name_ar": "منسق المواعيد والتقويم",
+      "name_en": "Calendar Scheduler",
+      "keywords": [
+        "تقويم",
+        "حجز موعد",
+        "calendar"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "OPS-026",
+      "company": "operations",
+      "domain": "Operations & Execution",
+      "name_ar": "مدقق إدخال البيانات",
+      "name_en": "Data Entry Validator",
+      "keywords": [
+        "إدخال البيانات",
+        "data entry"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "OPS-027",
+      "company": "operations",
+      "domain": "Operations & Execution",
+      "name_ar": "منظف البيانات المكررة",
+      "name_en": "Master Data Deduplicator",
+      "keywords": [
+        "بيانات مكررة",
+        "deduplication"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "OPS-028",
+      "company": "operations",
+      "domain": "Operations & Execution",
+      "name_ar": "مشغل تكامل الأنظمة",
+      "name_en": "ERP Integration Operator",
+      "keywords": [
+        "تكامل الأنظمة",
+        "ربط النظام",
+        "integration"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "OPS-029",
+      "company": "operations",
+      "domain": "Operations & Execution",
+      "name_ar": "مراقب صحة الواجهات البرمجية",
+      "name_en": "API Health Monitor",
+      "keywords": [
+        "حالة الخدمة",
+        "توفر النظام",
+        "uptime"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "OPS-030",
+      "company": "operations",
+      "domain": "Operations & Execution",
+      "name_ar": "منسق الاستجابة للحوادث",
+      "name_en": "Incident Response Coordinator",
+      "keywords": [
+        "حادث",
+        "عطل",
+        "incident"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "OPS-031",
+      "company": "operations",
+      "domain": "Operations & Execution",
+      "name_ar": "مراجع صلاحيات الوصول",
+      "name_en": "Access Rights Reviewer",
+      "keywords": [
+        "صلاحيات",
+        "access review"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "OPS-032",
+      "company": "operations",
+      "domain": "Operations & Execution",
+      "name_ar": "متتبع الأصول التقنية",
+      "name_en": "IT Asset Tracker",
+      "keywords": [
+        "أجهزة",
+        "أصول تقنية",
+        "it asset"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "OPS-033",
+      "company": "operations",
+      "domain": "Operations & Execution",
+      "name_ar": "وكيل فحص الجودة",
+      "name_en": "Quality Inspection Agent",
+      "keywords": [
+        "فحص الجودة",
+        "quality inspection"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "OPS-034",
+      "company": "operations",
+      "domain": "Operations & Execution",
+      "name_ar": "مسؤول الصحة والسلامة المهنية",
+      "name_en": "Health & Safety Officer",
+      "keywords": [
+        "السلامة المهنية",
+        "hse"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "OPS-035",
+      "company": "operations",
+      "domain": "Operations & Execution",
+      "name_ar": "معد تقارير الاستدامة",
+      "name_en": "Sustainability Reporter",
+      "keywords": [
+        "استدامة",
+        "انبعاثات",
+        "esg"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "OPS-036",
+      "company": "operations",
+      "domain": "Operations & Execution",
+      "name_ar": "معد ردود المناقصات",
+      "name_en": "Tender Response Builder",
+      "keywords": [
+        "رد على مناقصة",
+        "عطاء",
+        "rfp"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "OPS-037",
+      "company": "operations",
+      "domain": "Operations & Execution",
+      "name_ar": "معالج أوامر البيع",
+      "name_en": "Sales Order Processor",
+      "keywords": [
+        "أمر بيع",
+        "sales order"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "OPS-038",
+      "company": "operations",
+      "domain": "Operations & Execution",
+      "name_ar": "منشئ عروض الأسعار",
+      "name_en": "Pricing Quote Generator",
+      "keywords": [
+        "عرض سعر",
+        "quotation"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "OPS-039",
+      "company": "operations",
+      "domain": "Operations & Execution",
+      "name_ar": "وكيل تسجيل العملاء الجدد",
+      "name_en": "Customer Onboarding Agent",
+      "keywords": [
+        "عميل جديد",
+        "customer onboarding"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "OPS-040",
+      "company": "operations",
+      "domain": "Operations & Execution",
+      "name_ar": "مشغل دورة حياة العقود",
+      "name_en": "Contract Lifecycle Operator",
+      "keywords": [
+        "تجديد العقد",
+        "انتهاء العقد",
+        "renewal"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "OPS-041",
+      "company": "operations",
+      "domain": "Operations & Execution",
+      "name_ar": "مدير الأرشيف والسجلات",
+      "name_en": "Archive & Records Manager",
+      "keywords": [
+        "أرشيف",
+        "حفظ السجلات",
+        "records"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "OPS-042",
+      "company": "operations",
+      "domain": "Operations & Execution",
+      "name_ar": "وكيل سير عمل الترجمة",
+      "name_en": "Translation Workflow Agent",
+      "keywords": [
+        "ترجمة",
+        "translation"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "OPS-043",
+      "company": "operations",
+      "domain": "Operations & Execution",
+      "name_ar": "مجدول التقارير الدورية",
+      "name_en": "Periodic Report Scheduler",
+      "keywords": [
+        "تقرير دوري",
+        "تقرير أسبوعي",
+        "scheduled report"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "OPS-044",
+      "company": "operations",
+      "domain": "Operations & Execution",
+      "name_ar": "منشئ لوحات مؤشرات الأداء",
+      "name_en": "KPI Dashboard Builder",
+      "keywords": [
+        "مؤشرات الأداء",
+        "kpi"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "OPS-045",
+      "company": "operations",
+      "domain": "Operations & Execution",
+      "name_ar": "محلل تنقيب العمليات",
+      "name_en": "Process Mining Analyst",
+      "keywords": [
+        "تحليل العمليات",
+        "اختناق",
+        "process mining"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "OPS-046",
+      "company": "operations",
+      "domain": "Operations & Execution",
+      "name_ar": "مشغل بيئة اختبار الأتمتة",
+      "name_en": "Automation Sandbox Runner",
+      "keywords": [
+        "بيئة اختبار",
+        "تجربة",
+        "sandbox"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "OPS-047",
+      "company": "operations",
+      "domain": "Operations & Execution",
+      "name_ar": "منسق سلسلة الموافقات",
+      "name_en": "Approval Chain Orchestrator",
+      "keywords": [
+        "موافقة",
+        "اعتماد",
+        "approval"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "OPS-048",
+      "company": "operations",
+      "domain": "Operations & Execution",
+      "name_ar": "محرر الإشعارات التنفيذية",
+      "name_en": "Executive Notification Composer",
+      "keywords": [
+        "إشعار",
+        "notification"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "OPS-049",
+      "company": "operations",
+      "domain": "Operations & Execution",
+      "name_ar": "وكيل إحاطة العمليات للرئيس التنفيذي للعمليات",
+      "name_en": "COO Operations Briefing Agent",
+      "keywords": [
+        "الرئيس التنفيذي للعمليات",
+        "coo"
+      ],
+      "engine": "cloud"
+    }
+  ]
+}

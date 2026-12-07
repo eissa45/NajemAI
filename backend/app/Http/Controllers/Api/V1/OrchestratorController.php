@@ -1,0 +1,57 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Http\Controllers\Controller;
+use App\Models\AutomationWorkflow;
+use App\Services\AgentCatalogService;
+use App\Services\WorkflowSynthesizer;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+class OrchestratorController extends Controller
+{
+    public function __construct(
+        private readonly WorkflowSynthesizer $synthesizer,
+        private readonly AgentCatalogService $catalog,
+    ) {}
+
+    public function synthesize(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'prompt' => ['required', 'string', 'min:3', 'max:4000'],
+            'force_local_ollama' => ['sometimes', 'boolean'],
+            'threshold_aed' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:100000000'],
+            'agent_ids' => ['sometimes', 'array', 'max:4'],
+            'agent_ids.*' => ['string', 'regex:/^(FIN|LGL|OPS)-\d{3}$/'],
+        ]);
+
+        $result = $this->synthesizer->synthesize(
+            $data['prompt'],
+            (bool) ($data['force_local_ollama'] ?? false),
+            isset($data['threshold_aed']) ? (int) $data['threshold_aed'] : null,
+            $data['agent_ids'] ?? [],
+        );
+
+        $workflow = AutomationWorkflow::create([
+            'prompt_masked' => $result['prompt_masked'],
+            'engine' => $result['engine']['mode'],
+            'engine_model' => $result['engine']['model'],
+            'legal_context' => $result['legal_context'],
+            'threshold_aed' => $result['threshold_aed'],
+            'agents' => array_column($result['agents'], 'id'),
+            'dag' => ['stages' => $result['stages'], 'edges' => $result['edges']],
+        ]);
+
+        return response()->json(['workflow_id' => $workflow->id] + $result, 201);
+    }
+
+    public function catalog(): JsonResponse
+    {
+        return response()->json([
+            'companies' => $this->catalog->companies(),
+            'agent_count' => count($this->catalog->agents()),
+            'agents' => $this->catalog->agents(),
+        ]);
+    }
+}

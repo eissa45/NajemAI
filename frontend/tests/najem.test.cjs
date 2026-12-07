@@ -1,0 +1,167 @@
+// Acceptance checks for the browser side. backend/tests/Feature/NajemOrchestratorApiTest.php
+// runs the same checks against the Laravel API.
+const { test } = require('node:test'), assert = require('node:assert/strict'), fs = require('fs'), path = require('path'), crypto = require('crypto');
+const load = require('./load-ts.cjs');
+
+const FRONTEND = path.join(__dirname, '..');
+const BACKEND = path.join(FRONTEND, '..', 'backend');
+const at = (...parts) => path.join(FRONTEND, ...parts);
+
+const { AGENTS_CATALOG, COMPANIES, NAJEM_CATALOG } = load('lib/agents/catalog.ts');
+const { buildDag, selectAgents, detectLegalContext } = load('lib/agents/semanticRouter.ts');
+const { calculateInvoice, totalsFromWire, postResultFromWire } = load('lib/invoices/invoiceMath.ts');
+
+// Values built inside the VM realm; copy them into this realm before deep comparisons.
+const plain = value => JSON.parse(JSON.stringify(value));
+const LEGAL_PROMPT = 'أريد تدقيق عقد توريد تجاري وتجهيز صحيفة دعوى للمحكمة';
+const sha = file => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+
+test('catalog holds exactly 149 unique agents across the 3 companies', () => {
+  assert.equal(AGENTS_CATALOG.length, 149);
+  assert.equal(new Set(AGENTS_CATALOG.map(a => a.id)).size, 149);
+  assert.deepEqual(plain(COMPANIES.map(c => [c.id, c.domain, c.agent_count])), [
+    ['finance', 'Finance & Accounting', 50],
+    ['legal', 'Judicial, Legal & Compliance', 50],
+    ['operations', 'Operations & Execution', 49],
+  ]);
+  for (const c of COMPANIES) assert.equal(AGENTS_CATALOG.filter(a => a.company === c.id).length, c.agent_count);
+  for (const a of AGENTS_CATALOG) {
+    assert.match(a.id, /^(FIN|LGL|OPS)-\d{3}$/);
+    assert.ok(a.name_ar && a.name_en && a.keywords.length, a.id);
+  }
+});
+
+test('the frontend catalog is the same file the Laravel backend reads', () => {
+  const backendCatalog = path.join(BACKEND, 'resources', 'data', 'najem-agent-catalog.json');
+  if (!fs.existsSync(backendCatalog)) return; // frontend deployed on its own
+  assert.equal(sha(at('src', 'data', 'najem-agent-catalog.json')), sha(backendCatalog));
+});
+
+test('the legal acceptance prompt routes to the local uae-court model', () => {
+  const dag = buildDag(LEGAL_PROMPT, NAJEM_CATALOG);
+  assert.equal(dag.engine.mode, 'ollama_local');
+  assert.equal(dag.engine.model, 'uae-court');
+  assert.equal(dag.engine.badge_ar, 'محلي سيادي (uae-court)');
+  assert.ok(dag.legal_keywords.includes('دعوى'));
+  assert.deepEqual(plain(dag.stages.map(s => s.key)), ['trigger', 'privacy_guard', 'agent_core', 'decision_gate', 'system_sync', 'notification']);
+  assert.ok(dag.agents.length >= 1 && dag.agents.length <= 4);
+  assert.equal(dag.agents[0].company, 'legal');
+  assert.ok(dag.agents.some(a => a.id === 'LGL-003'));
+});
+
+test('keyword folding: ة/ه, أ/ا and diacritics do not change routing', () => {
+  assert.ok(detectLegalContext('تجهيز ملف للمحكمه', NAJEM_CATALOG).length > 0);
+  assert.ok(detectLegalContext('قَضَائِيّة', NAJEM_CATALOG).length > 0);
+  assert.equal(detectLegalContext('حساب ضريبة القيمة المضافة', NAJEM_CATALOG).length, 0);
+});
+
+test('non-legal prompts stay on cloud unless forced; unmatched prompts get the fallback agent', () => {
+  const finance = buildDag('تدقيق فاتورة مورد وحساب ضريبة القيمة المضافة', NAJEM_CATALOG);
+  assert.equal(finance.engine.mode, 'cloud');
+  assert.equal(finance.agents[0].company, 'finance');
+  assert.equal(buildDag('تدقيق فاتورة', NAJEM_CATALOG, { forceLocal: true }).engine.reason, 'forced');
+  assert.deepEqual(plain(selectAgents('zzzz', NAJEM_CATALOG).map(a => a.id)), ['OPS-047']);
+  assert.equal(selectAgents(LEGAL_PROMPT, NAJEM_CATALOG, ['FIN-001'])[0].id, 'FIN-001');
+});
+
+test('45,000 AED auto-passes; adding an item to reach 55,000 escalates to WhatsApp', () => {
+  const lines = [
+    { description: 'Steel beams', quantity: 10, unit_price: 3000, taxable: true },
+    { description: 'Site survey', quantity: 1, unit_price: 12857.14, taxable: true },
+  ];
+  const before = calculateInvoice(lines);
+  assert.equal(before.subtotal, 42857.14);
+  assert.equal(before.vat_total, 2142.86);
+  assert.equal(before.grand_total, 45000);
+  assert.equal(before.decision, 'AUTO_PASS');
+
+  const after = calculateInvoice([...lines, { description: 'Crane hire', quantity: 1, unit_price: 9523.81, taxable: true }]);
+  assert.equal(after.grand_total, 55000);
+  assert.equal(after.decision, 'ESCALATE_WHATSAPP');
+});
+
+test('threshold is inclusive, exempt lines carry no VAT, rounding is half-up per line', () => {
+  assert.equal(calculateInvoice([{ description: 'x', quantity: 1, unit_price: 50000, taxable: false }]).decision, 'AUTO_PASS');
+  assert.equal(calculateInvoice([{ description: 'x', quantity: 1, unit_price: 50000.01, taxable: false }]).decision, 'ESCALATE_WHATSAPP');
+  assert.equal(calculateInvoice([{ description: 'x', quantity: 1, unit_price: 0.3, taxable: true }]).vat_total, 0.02); // 1.5 fils → 2
+  assert.equal(calculateInvoice([{ description: 'x', quantity: 2.5, unit_price: 0.01, taxable: true }]).subtotal, 0.03); // 2.5 fils → 3
+});
+
+test("Laravel's decimal-string amounts convert to the same numbers the browser computes", () => {
+  const lines = [{ description: 'Crane hire', quantity: 2.5, unit_price: 9523.81, taxable: true }];
+  const local = plain(calculateInvoice(lines));
+  const wire = {
+    ...local,
+    lines: [{ description: 'Crane hire', quantity: '2.5', unit_price: '9523.81', taxable: true, net: '23809.53', vat: '1190.48', total: '25000.01' }],
+    subtotal: '23809.53', vat_total: '1190.48', grand_total: '25000.01',
+  };
+  assert.deepEqual(plain(totalsFromWire(wire)), local);
+  assert.equal(local.subtotal_fils + local.vat_total_fils, local.grand_total_fils);
+
+  const posted = plain(postResultFromWire({
+    reference: 'NJM-20261207-000001', status: 'posted', decision: 'AUTO_PASS', escalation_status: null, totals: wire,
+    ledger_entries: [{ code: '5100', name_ar: 'مشتريات', debit: '23809.53', credit: '0.00' }, { code: '2100', name_ar: 'موردون', debit: '0.00', credit: '23809.53' }],
+  }));
+  assert.deepEqual(posted.ledger_entries.map(e => [e.debit, e.credit]), [[23809.53, 0], [0, 23809.53]]);
+  assert.equal(posted.totals.grand_total, 25000.01);
+});
+
+test('the API client defaults to the local Laravel API and needs a URL in production', () => {
+  const env = { ...process.env };
+  try {
+    delete process.env.NAJEM_API_BASE_URL;
+    process.env.NODE_ENV = 'development';
+    assert.equal(load('lib/api/client.ts').backendBaseUrl(), 'http://localhost:8000/api/v1');
+    process.env.NODE_ENV = 'production';
+    assert.equal(load('lib/api/client.ts').backendBaseUrl(), null);
+    process.env.NAJEM_API_BASE_URL = 'https://staging.najemai.ae/api/v1/';
+    assert.equal(load('lib/api/client.ts').backendBaseUrl(), 'https://staging.najemai.ae/api/v1');
+  } finally {
+    process.env = env;
+  }
+});
+
+test('the API token stays on the server', () => {
+  const walk = dir => fs.readdirSync(dir, { withFileTypes: true }).flatMap(e => (e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)]));
+  for (const file of walk(at('src'))) {
+    const text = fs.readFileSync(file, 'utf8');
+    if (/^['"]use client['"]/.test(text)) assert.ok(!/NAJEM_ORCHESTRATOR_TOKEN|lib\/api\/client/.test(text), file);
+    assert.ok(!/NEXT_PUBLIC_NAJEM/.test(text), file);
+  }
+});
+
+test('the server build traces the Next.js runtime files its trace used to miss', () => {
+  const includes = require(at('next.config.js')).outputFileTracingIncludes['**/*'];
+  for (const file of ['next/dist/lib/framework/boundary-constants.js', 'next/dist/server/get-page-files.js', 'next/dist/pages/_error.js']) {
+    assert.ok(fs.existsSync(at('node_modules', file)), file + ' exists in this Next.js version');
+    const covered = includes.some(glob => {
+      const g = glob.replace(/^\.\/node_modules\//, '');
+      return g === file || (g.endsWith('/**/*.js') && file.startsWith(g.slice(0, -'**/*.js'.length)));
+    });
+    assert.ok(covered, file + ' is in outputFileTracingIncludes');
+  }
+});
+
+test('the original brand artwork is served unchanged by both apps', () => {
+  const logo = sha(at('public', 'assets', 'branding', 'najem-logo.png'));
+  const icon = sha(at('public', 'assets', 'branding', 'najem-icon.png'));
+  assert.equal(logo, 'a86a10c4ddfdf9fb98b7226c5b41f273339ab0d8373d2edae7c673428ef83301');
+  assert.equal(icon, '82159ac64c368437141efed860e23e12583ca394711a3c4e254c8a3a21d02487');
+  const backendBrand = path.join(BACKEND, 'public', 'assets', 'images', 'branding');
+  if (fs.existsSync(backendBrand)) {
+    assert.equal(sha(path.join(backendBrand, 'najem-logo.png')), logo);
+    assert.equal(sha(path.join(backendBrand, 'najem-icon.png')), icon);
+  }
+});
+
+test('every scroll box contains its positioned children, so nothing widens the RTL page', () => {
+  const walk = dir => fs.readdirSync(dir, { withFileTypes: true }).flatMap(e => (e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)]));
+  let checked = 0;
+  for (const file of walk(at('src')).filter(f => f.endsWith('.tsx'))) {
+    for (const [, classes] of fs.readFileSync(file, 'utf8').matchAll(/(?:className="|cn\(')([^"']*\boverflow-(?:x-|y-)?auto\b[^"']*)/g)) {
+      checked++;
+      assert.match(classes, /\b(relative|absolute|fixed|sticky)\b/, path.relative(FRONTEND, file) + ': "' + classes + '"');
+    }
+  }
+  assert.ok(checked >= 5, 'found the scroll boxes');
+});
