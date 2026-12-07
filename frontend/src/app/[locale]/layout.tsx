@@ -16,7 +16,7 @@ const readex = Readex_Pro({
 
 export const metadata: Metadata = {
   title: { default: 'نجم للذكاء الاصطناعي', template: '%s · نجم' },
-  description: 'منصة إماراتية لتنسيق 149 وكيلاً ذكياً في المالية والقانون والعمليات: منشئ سير العمل وتدقيق فواتير المشتريات.',
+  description: 'منصة إماراتية لتنسيق 189 وكيلاً ذكياً في المالية والقانون والعمليات والتسويق والعقارات: منشئ سير العمل وتدقيق فواتير المشتريات.',
   icons: { icon: '/assets/branding/najem-icon.png' },
   robots: { index: false, follow: false },
 };

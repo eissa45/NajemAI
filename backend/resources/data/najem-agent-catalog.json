@@ -1,5 +1,5 @@
 {
-  "version": "2026-12-07",
+  "version": "2026-12-08",
   "companies": [
     {
       "id": "finance",
@@ -21,6 +21,20 @@
       "name_ar": "نجم للعمليات والتنفيذ",
       "name_en": "Najem Operations & Execution",
       "agent_count": 49
+    },
+    {
+      "id": "marketing",
+      "domain": "Marketing & Advertising",
+      "name_ar": "نجم للتسويق والإعلان",
+      "name_en": "Najem Marketing & Advertising",
+      "agent_count": 20
+    },
+    {
+      "id": "real_estate",
+      "domain": "Real Estate & Property Management",
+      "name_ar": "نجم للعقارات وإدارة الأملاك",
+      "name_en": "Najem Real Estate & Property Management",
+      "agent_count": 20
     }
   ],
   "routing": {
@@ -894,7 +908,8 @@
       "name_ar": "وكيل قضايا الشيكات",
       "name_en": "Cheque Case Agent",
       "keywords": [
-        "شيك",
+        "شيك مرتجع",
+        "شيك بدون رصيد",
         "cheque"
       ],
       "engine": "cloud"
@@ -1624,7 +1639,9 @@
       "name_en": "Email Triage Agent",
       "keywords": [
         "بريد إلكتروني",
-        "email"
+        "email",
+        "البريد الإلكتروني",
+        "البريد الوارد"
       ],
       "engine": "cloud"
     },
@@ -1938,6 +1955,550 @@
       "keywords": [
         "الرئيس التنفيذي للعمليات",
         "coo"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "MKT-001",
+      "company": "marketing",
+      "domain": "Marketing & Advertising",
+      "name_ar": "مخطط الحملات الإعلانية",
+      "name_en": "Ad Campaign Planner",
+      "keywords": [
+        "حملة إعلانية",
+        "حملات إعلانية",
+        "إعلان",
+        "إعلانات",
+        "ad campaign"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "MKT-002",
+      "company": "marketing",
+      "domain": "Marketing & Advertising",
+      "name_ar": "كاتب المحتوى التسويقي بالعربية والإنجليزية",
+      "name_en": "Bilingual Marketing Copywriter",
+      "keywords": [
+        "محتوى تسويقي",
+        "نص إعلاني",
+        "كتابة إعلان",
+        "copywriting"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "MKT-003",
+      "company": "marketing",
+      "domain": "Marketing & Advertising",
+      "name_ar": "مدير حسابات التواصل الاجتماعي",
+      "name_en": "Social Media Manager",
+      "keywords": [
+        "تواصل اجتماعي",
+        "انستغرام",
+        "تيك توك",
+        "social media",
+        "التواصل الاجتماعي"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "MKT-004",
+      "company": "marketing",
+      "domain": "Marketing & Advertising",
+      "name_ar": "معد جدول النشر",
+      "name_en": "Content Calendar Planner",
+      "keywords": [
+        "جدول النشر",
+        "تقويم المحتوى",
+        "content calendar"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "MKT-005",
+      "company": "marketing",
+      "domain": "Marketing & Advertising",
+      "name_ar": "محلل أداء الإعلانات المدفوعة",
+      "name_en": "Paid Ads Performance Analyst",
+      "keywords": [
+        "إعلانات مدفوعة",
+        "عائد الإعلان",
+        "تكلفة النقرة",
+        "roas",
+        "google ads"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "MKT-006",
+      "company": "marketing",
+      "domain": "Marketing & Advertising",
+      "name_ar": "مراجع امتثال الإعلانات وتصريح المعلن",
+      "name_en": "Advertising Compliance Reviewer",
+      "keywords": [
+        "امتثال إعلاني",
+        "تصريح المعلن",
+        "مجلس الإمارات للإعلام",
+        "advertiser permit"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "MKT-007",
+      "company": "marketing",
+      "domain": "Marketing & Advertising",
+      "name_ar": "منسق المؤثرين",
+      "name_en": "Influencer Coordinator",
+      "keywords": [
+        "مؤثر",
+        "مؤثرين",
+        "influencer"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "MKT-008",
+      "company": "marketing",
+      "domain": "Marketing & Advertising",
+      "name_ar": "معد حملات البريد التسويقي",
+      "name_en": "Email Marketing Campaigner",
+      "keywords": [
+        "نشرة بريدية",
+        "حملة بريدية",
+        "بريد تسويقي",
+        "newsletter"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "MKT-009",
+      "company": "marketing",
+      "domain": "Marketing & Advertising",
+      "name_ar": "محرر موجز التصميم الإبداعي",
+      "name_en": "Creative Brief Writer",
+      "keywords": [
+        "تصميم إعلان",
+        "موجز تصميم",
+        "هوية بصرية",
+        "creative brief"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "MKT-010",
+      "company": "marketing",
+      "domain": "Marketing & Advertising",
+      "name_ar": "محسّن الظهور في محركات البحث",
+      "name_en": "SEO Optimiser",
+      "keywords": [
+        "محركات البحث",
+        "ظهور الموقع",
+        "seo"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "MKT-011",
+      "company": "marketing",
+      "domain": "Marketing & Advertising",
+      "name_ar": "متتبع العملاء المحتملين",
+      "name_en": "Lead Tracker",
+      "keywords": [
+        "عملاء محتملين",
+        "عميل محتمل",
+        "leads"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "MKT-012",
+      "company": "marketing",
+      "domain": "Marketing & Advertising",
+      "name_ar": "مقيّم جاهزية العملاء المحتملين",
+      "name_en": "Lead Scoring Agent",
+      "keywords": [
+        "تقييم العملاء",
+        "جاهزية الشراء",
+        "lead scoring"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "MKT-013",
+      "company": "marketing",
+      "domain": "Marketing & Advertising",
+      "name_ar": "محلل المنافسين والسوق",
+      "name_en": "Competitor & Market Analyst",
+      "keywords": [
+        "منافسين",
+        "تحليل السوق",
+        "دراسة السوق",
+        "competitor"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "MKT-014",
+      "company": "marketing",
+      "domain": "Marketing & Advertising",
+      "name_ar": "منسق الفعاليات والمعارض",
+      "name_en": "Events & Exhibitions Coordinator",
+      "keywords": [
+        "فعالية",
+        "معرض",
+        "جيتكس",
+        "event"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "MKT-015",
+      "company": "marketing",
+      "domain": "Marketing & Advertising",
+      "name_ar": "مراقب سمعة العلامة التجارية",
+      "name_en": "Brand Reputation Monitor",
+      "keywords": [
+        "سمعة",
+        "تقييمات العملاء",
+        "مراجعات جوجل",
+        "reviews"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "MKT-016",
+      "company": "marketing",
+      "domain": "Marketing & Advertising",
+      "name_ar": "معد العروض الموسمية",
+      "name_en": "Seasonal Promotions Planner",
+      "keywords": [
+        "عروض موسمية",
+        "رمضان",
+        "اليوم الوطني",
+        "مهرجان دبي للتسوق",
+        "promotion"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "MKT-017",
+      "company": "marketing",
+      "domain": "Marketing & Advertising",
+      "name_ar": "محلل رحلة العميل",
+      "name_en": "Customer Journey Analyst",
+      "keywords": [
+        "رحلة العميل",
+        "تجربة العميل",
+        "customer journey"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "MKT-018",
+      "company": "marketing",
+      "domain": "Marketing & Advertising",
+      "name_ar": "مدير برنامج الولاء",
+      "name_en": "Loyalty Programme Manager",
+      "keywords": [
+        "برنامج ولاء",
+        "نقاط الولاء",
+        "loyalty"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "MKT-019",
+      "company": "marketing",
+      "domain": "Marketing & Advertising",
+      "name_ar": "معد تقارير التسويق",
+      "name_en": "Marketing Reporting Agent",
+      "keywords": [
+        "تقرير تسويق",
+        "تقرير الحملة",
+        "marketing report"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "MKT-020",
+      "company": "marketing",
+      "domain": "Marketing & Advertising",
+      "name_ar": "وكيل إحاطة مدير التسويق",
+      "name_en": "CMO Briefing Agent",
+      "keywords": [
+        "مدير التسويق",
+        "cmo"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "RE-001",
+      "company": "real_estate",
+      "domain": "Real Estate & Property Management",
+      "name_ar": "مسجل عقود الإيجار في إيجاري",
+      "name_en": "Ejari Lease Registrar",
+      "keywords": [
+        "إيجاري",
+        "تسجيل عقد الإيجار",
+        "عقد إيجار",
+        "ejari"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "RE-002",
+      "company": "real_estate",
+      "domain": "Real Estate & Property Management",
+      "name_ar": "حاسب زيادة الإيجار وفق مؤشر ريرا",
+      "name_en": "RERA Rent Increase Calculator",
+      "keywords": [
+        "مؤشر الإيجارات",
+        "زيادة الإيجار",
+        "ريرا",
+        "rera"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "RE-003",
+      "company": "real_estate",
+      "domain": "Real Estate & Property Management",
+      "name_ar": "محصل الإيجارات والشيكات المؤجلة",
+      "name_en": "Rent & Post-dated Cheque Collector",
+      "keywords": [
+        "تحصيل الإيجار",
+        "شيكات الإيجار",
+        "إيجار متأخر",
+        "rent collection"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "RE-004",
+      "company": "real_estate",
+      "domain": "Real Estate & Property Management",
+      "name_ar": "منسق تجديد عقود المستأجرين",
+      "name_en": "Tenancy Renewal Coordinator",
+      "keywords": [
+        "تجديد الإيجار",
+        "تجديد عقد المستأجر",
+        "lease renewal"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "RE-005",
+      "company": "real_estate",
+      "domain": "Real Estate & Property Management",
+      "name_ar": "محرر إشعارات الإخلاء",
+      "name_en": "Eviction Notice Drafter",
+      "keywords": [
+        "إخلاء",
+        "إشعار إخلاء",
+        "eviction"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "RE-006",
+      "company": "real_estate",
+      "domain": "Real Estate & Property Management",
+      "name_ar": "منسق صيانة الوحدات",
+      "name_en": "Unit Maintenance Coordinator",
+      "keywords": [
+        "صيانة الوحدة",
+        "طلب صيانة",
+        "بلاغ المستأجر",
+        "maintenance request"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "RE-007",
+      "company": "real_estate",
+      "domain": "Real Estate & Property Management",
+      "name_ar": "مدقق رسوم الخدمات وجمعية الملاك",
+      "name_en": "Service Charge & Owners Association Auditor",
+      "keywords": [
+        "رسوم الخدمة",
+        "جمعية الملاك",
+        "service charge"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "RE-008",
+      "company": "real_estate",
+      "domain": "Real Estate & Property Management",
+      "name_ar": "مسجل المعاملات لدى دائرة الأراضي",
+      "name_en": "Land Department Transactions Agent",
+      "keywords": [
+        "دائرة الأراضي",
+        "سند الملكية",
+        "dld",
+        "title deed"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "RE-009",
+      "company": "real_estate",
+      "domain": "Real Estate & Property Management",
+      "name_ar": "متتبع دفعات البيع على الخارطة",
+      "name_en": "Off-plan Payments Tracker",
+      "keywords": [
+        "على الخارطة",
+        "حساب الضمان",
+        "off-plan",
+        "escrow"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "RE-010",
+      "company": "real_estate",
+      "domain": "Real Estate & Property Management",
+      "name_ar": "مقيّم العقارات",
+      "name_en": "Property Valuer",
+      "keywords": [
+        "تقييم عقاري",
+        "تقييم العقار",
+        "property valuation"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "RE-011",
+      "company": "real_estate",
+      "domain": "Real Estate & Property Management",
+      "name_ar": "مدير الإعلانات العقارية",
+      "name_en": "Property Listings Manager",
+      "keywords": [
+        "إعلان عقاري",
+        "قائمة العقارات",
+        "بيوت",
+        "listing"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "RE-012",
+      "company": "real_estate",
+      "domain": "Real Estate & Property Management",
+      "name_ar": "فاحص طلبات المستأجرين والمشترين",
+      "name_en": "Tenant & Buyer Screening Agent",
+      "keywords": [
+        "فحص المستأجر",
+        "طلب استئجار",
+        "tenant screening"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "RE-013",
+      "company": "real_estate",
+      "domain": "Real Estate & Property Management",
+      "name_ar": "منسق المعاينات العقارية",
+      "name_en": "Property Viewing Coordinator",
+      "keywords": [
+        "معاينة",
+        "معاينة عقار",
+        "viewing"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "RE-014",
+      "company": "real_estate",
+      "domain": "Real Estate & Property Management",
+      "name_ar": "محلل العوائد ونسب الإشغال",
+      "name_en": "Yield & Occupancy Analyst",
+      "keywords": [
+        "عائد الإيجار",
+        "نسبة الإشغال",
+        "وحدات شاغرة",
+        "occupancy"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "RE-015",
+      "company": "real_estate",
+      "domain": "Real Estate & Property Management",
+      "name_ar": "منظم عقود الوساطة العقارية",
+      "name_en": "Brokerage Contracts Agent",
+      "keywords": [
+        "عقد وساطة",
+        "وسيط عقاري",
+        "عمولة",
+        "brokerage"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "RE-016",
+      "company": "real_estate",
+      "domain": "Real Estate & Property Management",
+      "name_ar": "متابع فواتير الكهرباء والماء",
+      "name_en": "Utilities Bills Tracker",
+      "keywords": [
+        "ديوا",
+        "فواتير الكهرباء والماء",
+        "فاتورة الخدمات",
+        "dewa"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "RE-017",
+      "company": "real_estate",
+      "domain": "Real Estate & Property Management",
+      "name_ar": "معد كشوف الملاك",
+      "name_en": "Owner Statements Agent",
+      "keywords": [
+        "كشف المالك",
+        "تقرير المالك",
+        "owner statement"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "RE-018",
+      "company": "real_estate",
+      "domain": "Real Estate & Property Management",
+      "name_ar": "منسق الإقامة الذهبية للمستثمر العقاري",
+      "name_en": "Property Investor Golden Visa Agent",
+      "keywords": [
+        "الإقامة الذهبية",
+        "مستثمر عقاري",
+        "golden visa"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "RE-019",
+      "company": "real_estate",
+      "domain": "Real Estate & Property Management",
+      "name_ar": "مدقق تأمين العقارات",
+      "name_en": "Property Insurance Checker",
+      "keywords": [
+        "تأمين العقار",
+        "وثيقة تأمين المبنى",
+        "property insurance"
+      ],
+      "engine": "cloud"
+    },
+    {
+      "id": "RE-020",
+      "company": "real_estate",
+      "domain": "Real Estate & Property Management",
+      "name_ar": "وكيل إحاطة مدير المحفظة العقارية",
+      "name_en": "Real Estate Portfolio Briefing Agent",
+      "keywords": [
+        "المحفظة العقارية",
+        "محفظة عقارية",
+        "portfolio"
       ],
       "engine": "cloud"
     }

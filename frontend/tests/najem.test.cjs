@@ -16,17 +16,19 @@ const plain = value => JSON.parse(JSON.stringify(value));
 const LEGAL_PROMPT = 'أريد تدقيق عقد توريد تجاري وتجهيز صحيفة دعوى للمحكمة';
 const sha = file => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 
-test('catalog holds exactly 149 unique agents across the 3 companies', () => {
-  assert.equal(AGENTS_CATALOG.length, 149);
-  assert.equal(new Set(AGENTS_CATALOG.map(a => a.id)).size, 149);
+test('catalog holds exactly 189 unique agents across the 5 companies', () => {
+  assert.equal(AGENTS_CATALOG.length, 189);
+  assert.equal(new Set(AGENTS_CATALOG.map(a => a.id)).size, 189);
   assert.deepEqual(plain(COMPANIES.map(c => [c.id, c.domain, c.agent_count])), [
     ['finance', 'Finance & Accounting', 50],
     ['legal', 'Judicial, Legal & Compliance', 50],
     ['operations', 'Operations & Execution', 49],
+    ['marketing', 'Marketing & Advertising', 20],
+    ['real_estate', 'Real Estate & Property Management', 20],
   ]);
   for (const c of COMPANIES) assert.equal(AGENTS_CATALOG.filter(a => a.company === c.id).length, c.agent_count);
   for (const a of AGENTS_CATALOG) {
-    assert.match(a.id, /^(FIN|LGL|OPS)-\d{3}$/);
+    assert.match(a.id, /^(FIN|LGL|OPS|MKT|RE)-\d{3}$/);
     assert.ok(a.name_ar && a.name_en && a.keywords.length, a.id);
   }
 });
@@ -399,4 +401,30 @@ test('every admin API route checks the session before calling the backend', () =
     const guards = source.match(/await adminGuard\(req\)/g) ?? [];
     assert.equal(guards.length, handlers.length, `${path.relative(FRONTEND, file)}: every handler is guarded`);
   }
+});
+
+const { TEMPLATE_AREAS } = load('lib/agents/templates.ts');
+const { workflowStory, STAGE_TITLES } = load('lib/agents/plainWords.ts');
+
+test('the six business areas each have their own ready automations', () => {
+  const scenarios = AUTOMATION_TEMPLATES.filter(t => t.kind === 'scenario');
+  for (const area of ['marketing', 'real_estate', 'legal', 'hr', 'finance', 'email']) {
+    assert.ok(TEMPLATE_AREAS.includes(area), area);
+    assert.ok(scenarios.filter(t => t.area === area).length >= 6, `${area} has at least 6 scenarios`);
+  }
+  assert.ok(AUTOMATION_TEMPLATES.every(t => TEMPLATE_AREAS.includes(t.area)), 'every template has a known area');
+  for (const company of ['marketing', 'real_estate']) {
+    assert.ok(scenarios.some(t => t.agents.some(id => AGENTS_CATALOG.find(a => a.id === id).company === company)), company);
+  }
+});
+
+test('a workflow reads as plain sentences with its own numbers and choices', () => {
+  const dag = buildDag('فحص المستأجر ثم تسجيل عقد الإيجار في إيجاري واستلام شيكات الإيجار', NAJEM_CATALOG, { thresholdAed: 20000 });
+  const story = plain(workflowStory(dag, { trigger: 'monthly', notify: 'both' }));
+  assert.equal(story.length, 6);
+  assert.equal(story[0], 'يبدأ أول كل شهر.');
+  assert.match(story[2], /مسجل عقود الإيجار في إيجاري/);
+  assert.match(story[3], /20,000 درهم/);
+  assert.equal(story[5], 'تصلك النتيجة على واتساب والبريد.');
+  assert.equal(STAGE_TITLES.decision_gate, 'موافقتك');
 });

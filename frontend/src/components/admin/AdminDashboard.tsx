@@ -415,7 +415,7 @@ function SystemStatus({ overview }: { overview: AdminOverview }) {
       ok: system.whatsapp_configured,
       text: system.whatsapp_configured ? 'مفعّل' : 'غير مفعّل: تُتابع الطلبات يدوياً',
     },
-    { label: 'كتالوج الوكلاء', ok: system.catalog_agents === 149, text: `${system.catalog_agents} وكيلاً` },
+    { label: 'كتالوج الوكلاء', ok: system.catalog_agents > 0, text: `${system.catalog_agents} وكيلاً` },
   ];
   const failed = invoices.escalations.failed;
   return (

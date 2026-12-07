@@ -1,9 +1,10 @@
 import { AGENTS_CATALOG } from '@/lib/agents/catalog';
+import { COMPANY_HEX, COMPANY_ORDER } from '@/lib/agents/companyStyle';
 import type { CompanyId } from '@/types/automation';
 
 /**
- * The hero's signature: every one of the 149 agents is a point of light, grouped
- * in three bands by company (right to left: finance, legal, operations), each
+ * The hero's signature: every agent is a point of light, grouped in one band per
+ * company (right to left in catalogue order), each
  * sending a strand down to the star where the product sits. Positions are
  * seeded, so the server and the browser draw the same sky.
  */
@@ -12,11 +13,21 @@ const W = 1200;
 const H = 620;
 const FOCUS = { x: 600, y: 600 };
 
-const BANDS: Record<CompanyId, { from: number; to: number; color: string }> = {
-  finance: { from: 1160, to: 820, color: '#15BEDD' },
-  legal: { from: 770, to: 430, color: '#D4B26A' },
-  operations: { from: 380, to: 40, color: '#9AA8FF' },
-};
+// Bands share the width in proportion to their agents, with a gap between them.
+const GAP = 40;
+const BANDS = (() => {
+  const total = AGENTS_CATALOG.length;
+  const usable = W - 80 - GAP * (COMPANY_ORDER.length - 1);
+  let from = W - 40;
+  const bands = {} as Record<CompanyId, { from: number; to: number; color: string; size: number }>;
+  for (const company of COMPANY_ORDER) {
+    const size = AGENTS_CATALOG.filter(agent => agent.company === company).length;
+    const to = from - (usable * size) / total;
+    bands[company] = { from, to, color: COMPANY_HEX[company], size };
+    from = to - GAP;
+  }
+  return bands;
+})();
 
 function seeded(seed: number) {
   let s = seed >>> 0;
@@ -34,7 +45,7 @@ function sky(): Star[] {
   return AGENTS_CATALOG.map((agent, index) => {
     const band = BANDS[agent.company];
     const i = (counters[agent.company] = (counters[agent.company] ?? -1) + 1);
-    const t = (i + random() * 0.8) / 50;
+    const t = (i + random() * 0.8) / Math.max(1, band.size);
     const x = band.from + (band.to - band.from) * t;
     // Bands dip towards the centre so the whole sky bows over the headline.
     const bow = Math.abs(x - W / 2) / (W / 2);

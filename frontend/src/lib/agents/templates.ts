@@ -5,8 +5,11 @@
  *  - scenarios: hand-written, multi-agent workflows people actually run
  *    (month-end close, debt to court, new hire...). `agents` lists the agents
  *    the router must pick for the prompt; tests/najem.test.cjs checks it.
- *  - one per agent: built from each agent's own keywords, so every one of the
- *    149 agents can be started in one click.
+ *  - one per agent: built from each agent's own keywords, so every agent can be
+ *    started in one click.
+ *
+ * Every template also has an `area`: the part of the business it serves, in the
+ * words a UAE business owner uses (marketing, real estate, HR, email...).
  *
  * Prompts reach agents through keyword matching (semanticRouter.normalize), so
  * a keyword must appear exactly: «تدفق نقدي», not «التدفق النقدي».
@@ -16,11 +19,27 @@ import type { CompanyId } from '../../types/automation';
 
 export type TemplateGroup = CompanyId | 'cross';
 
+export type TemplateArea = 'marketing' | 'real_estate' | 'legal' | 'hr' | 'finance' | 'email' | 'operations';
+
+/** The areas in the order the gallery shows them. */
+export const TEMPLATE_AREAS: TemplateArea[] = ['marketing', 'real_estate', 'legal', 'hr', 'finance', 'email', 'operations'];
+
+export const TEMPLATE_AREA_LABELS: Record<TemplateArea, string> = {
+  marketing: 'الإعلانات والتسويق',
+  real_estate: 'العقارات وإدارتها',
+  legal: 'القانونية ومراجعة العقود',
+  hr: 'الموارد البشرية',
+  finance: 'المالية والمحاسبة',
+  email: 'تنظيم البريد',
+  operations: 'العمليات',
+};
+
 export type AutomationTemplate = {
   id: string;
   title: string;
   prompt: string;
   group: TemplateGroup;
+  area: TemplateArea;
   agents: string[];
   kind: 'scenario' | 'agent';
 };
@@ -122,8 +141,103 @@ const CROSS: Scenario[] = [
   ['x-construction', 'مشروع مقاولات', 'مشروع مقاولات: متابعة خطة المشروع ومحتجزات وضمان حسن التنفيذ ومطالبة مقاول', ['LGL-037', 'OPS-015', 'FIN-043']],
 ];
 
-const scenarios = (group: TemplateGroup, list: Scenario[]): AutomationTemplate[] =>
-  list.map(([id, title, prompt, agents]) => ({ id, title, prompt, group, agents, kind: 'scenario' }));
+const MARKETING: Scenario[] = [
+  ['mkt-ramadan', 'حملة رمضان الإعلانية', 'إطلاق حملة إعلانية لعروض موسمية في رمضان مع كتابة محتوى تسويقي بالعربية والإنجليزية ونشره على التواصل الاجتماعي', ['MKT-001', 'MKT-016', 'MKT-002', 'MKT-003']],
+  ['mkt-national-day', 'عروض اليوم الوطني', 'تجهيز عروض موسمية في اليوم الوطني ومراجعة تصريح المعلن قبل جدول النشر', ['MKT-016', 'MKT-006', 'MKT-004']],
+  ['mkt-paid-ads', 'تقرير الإعلانات المدفوعة', 'تحليل أداء إعلانات مدفوعة على google ads وحساب عائد الإعلان وتكلفة النقرة وإرسال تقرير تسويق أسبوعي', ['MKT-005', 'MKT-019']],
+  ['mkt-leads', 'من العميل المحتمل إلى عرض السعر', 'متابعة عملاء محتملين من الإعلانات وتقييم العملاء حسب جاهزية الشراء ثم إعداد عرض سعر', ['MKT-011', 'MKT-012', 'OPS-038']],
+  ['mkt-influencers', 'حملة مع المؤثرين', 'التعاقد مع مؤثرين لحملة إعلانية وصياغة اتفاقية سرية والحصول على تصريح المعلن من مجلس الإمارات للإعلام', ['MKT-007', 'MKT-006', 'LGL-035']],
+  ['mkt-newsletter', 'النشرة البريدية الشهرية', 'إعداد نشرة بريدية شهرية للعملاء مع محتوى تسويقي وقياس رحلة العميل', ['MKT-008', 'MKT-002', 'MKT-017']],
+  ['mkt-reputation', 'سمعة العلامة ومراجعات جوجل', 'مراقبة السمعة ومراجعات جوجل والرد على تقييمات العملاء وتحويل كل شكوى عميل إلى فريق الخدمة', ['MKT-015', 'OPS-017']],
+  ['mkt-seo', 'ظهور الموقع في البحث', 'تحسين ظهور الموقع في محركات البحث وتحليل المنافسين وكتابة محتوى تسويقي للصفحات', ['MKT-010', 'MKT-013', 'MKT-002']],
+  ['mkt-gitex', 'المشاركة في معرض جيتكس', 'التحضير للمشاركة في معرض جيتكس مع موجز تصميم للجناح ومتابعة عملاء محتملين بعد الفعالية', ['MKT-014', 'MKT-009', 'MKT-011']],
+  ['mkt-loyalty', 'برنامج ولاء العملاء', 'إطلاق برنامج ولاء بنقاط الولاء وحملة بريدية لإبلاغ العملاء', ['MKT-018', 'MKT-008']],
+  ['mkt-cmo', 'إحاطة مدير التسويق', 'إحاطة أسبوعية إلى مدير التسويق تشمل تقرير الحملة وعائد الإعلان', ['MKT-020', 'MKT-019', 'MKT-005']],
+  ['mkt-calendar', 'خطة محتوى الشهر', 'إعداد تقويم المحتوى للشهر وجدول النشر على انستغرام وتيك توك', ['MKT-004', 'MKT-003']],
+  ['mkt-dsf', 'عروض مهرجان دبي للتسوق', 'خطة عروض مهرجان دبي للتسوق مع نص إعلاني وهوية بصرية للحملة', ['MKT-016', 'MKT-002', 'MKT-009']],
+];
+
+const REAL_ESTATE: Scenario[] = [
+  ['re-new-lease', 'تأجير وحدة لمستأجر جديد', 'فحص المستأجر ثم تسجيل عقد الإيجار في إيجاري واستلام شيكات الإيجار', ['RE-012', 'RE-001', 'RE-003']],
+  ['re-renewal', 'تجديد عقود المستأجرين', 'تنبيه قبل انتهاء العقد ثم تجديد الإيجار مع حساب زيادة الإيجار وفق مؤشر الإيجارات من ريرا', ['RE-004', 'RE-002']],
+  ['re-arrears', 'تحصيل الإيجارات المتأخرة', 'متابعة إيجار متأخر وتحصيل الإيجار وإرسال إنذار عدلي ثم تجهيز ملف نزاع إيجاري', ['RE-003', 'LGL-045', 'LGL-015']],
+  ['re-maintenance', 'طلبات صيانة المستأجرين', 'استقبال طلب صيانة من المستأجر وتوزيعه على الفني ومتابعة مستوى الخدمة', ['RE-006', 'OPS-016']],
+  ['re-service-charge', 'رسوم الخدمة وجمعية الملاك', 'تدقيق رسوم الخدمة السنوية لجمعية الملاك وإعداد كشف المالك', ['RE-007', 'RE-017']],
+  ['re-sale', 'بيع وحدة ونقل ملكيتها', 'إتمام بيع عقار مع عقد وساطة وتسجيل نقل ملكية لدى دائرة الأراضي وإصدار سند الملكية', ['RE-008', 'LGL-036', 'RE-015']],
+  ['re-offplan', 'دفعات البيع على الخارطة', 'متابعة دفعات المشترين على الخارطة في حساب الضمان وإرسال إشعار قبل كل قسط', ['RE-009', 'OPS-048']],
+  ['re-listing', 'تسويق وحدة شاغرة', 'نشر إعلان عقاري للوحدة الشاغرة وتنسيق معاينة للمهتمين', ['RE-011', 'RE-013']],
+  ['re-owner-report', 'تقرير المالك الشهري', 'إعداد تقرير المالك الشهري مع عائد الإيجار ونسبة الإشغال وفواتير الكهرباء والماء', ['RE-017', 'RE-014', 'RE-016']],
+  ['re-golden-visa', 'الإقامة الذهبية للمستثمر', 'تجهيز ملف الإقامة الذهبية لمستثمر عقاري مع تقييم عقاري للوحدة', ['RE-018', 'RE-010']],
+  ['re-eviction', 'إخلاء لغرض البيع', 'إرسال إشعار إخلاء للمستأجر عبر الكاتب العدل قبل اثني عشر شهراً', ['RE-005', 'LGL-022']],
+  ['re-portfolio', 'إحاطة المحفظة العقارية', 'إحاطة شهرية عن المحفظة العقارية تشمل نسبة الإشغال والوحدات الشاغرة', ['RE-020', 'RE-014']],
+];
+
+const LEGAL_MORE: Scenario[] = [
+  ['lgl-doc-review', 'مراجعة مستند قبل التوقيع', 'مراجعة مستند pdf قبل التوقيع: استخراج النص وتدقيق عقد تجاري وتحديد التزامات تعاقدية', ['OPS-002', 'LGL-001', 'LGL-048']],
+  ['lgl-nda-review', 'مراجعة اتفاقية سرية', 'مراجعة اتفاقية سرية مع شريك جديد وترجمة قانونية للنسخة الإنجليزية', ['LGL-035', 'LGL-043']],
+  ['lgl-lease-review', 'مراجعة عقد إيجار مكتب', 'مراجعة عقد إيجار لمكتب تجاري واحتساب محاسبة الإيجار وفق ifrs 16', ['RE-001', 'FIN-032']],
+  ['lgl-file-case', 'رفع دعوى خطوة بخطوة', 'رفع دعوى تجارية: تجهيز صحيفة دعوى وحافظة مستندات ثم قيد الدعوى وتحديد موعد الجلسة', ['LGL-003', 'LGL-006', 'LGL-005', 'LGL-044']],
+  ['lgl-compliance-calendar', 'تقويم الالتزامات التنظيمية', 'رصد كل تعديل تنظيمي وتحديث سياسة الامتثال وإقرارات المستفيد الحقيقي في موعدها', ['LGL-031', 'LGL-046', 'LGL-032']],
+];
+
+const HR: Scenario[] = [
+  ['hr-contract', 'عقد عمل لموظف جديد', 'صياغة عقد عمل لموظف جديد وفق قانون العمل وإصدار تأشيرة وإقامة', ['LGL-034', 'OPS-018', 'OPS-019']],
+  ['hr-gratuity', 'مكافأة نهاية الخدمة', 'حساب نهاية الخدمة لموظف مستقيل وتسوية رصيد إجازة', ['FIN-014', 'OPS-021']],
+  ['hr-emiratisation', 'نسب التوطين ونافس', 'متابعة نسب التوطين في نافس كل ربع ورفع تقرير دوري للإدارة', ['OPS-020', 'OPS-043']],
+  ['hr-training', 'خطة التدريب السنوية', 'إعداد خطة تدريب سنوية للموظفين وربطها بمؤشرات الأداء', ['OPS-022', 'OPS-044']],
+  ['hr-visa-renewal', 'تجديد إقامات الموظفين', 'متابعة إقامة كل موظف قبل انتهائها وتجديد التأشيرة وإرسال إشعار للموظف', ['OPS-019', 'OPS-048']],
+  ['hr-attendance-payroll', 'من الحضور إلى الرواتب', 'ربط الحضور بالرواتب وخصم الإجازة غير المدفوعة قبل التحويل عبر حماية الأجور', ['OPS-021', 'FIN-013']],
+];
+
+const EMAIL: Scenario[] = [
+  ['mail-triage', 'فرز البريد الوارد يومياً', 'فرز البريد الإلكتروني الوارد حسب الأولوية وتحويل كل شكوى عميل إلى تذكرة وحجز موعد للمتابعة في التقويم', ['OPS-024', 'OPS-017', 'OPS-025']],
+  ['mail-contracts', 'العقود الواردة بالبريد', 'استلام العقود عبر البريد الإلكتروني وحفظ السجلات في الأرشيف مع تنبيه قبل انتهاء العقد', ['OPS-024', 'OPS-041', 'OPS-040']],
+  ['mail-translate', 'ترجمة الرسائل الواردة', 'ترجمة رسائل البريد الإلكتروني الواردة بالإنجليزية وتجهيز الرد بالعربية', ['OPS-024', 'OPS-042']],
+  ['mail-leads', 'رسائل العملاء المحتملين', 'تحويل رسائل البريد الإلكتروني من عملاء محتملين إلى قائمة متابعة مع تقييم العملاء', ['OPS-024', 'MKT-011', 'MKT-012']],
+  ['mail-cv', 'السير الذاتية في البريد', 'فرز السير الذاتية الواردة على البريد الإلكتروني للتعيين وحجز موعد مقابلة في التقويم', ['OPS-024', 'OPS-025', 'OPS-018']],
+  ['mail-suppliers', 'مراسلات الموردين', 'فرز مراسلات الموردين في البريد الإلكتروني وربط كل رسالة بأوامر الشراء المفتوحة', ['OPS-024', 'FIN-042']],
+  ['mail-digest', 'ملخص البريد الصباحي', 'ملخص يومي لأهم رسائل البريد الإلكتروني يصل في إشعار صباحي إلى المدير', ['OPS-024', 'OPS-048']],
+  ['mail-legal-notices', 'الإنذارات الواردة بالبريد', 'رصد أي إنذار عدلي يصل على البريد الإلكتروني وتحديد موعد الجلسة', ['OPS-024', 'LGL-045', 'LGL-044']],
+];
+
+const FINANCE_MORE: Scenario[] = [
+  ['fin-rent-income', 'إيراد الإيجارات الشهري', 'تحصيل الإيجار من كل مستأجر وترحيل الإيراد إلى دفتر الأستاذ', ['RE-003', 'FIN-009']],
+  ['fin-marketing-budget', 'ميزانية التسويق والعائد', 'مقارنة الموازنة التسويقية بعائد الإعلان لكل حملة إعلانية', ['FIN-012', 'MKT-005', 'MKT-001']],
+];
+
+/** Scenarios whose area differs from the list they sit in. */
+const AREA_OF: Record<string, TemplateArea> = {
+  'fin-payroll': 'hr',
+  'lgl-labour': 'hr',
+  'lgl-rent': 'real_estate',
+  'lgl-property': 'real_estate',
+  'ops-new-hire': 'hr',
+  'ops-leave': 'hr',
+  'ops-invoice-intake': 'email',
+  'ops-meetings': 'email',
+  'x-employee-exit': 'hr',
+  'x-invoice-gate': 'finance',
+  'x-sanctions-payment': 'finance',
+  'x-supplier-breach': 'legal',
+  'x-debt-to-court': 'legal',
+  'x-new-customer': 'legal',
+  'x-contract-renewal': 'legal',
+  'x-construction': 'legal',
+};
+
+const scenarios = (group: TemplateGroup, area: TemplateArea, list: Scenario[]): AutomationTemplate[] =>
+  list.map(([id, title, prompt, agents]) => ({ id, title, prompt, group, area: AREA_OF[id] ?? area, agents, kind: 'scenario' }));
+
+/** Agents of the operations company that serve HR or the mailbox. */
+const AGENT_AREA: Record<string, TemplateArea> = {
+  'FIN-013': 'hr', 'FIN-014': 'hr', 'LGL-014': 'hr', 'LGL-034': 'hr',
+  'OPS-018': 'hr', 'OPS-019': 'hr', 'OPS-020': 'hr', 'OPS-021': 'hr', 'OPS-022': 'hr',
+  'OPS-024': 'email', 'OPS-025': 'email', 'OPS-023': 'email',
+};
+
+const COMPANY_AREA: Record<CompanyId, TemplateArea> = {
+  finance: 'finance', legal: 'legal', operations: 'operations', marketing: 'marketing', real_estate: 'real_estate',
+};
 
 const ARABIC = /[؀-ۿ]/;
 
@@ -136,16 +250,21 @@ const perAgent: AutomationTemplate[] = AGENTS_CATALOG.map(agent => {
     title: agent.name_ar,
     prompt: `أتمتة ${words.join(' و')} تلقائياً من البداية حتى التسليم`,
     group: agent.company,
+    area: AGENT_AREA[agent.id] ?? COMPANY_AREA[agent.company],
     agents: [agent.id],
     kind: 'agent',
   };
 });
 
 export const AUTOMATION_TEMPLATES: AutomationTemplate[] = [
-  ...scenarios('cross', CROSS),
-  ...scenarios('finance', FINANCE),
-  ...scenarios('legal', LEGAL),
-  ...scenarios('operations', OPERATIONS),
+  ...scenarios('marketing', 'marketing', MARKETING),
+  ...scenarios('real_estate', 'real_estate', REAL_ESTATE),
+  ...scenarios('legal', 'legal', [...LEGAL, ...LEGAL_MORE]),
+  ...scenarios('operations', 'hr', HR),
+  ...scenarios('finance', 'finance', [...FINANCE, ...FINANCE_MORE]),
+  ...scenarios('operations', 'email', EMAIL),
+  ...scenarios('operations', 'operations', OPERATIONS),
+  ...scenarios('cross', 'operations', CROSS),
   ...perAgent,
 ];
 
@@ -154,4 +273,6 @@ export const TEMPLATE_GROUP_LABELS: Record<TemplateGroup, string> = {
   finance: 'المالية',
   legal: 'القضائية',
   operations: 'العمليات',
+  marketing: 'التسويق',
+  real_estate: 'العقارات',
 };

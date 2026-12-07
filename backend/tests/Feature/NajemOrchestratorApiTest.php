@@ -17,22 +17,22 @@ class NajemOrchestratorApiTest extends TestCase
 
     private const LEGAL_PROMPT = 'أريد تدقيق عقد توريد تجاري وتجهيز صحيفة دعوى للمحكمة';
 
-    public function test_catalog_holds_149_agents_across_three_companies(): void
+    public function test_catalog_holds_189_agents_across_five_companies(): void
     {
         $catalog = app(AgentCatalogService::class);
 
-        $this->assertCount(149, $catalog->agents());
+        $this->assertCount(189, $catalog->agents());
         $this->assertSame(
-            ['finance' => 50, 'legal' => 50, 'operations' => 49],
+            ['finance' => 50, 'legal' => 50, 'operations' => 49, 'marketing' => 20, 'real_estate' => 20],
             collect($catalog->companies())->pluck('agent_count', 'id')->all(),
         );
         $this->assertSame(
-            ['Finance & Accounting', 'Judicial, Legal & Compliance', 'Operations & Execution'],
+            ['Finance & Accounting', 'Judicial, Legal & Compliance', 'Operations & Execution', 'Marketing & Advertising', 'Real Estate & Property Management'],
             collect($catalog->companies())->pluck('domain')->all(),
         );
-        $this->assertCount(149, collect($catalog->agents())->pluck('id')->unique());
+        $this->assertCount(189, collect($catalog->agents())->pluck('id')->unique());
 
-        $this->getJson('/api/v1/orchestrator/catalog')->assertOk()->assertJsonPath('agent_count', 149);
+        $this->getJson('/api/v1/orchestrator/catalog')->assertOk()->assertJsonPath('agent_count', 189);
     }
 
     public function test_legal_prompt_routes_to_the_local_uae_court_model(): void

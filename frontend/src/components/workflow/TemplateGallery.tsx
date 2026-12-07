@@ -3,23 +3,23 @@
 import { useMemo, useState } from 'react';
 import { Search, Users } from 'lucide-react';
 import { NeuroButton, NeuroCard, NeuroInput, NeuroPill } from '@/components/neuromorphic/NeuroPrimitives';
-import { AUTOMATION_TEMPLATES, TEMPLATE_GROUP_LABELS, type AutomationTemplate, type TemplateGroup } from '@/lib/agents/templates';
+import { AUTOMATION_TEMPLATES, TEMPLATE_AREAS, TEMPLATE_AREA_LABELS, type AutomationTemplate, type TemplateArea, type TemplateGroup } from '@/lib/agents/templates';
 import { findAgent } from '@/lib/agents/catalog';
 import { normalize } from '@/lib/agents/semanticRouter';
 import { cn } from '@/lib/utils';
-
-const GROUPS: TemplateGroup[] = ['cross', 'finance', 'legal', 'operations'];
 
 const DOT: Record<TemplateGroup, string> = {
   cross: 'bg-ink',
   finance: 'bg-najem-cyan',
   legal: 'bg-gold',
   operations: 'bg-iris',
+  marketing: 'bg-rose-300',
+  real_estate: 'bg-emerald-300',
 };
 
 /** Searchable library of ready-made automations; choosing one fills the prompt. */
 export function TemplateGallery({ onPick }: { onPick: (template: AutomationTemplate) => void }) {
-  const [group, setGroup] = useState<TemplateGroup | 'all'>('all');
+  const [area, setArea] = useState<TemplateArea | 'all'>('all');
   const [kind, setKind] = useState<AutomationTemplate['kind']>('scenario');
   const [query, setQuery] = useState('');
 
@@ -29,10 +29,10 @@ export function TemplateGallery({ onPick }: { onPick: (template: AutomationTempl
       AUTOMATION_TEMPLATES.filter(
         t =>
           t.kind === kind &&
-          (group === 'all' || t.group === group) &&
+          (area === 'all' || t.area === area) &&
           (!q || normalize(`${t.title} ${t.prompt} ${t.agents.join(' ')}`).includes(q)),
       ),
-    [group, kind, q],
+    [area, kind, q],
   );
   const count = (k: AutomationTemplate['kind']) => AUTOMATION_TEMPLATES.filter(t => t.kind === k).length;
 
@@ -56,7 +56,7 @@ export function TemplateGallery({ onPick }: { onPick: (template: AutomationTempl
                 kind === k ? 'bg-glass text-ink shadow-raised-sm' : 'text-mist hover:text-ink',
               )}
             >
-              {k === 'scenario' ? 'سيناريوهات متعددة الوكلاء' : 'وكيل واحد'} <span className="tabular-nums">({count(k)})</span>
+              {k === 'scenario' ? 'أتمتة جاهزة' : 'وكيل واحد'} <span className="tabular-nums">({count(k)})</span>
             </button>
           ))}
         </div>
@@ -66,12 +66,12 @@ export function TemplateGallery({ onPick }: { onPick: (template: AutomationTempl
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-2" role="group" aria-label="الشركة">
-        <NeuroButton active={group === 'all'} onClick={() => setGroup('all')} className="min-h-8 px-3 py-1 text-xs">الكل</NeuroButton>
-        {GROUPS.map(g => (
-          <NeuroButton key={g} active={group === g} onClick={() => setGroup(g)} className="min-h-8 px-3 py-1 text-xs">
-            <span className={cn('h-2 w-2 rounded-full', DOT[g])} aria-hidden />
-            {TEMPLATE_GROUP_LABELS[g]}
+      <div className="flex flex-wrap gap-2" role="group" aria-label="المجال">
+        <NeuroButton active={area === 'all'} aria-pressed={area === 'all'} onClick={() => setArea('all')} className="min-h-8 px-3 py-1 text-xs">الكل</NeuroButton>
+        {TEMPLATE_AREAS.map(a => (
+          <NeuroButton key={a} active={area === a} aria-pressed={area === a} onClick={() => setArea(a)} className="min-h-8 px-3 py-1 text-xs">
+            {TEMPLATE_AREA_LABELS[a]}{' '}
+            <span className="tabular-nums text-mist">({AUTOMATION_TEMPLATES.filter(t => t.kind === kind && t.area === a).length})</span>
           </NeuroButton>
         ))}
       </div>

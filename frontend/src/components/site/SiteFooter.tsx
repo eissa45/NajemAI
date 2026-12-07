@@ -1,12 +1,7 @@
 import Link from 'next/link';
 import { NajemBrandMark } from '@/components/branding/NajemBrandMark';
 import { COMPANIES } from '@/lib/agents/catalog';
-
-const COMPANY_AR: Record<string, string> = {
-  finance: 'المالية والمحاسبة',
-  legal: 'القضائية والقانونية والامتثال',
-  operations: 'العمليات والتنفيذ',
-};
+import { COMPANY_SHORT } from '@/lib/agents/companyStyle';
 
 /** Footer panel resting on the aurora horizon. */
 export function SiteFooter({ locale }: { locale: string }) {
@@ -36,7 +31,7 @@ export function SiteFooter({ locale }: { locale: string }) {
         <FooterColumn title="الشركات">
           {COMPANIES.map(company => (
             <li key={company.id} className="flex items-baseline justify-between gap-3 text-sm text-ink/85">
-              <span className="min-w-0 flex-1 truncate">{COMPANY_AR[company.id] ?? company.name_ar}</span>
+              <span className="min-w-0 flex-1 truncate">{COMPANY_SHORT[company.id] ?? company.name_ar}</span>
               <span className="shrink-0 tabular-nums text-mist">{company.agent_count}</span>
             </li>
           ))}

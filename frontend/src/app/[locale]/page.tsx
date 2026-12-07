@@ -3,14 +3,14 @@ import Link from 'next/link';
 import { MessageCircle, ShieldCheck } from 'lucide-react';
 import { Constellation } from '@/components/landing/Constellation';
 import { WhatIsTabs } from '@/components/landing/WhatIsTabs';
-import { COMPANIES, NAJEM_CATALOG, agentsByCompany } from '@/lib/agents/catalog';
+import { AGENTS_CATALOG, COMPANIES, NAJEM_CATALOG, agentsByCompany } from '@/lib/agents/catalog';
+import { COMPANY_DOT, COMPANY_TEXT as COMPANY_COLOR } from '@/lib/agents/companyStyle';
 import { buildDag, selectAgents } from '@/lib/agents/semanticRouter';
 import { calculateInvoice, formatAed } from '@/lib/invoices/invoiceMath';
 import { maskSensitive } from '@/lib/privacy/mask';
 import { cn } from '@/lib/utils';
-import type { CompanyId } from '@/types/automation';
 
-export const metadata: Metadata = { title: { absolute: 'نجم للذكاء الاصطناعي — 149 وكيلاً لشركتك' } };
+export const metadata: Metadata = { title: { absolute: `نجم للذكاء الاصطناعي — ${AGENTS_CATALOG.length} وكيلاً لشركتك` } };
 
 // Everything shown below is produced by the same code the app runs.
 const LEGAL_PROMPT = 'أريد تدقيق عقد توريد تجاري وتجهيز صحيفة دعوى للمحكمة';
@@ -27,8 +27,6 @@ const ABOVE = calculateInvoice(INVOICE_LINES);
 const RAW_PAYLOAD = 'المورد: شركة الخليج للتوريد\nهوية المفوّض: 784-1985-1234567-1\nالحساب: AE07 0331 2345 6789 0123 456';
 const THRESHOLD = NAJEM_CATALOG.routing.threshold_aed;
 
-const COMPANY_COLOR: Record<CompanyId, string> = { finance: 'text-najem-cyan', legal: 'text-gold', operations: 'text-iris' };
-const COMPANY_DOT: Record<CompanyId, string> = { finance: 'bg-najem-cyan', legal: 'bg-gold', operations: 'bg-iris' };
 
 export default async function LandingPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
@@ -39,7 +37,7 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
       {/* Hero: the sky of agents pours into the product. */}
       <section className="relative isolate overflow-hidden px-4 pt-16 sm:pt-20">
         <Constellation className="absolute inset-x-0 top-0 -z-10 aspect-[1200/620] w-full sm:aspect-auto sm:h-[44rem]" />
-        <div className="mx-auto grid max-w-5xl grid-cols-3 gap-3 text-center text-xs leading-5 sm:text-sm">
+        <div className="mx-auto grid max-w-5xl grid-cols-3 gap-3 text-center sm:grid-cols-5 text-xs leading-5 sm:text-sm">
           {COMPANIES.map(company => (
             <p key={company.id} className={cn('animate-appear', COMPANY_COLOR[company.id])} style={{ animationDelay: '1s' }}>
               {company.name_ar.replace(/^نجم لل/, 'ال')}
@@ -51,10 +49,10 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
         <div className="relative mx-auto mt-28 max-w-3xl text-center sm:mt-28">
           <div aria-hidden className="absolute inset-x-0 -inset-y-10 -z-10 rounded-full bg-night/70 blur-3xl" />
           <h1 className="text-balance text-[2.1rem] font-semibold leading-[1.35] tracking-tight sm:text-[3.4rem] sm:leading-[1.25]">
-            سير عمل شركتك، يبنيه 149 وكيلاً ذكياً
+            سير عمل شركتك، يبنيه {AGENTS_CATALOG.length} وكيلاً ذكياً
           </h1>
           <p className="mx-auto mt-5 max-w-xl text-pretty text-base leading-8 text-mist sm:text-lg">
-            صِف ما تريد أتمتته بالعربية. يختار نجم الوكلاء من شركاته الثلاث، ويُبقي العقود والقضايا على نموذج قضائي يعمل محلياً، ويعرض عليك كل فاتورة تتجاوز حد الاعتماد.
+            صِف ما تريد أتمتته بالعربية. يختار نجم الوكلاء من شركاته الخمس: المالية، والقانونية، والعمليات والموارد البشرية، والتسويق، والعقارات، ويُبقي العقود والقضايا على نموذج قضائي يعمل محلياً، ويعرض عليك كل فاتورة تتجاوز حد الاعتماد.
           </p>
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
             <Link href={`${app}/workflow`} className="rounded-[14px] bg-najem-cyan px-6 py-3 text-sm font-semibold text-night shadow-glow transition-colors hover:bg-[#3fd0ea]">
@@ -98,10 +96,10 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
         </figure>
       </section>
 
-      {/* The three companies, in place of a logo wall. */}
+      {/* The five companies, in place of a logo wall. */}
       <section aria-labelledby="companies" className="mx-auto mt-24 w-[min(72rem,calc(100%-2rem))]">
-        <h2 id="companies" className="sr-only">شركات نجم الثلاث</h2>
-        <ul className="grid grid-cols-[minmax(0,1fr)] gap-px overflow-hidden rounded-panel bg-white/[0.06] sm:grid-cols-3">
+        <h2 id="companies" className="sr-only">شركات نجم الخمس</h2>
+        <ul className="grid grid-cols-[minmax(0,1fr)] gap-px overflow-hidden rounded-panel bg-white/[0.06] sm:grid-cols-2 lg:grid-cols-5">
           {COMPANIES.map(company => (
             <li key={company.id} className="bg-night p-6">
               <p className="flex items-baseline gap-3">
@@ -128,7 +126,7 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
               {
                 key: 'route',
                 title: 'يختار الوكلاء المناسبين',
-                body: 'يقارن طلبك بكلمات كل وكيل من الـ149، ويثبّت حتى أربعة منهم في نواة سير العمل.',
+                body: `يقارن طلبك بكلمات كل وكيل من الـ${AGENTS_CATALOG.length}، ويختار حتى أربعة منهم لتنفيذ العمل.`,
                 panel: (
                   <div>
                     <p className="text-sm text-mist">«{FINANCE_PROMPT}»</p>

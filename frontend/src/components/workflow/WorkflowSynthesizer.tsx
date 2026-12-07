@@ -6,9 +6,12 @@ import { toast } from 'sonner';
 import { NeuroButton, NeuroCard, NeuroInput, NeuroPill, NeuroTextarea } from '@/components/neuromorphic/NeuroPrimitives';
 import { SandboxModal } from '@/components/workflow/SandboxModal';
 import { TemplateGallery } from '@/components/workflow/TemplateGallery';
-import { AGENTS_CATALOG, COMPANIES, NAJEM_CATALOG } from '@/lib/agents/catalog';
+import { AutomationWizard } from '@/components/workflow/AutomationWizard';
+import { DEFAULT_SETUP, STAGE_TITLES, agentRole, stageSentence, type WorkflowSetup } from '@/lib/agents/plainWords';
+import { AGENTS_CATALOG, COMPANIES, NAJEM_CATALOG, findAgent } from '@/lib/agents/catalog';
 import { buildDag, normalize } from '@/lib/agents/semanticRouter';
 import { editDag, isLockedStage } from '@/lib/agents/dagEdit';
+import { COMPANY_SHORT } from '@/lib/agents/companyStyle';
 import type { CompanyId, DagStage, OllamaHealth, StageKey, WorkflowDag } from '@/types/automation';
 import { cn } from '@/lib/utils';
 
@@ -19,13 +22,9 @@ const MAX_BYTES = 20 * 1024 * 1024;
 const fileSize = (bytes: number) =>
   bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} م.ب` : `${Math.max(1, Math.round(bytes / 1024))} ك.ب`;
 
-const SHORT_COMPANY: Record<CompanyId, string> = {
-  finance: 'المالية والمحاسبة',
-  legal: 'القضائية والامتثال',
-  operations: 'العمليات والتنفيذ',
-};
+const SHORT_COMPANY = COMPANY_SHORT;
 
-/** Prompt bar, 149-agent picker and the six-stage DAG. */
+/** Prompt bar, agent picker and the workflow stages. */
 export function WorkflowSynthesizer() {
   const [prompt, setPrompt] = useState('');
   const [forceLocal, setForceLocal] = useState(false);
@@ -39,6 +38,8 @@ export function WorkflowSynthesizer() {
   const [dragging, setDragging] = useState(false);
   const [removedStages, setRemovedStages] = useState<StageKey[]>([]);
   const [removedAgents, setRemovedAgents] = useState<string[]>([]);
+  const [setup, setSetup] = useState<WorkflowSetup>(DEFAULT_SETUP);
+  const dagRef = useRef<HTMLDivElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const promptBox = useRef<HTMLTextAreaElement>(null);
 
@@ -86,6 +87,7 @@ export function WorkflowSynthesizer() {
     setFiles([]);
     setRemovedStages([]);
     setRemovedAgents([]);
+    setSetup(DEFAULT_SETUP);
     setSandbox(false);
     promptBox.current?.focus();
     toast.info('أُلغي سير العمل.');
@@ -118,8 +120,20 @@ export function WorkflowSynthesizer() {
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
       <div className="flex min-w-0 flex-col gap-6">
+        <AutomationWizard
+          initialThreshold={threshold}
+          onApply={({ template, setup: chosen, threshold: limit }) => {
+            setPrompt(template.prompt);
+            setPinned([]);
+            setRemovedStages([]);
+            setSetup(chosen);
+            setThreshold(limit);
+            requestAnimationFrame(() => dagRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+          }}
+        />
+
         <NeuroCard className="flex flex-col gap-4">
-          <label htmlFor="workflow-prompt" className="text-sm font-bold">صف سير العمل المطلوب</label>
+          <label htmlFor="workflow-prompt" className="text-sm font-bold">أو اكتب ما تريد بكلماتك</label>
           <div
             className="relative"
             onDragOver={event => {
@@ -228,8 +242,10 @@ export function WorkflowSynthesizer() {
         />
 
         {shown ? (
+          <div ref={dagRef} className="scroll-mt-24">
           <DagView
             dag={shown}
+            setup={setup}
             all={base?.stages ?? []}
             health={health}
             attachments={files.length}
@@ -239,6 +255,7 @@ export function WorkflowSynthesizer() {
             onRestoreStage={key => setRemovedStages(previous => previous.filter(k => k !== key))}
             onRemoveAgent={id => setRemovedAgents(previous => [...previous, id])}
           />
+          </div>
         ) : (
           <NeuroCard inset className="py-10 text-center text-sm text-mist">
             اكتب وصفاً لسير العمل لتظهر المراحل الست والوكلاء المقترحون.
@@ -255,6 +272,7 @@ export function WorkflowSynthesizer() {
 
 function DagView({
   dag,
+  setup,
   all,
   health,
   attachments,
@@ -265,6 +283,7 @@ function DagView({
   onRemoveAgent,
 }: {
   dag: WorkflowDag;
+  setup: WorkflowSetup;
   all: DagStage[];
   health: (OllamaHealth & { backend: boolean }) | null;
   attachments: number;
@@ -279,7 +298,7 @@ function DagView({
   return (
     <NeuroCard className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center gap-2">
-        <h2 className="me-auto text-base font-bold">مسار التنفيذ — <span className="tabular-nums">{dag.stages.length}</span> مراحل</h2>
+        <h2 className="me-auto text-base font-bold">كيف ستعمل الأتمتة — <span className="tabular-nums">{dag.stages.length}</span> خطوات</h2>
         <NeuroPill tone={local ? 'sovereign' : 'info'} data-engine={dag.engine.mode}>
           <ShieldCheck className="h-3.5 w-3.5" aria-hidden />
           {dag.engine.badge_ar}
@@ -294,7 +313,7 @@ function DagView({
 
       {dag.legal_context && (
         <p className="text-xs text-mist">
-          سياق قضائي مكتشف ({dag.legal_keywords.join('، ')}): تبقى المعالجة على النموذج السيادي المحلي.
+          طلب قانوني ({dag.legal_keywords.join('، ')}): يُعالَج على النموذج القضائي داخل الدولة، ولا يخرج النص إلى أي خدمة سحابية.
         </p>
       )}
 
@@ -305,15 +324,15 @@ function DagView({
               <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold tabular-nums shadow-well">
                 {stage.order}
               </span>
-              <span className="min-w-0 flex-1 truncate text-sm font-bold">{stage.title_ar}</span>
+              <span className="min-w-0 flex-1 truncate text-sm font-bold" title={stage.title_ar}>{STAGE_TITLES[stage.key]}</span>
               {isLockedStage(stage.key) ? (
-                <Lock className="h-3.5 w-3.5 shrink-0 text-mist/70" aria-label="مرحلة إلزامية" />
+                <Lock className="h-3.5 w-3.5 shrink-0 text-mist/70" aria-label="خطوة إلزامية" />
               ) : (
                 <button
                   type="button"
                   onClick={() => onRemoveStage(stage.key)}
                   className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-mist shadow-raised-sm hover:text-red-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-najem-cyan"
-                  aria-label={`إزالة مرحلة ${stage.title_ar}`}
+                  aria-label={`إزالة خطوة ${STAGE_TITLES[stage.key]}`}
                   title="إزالة المرحلة"
                 >
                   <X className="h-3.5 w-3.5" aria-hidden />
@@ -321,7 +340,7 @@ function DagView({
               )}
               {index < dag.stages.length - 1 && <ArrowLeft className="h-4 w-4 shrink-0 text-najem-cyan" aria-hidden />}
             </div>
-            <p className="text-xs leading-6 text-mist">{stage.detail_ar}</p>
+            <p className="text-xs leading-6 text-mist">{stageSentence(stage.key, dag, setup)}</p>
             {stage.key === 'trigger' && attachments > 0 && (
               <NeuroPill tone="info" className="self-start">
                 <Paperclip className="h-3.5 w-3.5" aria-hidden />
@@ -332,7 +351,7 @@ function DagView({
               <ul className="flex flex-wrap gap-1.5">
                 {dag.agents.map(agent => (
                   <li key={agent.id}>
-                    <NeuroPill className="max-w-full gap-1 pe-1 font-medium" title={agent.name_en}>
+                    <NeuroPill className="max-w-full gap-1 pe-1 font-medium" title={agentRole(findAgent(agent.id)?.keywords ?? [])}>
                       <span className="truncate">{agent.name_ar}</span>
                       {dag.agents.length > 1 && (
                         <button
@@ -357,7 +376,7 @@ function DagView({
         {missing.map(stage => (
           <NeuroButton key={stage.key} onClick={() => onRestoreStage(stage.key)} className="min-h-8 px-3 py-1 text-xs">
             <Plus className="h-3.5 w-3.5" />
-            إعادة مرحلة {stage.title_ar}
+            إعادة خطوة {STAGE_TITLES[stage.key]}
           </NeuroButton>
         ))}
         <NeuroButton onClick={onCancel} className="ms-auto">
@@ -383,7 +402,7 @@ function AgentPicker({ pinned, onToggle }: { pinned: string[]; onToggle: (id: st
   return (
     <NeuroCard className="flex max-h-[calc(100dvh-10rem)] min-w-0 flex-col gap-3 xl:sticky xl:top-4">
       <div className="flex items-center gap-2">
-        <h2 className="me-auto text-sm font-bold">كتالوج الوكلاء</h2>
+        <h2 className="me-auto text-sm font-bold">وكلاء نجم</h2>
         <NeuroPill className="tabular-nums">{AGENTS_CATALOG.length} وكيلاً</NeuroPill>
       </div>
       <div className="flex flex-wrap gap-2" role="tablist" aria-label="الشركات">
@@ -398,7 +417,7 @@ function AgentPicker({ pinned, onToggle }: { pinned: string[]; onToggle: (id: st
         <Search className="pointer-events-none absolute end-3 top-1/2 h-4 w-4 -translate-y-1/2 text-mist/70" aria-hidden />
         <NeuroInput value={query} onChange={event => setQuery(event.target.value)} placeholder="ابحث عن وكيل" aria-label="ابحث عن وكيل" className="pe-9" />
       </div>
-      <p className="text-xs text-mist">اختر حتى 4 وكلاء لتثبيتهم في نواة الوكلاء ({pinned.length}/4).</p>
+      <p className="text-xs text-mist">اختر حتى 4 وكلاء يعملون على مهمتك ({pinned.length}/4).</p>
       <ul className="scrollbar-thin relative -mx-1 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-1 py-1">
         {agents.map(agent => {
           const selected = pinned.includes(agent.id);
@@ -417,7 +436,7 @@ function AgentPicker({ pinned, onToggle }: { pinned: string[]; onToggle: (id: st
               >
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-semibold">{agent.name_ar}</span>
-                  <span className="block truncate text-xs text-mist" dir="ltr">{agent.name_en}</span>
+                  <span className="block truncate text-xs text-mist">{agentRole(agent.keywords)}</span>
                 </span>
                 <span className="shrink-0 font-mono text-[11px] text-mist" dir="ltr">{agent.id}</span>
                 {selected && <X className="h-3.5 w-3.5 shrink-0" aria-label="إزالة" />}

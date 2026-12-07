@@ -1,6 +1,6 @@
 /** Shared types for the Najem orchestrator and invoice audit (mirrors /api/v1 in backend/). */
 
-export type CompanyId = 'finance' | 'legal' | 'operations';
+export type CompanyId = 'finance' | 'legal' | 'operations' | 'marketing' | 'real_estate';
 export type EngineMode = 'cloud' | 'ollama_local';
 export type Decision = 'AUTO_PASS' | 'ESCALATE_WHATSAPP';
 export type StageKey = 'trigger' | 'privacy_guard' | 'agent_core' | 'decision_gate' | 'system_sync' | 'notification';
