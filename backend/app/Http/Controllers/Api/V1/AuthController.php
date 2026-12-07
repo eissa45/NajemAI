@@ -46,7 +46,8 @@ class AuthController extends Controller
         }
 
         $user = User::query()->create(['name' => trim($data['name']), 'email' => $email, 'password' => $data['password']]);
-        $user->forceFill(['role' => 'user', 'last_login_at' => now()])->save();
+        // The role is left at the table's default ("user" here, "member" in the staging app).
+        $user->forceFill(['last_login_at' => now()])->save();
 
         return response()->json(['user' => $this->payload($user)], 201);
     }
@@ -91,15 +92,20 @@ class AuthController extends Controller
 
         $user = User::query()->where('google_sub', $data['sub'])->first()
             ?? User::query()->where('email', $email)->first()
-            ?? new User(['email' => $email, 'name' => $data['name'] ?: Str::before($email, '@')]);
+            // A Google-only account gets a random password nobody knows, so the column never
+            // has to be NULL; it can still set a real one later.
+            ?? new User(['email' => $email, 'name' => $data['name'] ?: Str::before($email, '@'), 'password' => Str::random(64)]);
 
         $user->forceFill([
             'google_sub' => $data['sub'],
             'email' => $email,
-            'role' => $admin ? 'admin' : ($user->role === 'admin' && self::isAdminEmail($email) ? 'admin' : 'user'),
             'email_verified_at' => $user->email_verified_at ?? now(),
             'last_login_at' => now(),
         ]);
+        // Promote only; never demote a role the host app gave this account.
+        if ($admin) {
+            $user->role = 'admin';
+        }
         if (! $user->name) {
             $user->name = $data['name'] ?: Str::before($email, '@');
         }

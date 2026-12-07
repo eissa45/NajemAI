@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use App\Models\MemoryFile;
+// Explicit, so the staging app can keep this service in another namespace.
+use App\Services\AgentCatalogService;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 

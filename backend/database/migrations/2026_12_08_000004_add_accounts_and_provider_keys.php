@@ -13,11 +13,19 @@ return new class extends Migration
 {
     public function up(): void
     {
+        // The staging app's users table already has a role column (default "member"); only add
+        // what is missing, and leave the password column as it is (Google-only accounts get an
+        // unusable random password instead of a NULL, so no table rebuild is needed).
         Schema::table('users', function (Blueprint $table) {
-            $table->string('role', 16)->default('user')->after('email');
-            $table->string('google_sub', 64)->nullable()->unique()->after('role');
-            $table->timestamp('last_login_at')->nullable();
-            $table->string('password')->nullable()->change();
+            if (! Schema::hasColumn('users', 'role')) {
+                $table->string('role', 16)->default('user')->after('email');
+            }
+            if (! Schema::hasColumn('users', 'google_sub')) {
+                $table->string('google_sub', 64)->nullable()->unique();
+            }
+            if (! Schema::hasColumn('users', 'last_login_at')) {
+                $table->timestamp('last_login_at')->nullable();
+            }
         });
 
         Schema::create('provider_keys', function (Blueprint $table) {
@@ -33,9 +41,10 @@ return new class extends Migration
     public function down(): void
     {
         Schema::dropIfExists('provider_keys');
+        // role may belong to the host app, so it stays.
         Schema::table('users', function (Blueprint $table) {
             $table->dropUnique(['google_sub']);
-            $table->dropColumn(['role', 'google_sub', 'last_login_at']);
+            $table->dropColumn(['google_sub', 'last_login_at']);
         });
     }
 };
