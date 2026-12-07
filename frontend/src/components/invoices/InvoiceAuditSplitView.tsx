@@ -1,14 +1,30 @@
 'use client';
 
-import { useMemo, useState } from 'react';
-import { FileText, Loader2, Minus, Plus, Send, Trash2 } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { AlertTriangle, CheckCircle2, FileText, Loader2, Minus, Plus, Send, Trash2, Upload, X, XCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { DecisionGatePill } from '@/components/invoices/DecisionGatePill';
 import { NeuroButton, NeuroCard, NeuroInput, NeuroPill } from '@/components/neuromorphic/NeuroPrimitives';
 import { NajemBrandMark } from '@/components/branding/NajemBrandMark';
-import { calculateInvoice, DEFAULT_THRESHOLD_AED, formatAed, isValidTrn, MAX_QUANTITY, MAX_UNIT_PRICE } from '@/lib/invoices/invoiceMath';
+import { findAgent } from '@/lib/agents/catalog';
+import { formatAed, isValidTrn, MAX_QUANTITY, MAX_UNIT_PRICE } from '@/lib/invoices/invoiceMath';
+import { auditInvoice, invoiceKey, readInvoiceText, type AuditNote, type ReadInvoice } from '@/lib/invoices/invoiceReader';
 import type { InvoiceHeader, PostLedgerResult } from '@/types/automation';
 import { cn } from '@/lib/utils';
+
+const UPLOAD_ACCEPT = '.pdf,.csv,.txt,.png,.jpg,.jpeg,.webp';
+const SEEN_KEY = 'najem.audited-invoices';
+
+type Source = { name: string; kind: 'pdf' | 'image' | 'text'; url: string; text?: string; note?: string };
+
+const readSeen = (): string[] => {
+  try {
+    const list = JSON.parse(localStorage.getItem(SEEN_KEY) ?? '[]');
+    return Array.isArray(list) ? list.filter((k): k is string => typeof k === 'string') : [];
+  } catch {
+    return [];
+  }
+};
 
 /** Text as typed, so "12." and "0.5" can be edited; converted only for the maths. */
 interface DraftLine {
@@ -43,11 +59,78 @@ export function InvoiceAuditSplitView() {
   const [zoom, setZoom] = useState(100);
   const [posting, setPosting] = useState(false);
   const [posted, setPosted] = useState<PostLedgerResult | null>(null);
+  const [source, setSource] = useState<Source | null>(null);
+  const [stated, setStated] = useState<ReadInvoice['stated'] | null>(null);
+  const [reading, setReading] = useState(false);
+  const [view, setView] = useState<'original' | 'rebuilt'>('rebuilt');
+  const [seen, setSeen] = useState<string[]>([]);
+  const fileInput = useRef<HTMLInputElement>(null);
 
-  const totals = useMemo(
-    () => calculateInvoice(lines.map(l => ({ description: l.description, quantity: toNumber(l.quantity), unit_price: toNumber(l.unit_price), taxable: l.taxable })), DEFAULT_THRESHOLD_AED),
-    [lines],
+  useEffect(() => setSeen(readSeen()), []);
+  useEffect(() => () => {
+    if (source) URL.revokeObjectURL(source.url);
+  }, [source]);
+
+  // The specialist agents re-audit on every edit, against what the document printed.
+  const { totals, notes } = useMemo(
+    () =>
+      auditInvoice(
+        header,
+        lines.map(l => ({ description: l.description, quantity: toNumber(l.quantity), unit_price: toNumber(l.unit_price), taxable: l.taxable })),
+        { stated, seen },
+      ),
+    [header, lines, stated, seen],
   );
+
+  async function upload(file: File) {
+    const kind: Source['kind'] | null = /\.pdf$/i.test(file.name) || file.type === 'application/pdf'
+      ? 'pdf'
+      : /^image\//.test(file.type)
+        ? 'image'
+        : /\.(csv|txt)$/i.test(file.name)
+          ? 'text'
+          : null;
+    if (!kind) return toast.error('صيغة غير مدعومة. ارفع PDF أو CSV أو صورة.');
+    if (file.size > 10 * 1024 * 1024) return toast.error('الحد الأقصى لحجم الفاتورة 10 م.ب.');
+
+    setReading(true);
+    setPosted(null);
+    setSeen(readSeen());
+    try {
+      let text = '';
+      let note: string | undefined;
+      if (kind === 'pdf') {
+        const form = new FormData();
+        form.append('file', file);
+        const response = await fetch('/api/invoices/read', { method: 'POST', body: form });
+        const body = await response.json().catch(() => null);
+        if (!response.ok || !body) throw new Error(typeof body?.error === 'string' ? body.error : 'تعذرت قراءة الفاتورة.');
+        text = body.text;
+        if (body.scanned) note = 'ملف PDF ممسوح ضوئياً بلا نص قابل للقراءة؛ أدخل البيانات بجانب الأصل.';
+      } else if (kind === 'text') {
+        text = await file.text();
+      } else {
+        note = 'قراءة الصور تحتاج نموذج تعرّف ضوئي غير مفعّل بعد؛ أدخل البيانات بجانب الصورة.';
+      }
+
+      const read = readInvoiceText(text, file.name);
+      setSource({ name: file.name, kind, url: URL.createObjectURL(file), text: kind === 'text' ? text.slice(0, 20000) : undefined, note });
+      setView('original');
+      setHeader(read.header);
+      setLines(
+        read.lines.length
+          ? read.lines.map((l, i) => ({ key: i + 1, description: l.description, quantity: String(l.quantity), unit_price: String(l.unit_price), taxable: l.taxable }))
+          : [{ key: 1, description: '', quantity: '1', unit_price: '0', taxable: true }],
+      );
+      setStated(read.stated);
+      if (note) toast.warning(note);
+      else toast.success(`قرأ مدقق استلام الفواتير ${read.lines.length} ${read.lines.length === 1 ? 'بنداً' : 'بنود'} و${read.found.length} حقلاً من ${file.name}.`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'تعذرت قراءة الفاتورة.');
+    } finally {
+      setReading(false);
+    }
+  }
 
   const trnValid = isValidTrn(header.supplier_trn);
   const linesValid = lines.length > 0 && lines.every(l => l.description.trim() && toNumber(l.quantity) <= MAX_QUANTITY && toNumber(l.unit_price) <= MAX_UNIT_PRICE);
@@ -89,6 +172,14 @@ export function InvoiceAuditSplitView() {
         throw new Error((typeof body?.error === 'string' ? body.error : 'تعذر ترحيل الفاتورة.') + suffix);
       }
       setPosted(body);
+      const key = invoiceKey(header);
+      if (key) {
+        try {
+          localStorage.setItem(SEEN_KEY, JSON.stringify(Array.from(new Set([...readSeen(), key])).slice(-500)));
+        } catch {
+          // Private mode: the duplicate check falls back to the server's unique reference.
+        }
+      }
       if (body.status === 'posted') toast.success(`تم الترحيل إلى دفتر الأستاذ — المرجع ${body.reference}`);
       else toast.warning(`بانتظار اعتماد الإدارة — المرجع ${body.reference}${body.escalation_status === 'sent' ? '، أُرسل طلب واتساب.' : '، يلزم إبلاغ الإدارة يدوياً.'}`);
     } catch (error) {
@@ -101,6 +192,8 @@ export function InvoiceAuditSplitView() {
   return (
     // RTL: the first column sits on the right (live editor), the second on the left (document).
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-2">
+      <AgentNotes notes={notes} reading={reading} fileName={source?.name} />
+
       <NeuroCard className="flex min-w-0 flex-col gap-5" aria-label="محرر البنود">
         <h2 className="text-base font-bold">بيانات الفاتورة والبنود</h2>
 
@@ -236,18 +329,99 @@ export function InvoiceAuditSplitView() {
       </NeuroCard>
 
       <NeuroCard className="flex min-w-0 flex-col gap-4" aria-label="معاينة المستند">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <FileText className="h-4 w-4 shrink-0" aria-hidden />
           <h2 className="me-auto truncate text-base font-bold">معاينة فاتورة المورد</h2>
-          <NeuroButton onClick={() => setZoom(z => Math.max(70, z - 10))} aria-label="تصغير" className="h-9 w-9 px-0" disabled={zoom <= 70}>
-            <Minus className="h-4 w-4" />
+          <NeuroButton tone="primary" onClick={() => fileInput.current?.click()} disabled={reading}>
+            {reading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
+            رفع فاتورة
           </NeuroButton>
-          <span className="w-12 text-center text-xs tabular-nums" dir="ltr">{zoom}%</span>
-          <NeuroButton onClick={() => setZoom(z => Math.min(140, z + 10))} aria-label="تكبير" className="h-9 w-9 px-0" disabled={zoom >= 140}>
-            <Plus className="h-4 w-4" />
-          </NeuroButton>
+          <input
+            ref={fileInput}
+            type="file"
+            accept={UPLOAD_ACCEPT}
+            className="sr-only"
+            tabIndex={-1}
+            aria-hidden
+            onChange={event => {
+              const file = event.target.files?.[0];
+              if (file) upload(file);
+              event.target.value = '';
+            }}
+          />
+          {(!source || view === 'rebuilt') && (
+            <>
+              <NeuroButton onClick={() => setZoom(z => Math.max(70, z - 10))} aria-label="تصغير" className="h-9 w-9 px-0" disabled={zoom <= 70}>
+                <Minus className="h-4 w-4" />
+              </NeuroButton>
+              <span className="w-12 text-center text-xs tabular-nums" dir="ltr">{zoom}%</span>
+              <NeuroButton onClick={() => setZoom(z => Math.min(140, z + 10))} aria-label="تكبير" className="h-9 w-9 px-0" disabled={zoom >= 140}>
+                <Plus className="h-4 w-4" />
+              </NeuroButton>
+            </>
+          )}
         </div>
 
+        {source ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex gap-1 rounded-full bg-night/50 p-1 shadow-well" role="group" aria-label="طريقة العرض">
+              {(['original', 'rebuilt'] as const).map(v => (
+                <button
+                  key={v}
+                  type="button"
+                  aria-pressed={view === v}
+                  onClick={() => setView(v)}
+                  className={cn(
+                    'rounded-full px-3 py-1 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-najem-cyan',
+                    view === v ? 'bg-glass text-ink shadow-raised-sm' : 'text-mist hover:text-ink',
+                  )}
+                >
+                  {v === 'original' ? 'الملف الأصلي' : 'كما قرأها الوكيل'}
+                </button>
+              ))}
+            </div>
+            <span className="min-w-0 flex-1 truncate text-xs text-mist" dir="auto" title={source.name}>{source.name}</span>
+            <NeuroButton
+              onClick={() => {
+                setSource(null);
+                setStated(null);
+                setView('rebuilt');
+              }}
+              aria-label="إغلاق الملف المرفوع"
+              className="h-8 w-8 px-0"
+            >
+              <X className="h-4 w-4" />
+            </NeuroButton>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => fileInput.current?.click()}
+            onDragOver={event => event.preventDefault()}
+            onDrop={event => {
+              event.preventDefault();
+              const file = event.dataTransfer.files?.[0];
+              if (file) upload(file);
+            }}
+            className="flex items-center gap-3 rounded-2xl border border-dashed border-white/15 px-4 py-3 text-start text-xs text-mist transition-colors hover:border-najem-cyan/60 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-najem-cyan"
+          >
+            <Upload className="h-5 w-5 shrink-0 text-najem-cyan" aria-hidden />
+            <span className="min-w-0 flex-1">اسحب فاتورة المورد هنا أو اضغط للرفع. يقرأ مدقق استلام الفواتير ملفات PDF وCSV ويملأ البنود، ثم يبدي الوكلاء ملاحظاتهم.</span>
+          </button>
+        )}
+
+        {source && view === 'original' ? (
+          <div className="relative overflow-hidden rounded-2xl shadow-well">
+            {source.kind === 'pdf' && <iframe src={source.url} title={`الفاتورة الأصلية: ${source.name}`} className="h-[calc(100dvh-16rem)] min-h-[28rem] w-full bg-white" />}
+            {source.kind === 'image' && (
+              // eslint-disable-next-line @next/next/no-img-element -- a local blob, not a remote image
+              <img src={source.url} alt={`الفاتورة الأصلية: ${source.name}`} className="mx-auto max-h-[calc(100dvh-16rem)] w-auto" />
+            )}
+            {source.kind === 'text' && (
+              <pre className="scrollbar-thin relative max-h-[calc(100dvh-16rem)] overflow-auto whitespace-pre-wrap p-4 font-mono text-xs leading-6" dir="auto">{source.text}</pre>
+            )}
+          </div>
+        ) : (
         <div className="scrollbar-thin relative max-h-[calc(100dvh-14rem)] overflow-auto rounded-2xl p-4 shadow-well">
           <article
             className="mx-auto w-full max-w-[42rem] origin-top rounded-lg bg-abyss p-6 text-xs leading-6 text-ink shadow-raised"
@@ -297,8 +471,61 @@ export function InvoiceAuditSplitView() {
             </div>
           </article>
         </div>
+        )}
       </NeuroCard>
     </div>
+  );
+}
+
+const SEVERITY = {
+  error: { icon: XCircle, tone: 'text-red-300', label: 'يحتاج تصحيحاً' },
+  warning: { icon: AlertTriangle, tone: 'text-amber-300', label: 'للمراجعة' },
+  ok: { icon: CheckCircle2, tone: 'text-emerald-300', label: 'سليم' },
+} as const;
+
+/** The audit notes, one row per finding, signed by the agent that made it. */
+function AgentNotes({ notes, reading, fileName }: { notes: AuditNote[]; reading: boolean; fileName?: string }) {
+  const order = { error: 0, warning: 1, ok: 2 };
+  const sorted = [...notes].sort((a, b) => order[a.severity] - order[b.severity]);
+  const errors = notes.filter(n => n.severity === 'error').length;
+  const warnings = notes.filter(n => n.severity === 'warning').length;
+
+  return (
+    <NeuroCard className="flex min-w-0 flex-col gap-4 lg:col-span-2" aria-live="polite" aria-busy={reading}>
+      <div className="flex flex-wrap items-center gap-2">
+        <h2 className="me-auto text-base font-bold">ملاحظات الوكلاء المختصين</h2>
+        {reading ? (
+          <NeuroPill tone="info">
+            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+            يقرأ مدقق استلام الفواتير {fileName ?? 'الملف'}
+          </NeuroPill>
+        ) : (
+          <>
+            {errors > 0 && <NeuroPill tone="danger"><span className="tabular-nums">{errors}</span> تحتاج تصحيحاً</NeuroPill>}
+            {warnings > 0 && <NeuroPill tone="warning"><span className="tabular-nums">{warnings}</span> للمراجعة</NeuroPill>}
+            {!errors && !warnings && <NeuroPill tone="success">الفاتورة سليمة</NeuroPill>}
+          </>
+        )}
+      </div>
+      <ul className="grid grid-cols-[minmax(0,1fr)] gap-2 md:grid-cols-2">
+        {sorted.map((note, i) => {
+          const { icon: Icon, tone, label } = SEVERITY[note.severity];
+          const agent = findAgent(note.agent);
+          return (
+            <li key={`${note.agent}-${i}`} className="flex min-w-0 items-start gap-3 rounded-2xl p-3 shadow-raised-sm">
+              <Icon className={cn('mt-0.5 h-4 w-4 shrink-0', tone)} aria-label={label} />
+              <div className="min-w-0 flex-1">
+                <p className="text-sm leading-6">{note.text}</p>
+                <p className="mt-1 flex items-center gap-2 text-[11px] text-mist">
+                  <span className="min-w-0 truncate">{agent?.name_ar ?? note.agent}</span>
+                  <span className="shrink-0 font-mono" dir="ltr">{note.agent}</span>
+                </p>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </NeuroCard>
   );
 }
 

@@ -1,0 +1,61 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+5 0 obj
+<< /Length 1299 >>
+stream
+BT /F1 14 Tf 50 780 Td (Gulf Construction Supplies LLC) Tj ET
+BT /F1 14 Tf 430 780 Td (TAX INVOICE) Tj ET
+BT /F1 10 Tf 50 760 Td (TRN: 100123456700003) Tj ET
+BT /F1 10 Tf 50 744 Td (Invoice No: INV-2026-0107) Tj ET
+BT /F1 10 Tf 50 728 Td (Invoice Date: 01/12/2026) Tj ET
+BT /F1 10 Tf 50 712 Td (PO Number: PO-7781) Tj ET
+BT /F1 10 Tf 50 680 Td (Description) Tj ET
+BT /F1 10 Tf 290 680 Td (Qty) Tj ET
+BT /F1 10 Tf 330 680 Td (Unit Price) Tj ET
+BT /F1 10 Tf 410 680 Td (Net) Tj ET
+BT /F1 10 Tf 470 680 Td (VAT) Tj ET
+BT /F1 10 Tf 520 680 Td (Total) Tj ET
+BT /F1 10 Tf 50 662 Td (Steel beams 200mm) Tj ET
+BT /F1 10 Tf 290 662 Td (10) Tj ET
+BT /F1 10 Tf 330 662 Td (3,000.00) Tj ET
+BT /F1 10 Tf 410 662 Td (30,000.00) Tj ET
+BT /F1 10 Tf 470 662 Td (1,500.00) Tj ET
+BT /F1 10 Tf 520 662 Td (31,500.00) Tj ET
+BT /F1 10 Tf 50 646 Td (Site survey) Tj ET
+BT /F1 10 Tf 290 646 Td (1) Tj ET
+BT /F1 10 Tf 330 646 Td (12,857.14) Tj ET
+BT /F1 10 Tf 410 646 Td (12,857.14) Tj ET
+BT /F1 10 Tf 470 646 Td (642.86) Tj ET
+BT /F1 10 Tf 520 646 Td (13,500.00) Tj ET
+BT /F1 10 Tf 380 610 Td (Subtotal) Tj ET
+BT /F1 10 Tf 500 610 Td (42,857.14) Tj ET
+BT /F1 10 Tf 380 594 Td (VAT 5%) Tj ET
+BT /F1 10 Tf 500 594 Td (2,200.00) Tj ET
+BT /F1 10 Tf 380 578 Td (Total Due \(AED\)) Tj ET
+BT /F1 10 Tf 500 578 Td (45,057.14) Tj ET
+endstream
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000000338 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+1689
+%%EOF

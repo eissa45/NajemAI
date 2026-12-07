@@ -85,6 +85,7 @@ const PILL_TONES = {
   neutral: 'text-ink/85',
   success: 'text-emerald-300',
   warning: 'text-amber-300',
+  danger: 'text-red-300',
   sovereign: 'text-gold ring-1 ring-gold/30',
   info: 'text-najem-cyan',
 } as const;

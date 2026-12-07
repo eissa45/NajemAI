@@ -1,20 +1,22 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Loader2, Search, ShieldCheck, Sparkles, X } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowLeft, FileText, Loader2, Paperclip, Search, ShieldCheck, Sparkles, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { NeuroButton, NeuroCard, NeuroInput, NeuroPill, NeuroTextarea } from '@/components/neuromorphic/NeuroPrimitives';
 import { SandboxModal } from '@/components/workflow/SandboxModal';
+import { TemplateGallery } from '@/components/workflow/TemplateGallery';
 import { AGENTS_CATALOG, COMPANIES, NAJEM_CATALOG } from '@/lib/agents/catalog';
 import { buildDag, normalize } from '@/lib/agents/semanticRouter';
 import type { CompanyId, OllamaHealth, WorkflowDag } from '@/types/automation';
 import { cn } from '@/lib/utils';
 
-const EXAMPLES = [
-  'أريد تدقيق عقد توريد تجاري وتجهيز صحيفة دعوى للمحكمة',
-  'تدقيق فواتير الموردين وحساب ضريبة القيمة المضافة وترحيلها إلى دفتر الأستاذ',
-  'متابعة شحنات المورد وإرسال تصعيد واتساب عند التأخير',
-];
+const ATTACH_ACCEPT = '.pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.xls,.xlsx,.csv,.txt';
+const MAX_FILES = 10;
+const MAX_BYTES = 20 * 1024 * 1024;
+
+const fileSize = (bytes: number) =>
+  bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} م.ب` : `${Math.max(1, Math.round(bytes / 1024))} ك.ب`;
 
 const SHORT_COMPANY: Record<CompanyId, string> = {
   finance: 'المالية والمحاسبة',
@@ -32,6 +34,23 @@ export function WorkflowSynthesizer() {
   const [busy, setBusy] = useState(false);
   const [sandbox, setSandbox] = useState(false);
   const [health, setHealth] = useState<(OllamaHealth & { backend: boolean }) | null>(null);
+  const [files, setFiles] = useState<File[]>([]);
+  const [dragging, setDragging] = useState(false);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const promptBox = useRef<HTMLTextAreaElement>(null);
+
+  function addFiles(list: FileList | null) {
+    if (!list?.length) return;
+    const incoming = Array.from(list);
+    const tooBig = incoming.filter(f => f.size > MAX_BYTES);
+    if (tooBig.length) toast.error(`الحد الأقصى للملف 20 م.ب: ${tooBig.map(f => f.name).join('، ')}`);
+    setFiles(previous => {
+      const names = new Set(previous.map(f => `${f.name}:${f.size}`));
+      const next = [...previous, ...incoming.filter(f => f.size <= MAX_BYTES && !names.has(`${f.name}:${f.size}`))];
+      if (next.length > MAX_FILES) toast.error(`يمكن إرفاق ${MAX_FILES} ملفات كحد أقصى.`);
+      return next.slice(0, MAX_FILES);
+    });
+  }
 
   // Instant in-browser preview while typing; "synthesize" asks the server.
   const preview = useMemo(
@@ -83,24 +102,74 @@ export function WorkflowSynthesizer() {
       <div className="flex min-w-0 flex-col gap-6">
         <NeuroCard className="flex flex-col gap-4">
           <label htmlFor="workflow-prompt" className="text-sm font-bold">صف سير العمل المطلوب</label>
-          <NeuroTextarea
-            id="workflow-prompt"
-            rows={3}
-            value={prompt}
-            maxLength={4000}
-            onChange={event => setPrompt(event.target.value)}
-            onKeyDown={event => {
-              if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) synthesize();
+          <div
+            className="relative"
+            onDragOver={event => {
+              event.preventDefault();
+              setDragging(true);
             }}
-            placeholder="مثال: أريد تدقيق عقد توريد تجاري وتجهيز صحيفة دعوى للمحكمة"
-          />
-          <div className="flex flex-wrap gap-2">
-            {EXAMPLES.map(example => (
-              <NeuroButton key={example} onClick={() => setPrompt(example)} className="min-h-8 rounded-full px-3 py-1 text-xs font-medium">
-                {example}
-              </NeuroButton>
-            ))}
+            onDragLeave={() => setDragging(false)}
+            onDrop={event => {
+              event.preventDefault();
+              setDragging(false);
+              addFiles(event.dataTransfer.files);
+            }}
+          >
+            <NeuroTextarea
+              ref={promptBox}
+              id="workflow-prompt"
+              rows={3}
+              value={prompt}
+              maxLength={4000}
+              onChange={event => setPrompt(event.target.value)}
+              onKeyDown={event => {
+                if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) synthesize();
+              }}
+              placeholder="مثال: أريد تدقيق عقد توريد تجاري وتجهيز صحيفة دعوى للمحكمة، أو اختر نموذجاً من المكتبة"
+              className={cn('pb-12', dragging && 'ring-2 ring-najem-cyan')}
+            />
+            <button
+              type="button"
+              onClick={() => fileInput.current?.click()}
+              className="absolute bottom-2.5 end-2.5 flex h-9 w-9 items-center justify-center rounded-full text-mist shadow-raised-sm transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-najem-cyan"
+              aria-label="إرفاق ملفات"
+              title="إرفاق ملفات (PDF، صور، Word، Excel، CSV)"
+            >
+              <Paperclip className="h-4 w-4" aria-hidden />
+            </button>
+            <input
+              ref={fileInput}
+              type="file"
+              multiple
+              accept={ATTACH_ACCEPT}
+              className="sr-only"
+              tabIndex={-1}
+              aria-hidden
+              onChange={event => {
+                addFiles(event.target.files);
+                event.target.value = '';
+              }}
+            />
           </div>
+          {files.length > 0 && (
+            <ul className="flex flex-wrap gap-2" aria-label="المرفقات">
+              {files.map(file => (
+                <li key={`${file.name}:${file.size}`} className="flex max-w-full items-center gap-2 rounded-full bg-night/50 py-1 pe-1 ps-3 text-xs shadow-well">
+                  <FileText className="h-3.5 w-3.5 shrink-0 text-najem-cyan" aria-hidden />
+                  <span className="min-w-0 truncate" dir="auto">{file.name}</span>
+                  <span className="shrink-0 tabular-nums text-mist">{fileSize(file.size)}</span>
+                  <button
+                    type="button"
+                    onClick={() => setFiles(previous => previous.filter(f => f !== file))}
+                    className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-mist hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-najem-cyan"
+                    aria-label={`إزالة ${file.name}`}
+                  >
+                    <X className="h-3.5 w-3.5" aria-hidden />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
           <div className="flex flex-wrap items-center gap-3">
             <NeuroButton active={forceLocal} onClick={() => setForceLocal(value => !value)}>
               <ShieldCheck className="h-4 w-4" />
@@ -125,8 +194,17 @@ export function WorkflowSynthesizer() {
           </div>
         </NeuroCard>
 
+        <TemplateGallery
+          onPick={template => {
+            setPrompt(template.prompt);
+            setPinned([]);
+            promptBox.current?.focus();
+            promptBox.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }}
+        />
+
         {shown ? (
-          <DagView dag={shown} health={health} onSandbox={() => setSandbox(true)} />
+          <DagView dag={shown} health={health} attachments={files.length} onSandbox={() => setSandbox(true)} />
         ) : (
           <NeuroCard inset className="py-10 text-center text-sm text-mist">
             اكتب وصفاً لسير العمل لتظهر المراحل الست والوكلاء المقترحون.
@@ -141,7 +219,17 @@ export function WorkflowSynthesizer() {
   );
 }
 
-function DagView({ dag, health, onSandbox }: { dag: WorkflowDag; health: (OllamaHealth & { backend: boolean }) | null; onSandbox: () => void }) {
+function DagView({
+  dag,
+  health,
+  attachments,
+  onSandbox,
+}: {
+  dag: WorkflowDag;
+  health: (OllamaHealth & { backend: boolean }) | null;
+  attachments: number;
+  onSandbox: () => void;
+}) {
   const local = dag.engine.mode === 'ollama_local';
   return (
     <NeuroCard className="flex flex-col gap-5">
@@ -176,6 +264,12 @@ function DagView({ dag, health, onSandbox }: { dag: WorkflowDag; health: (Ollama
               {index < dag.stages.length - 1 && <ArrowLeft className="h-4 w-4 shrink-0 text-najem-cyan" aria-hidden />}
             </div>
             <p className="text-xs leading-6 text-mist">{stage.detail_ar}</p>
+            {stage.key === 'trigger' && attachments > 0 && (
+              <NeuroPill tone="info" className="self-start">
+                <Paperclip className="h-3.5 w-3.5" aria-hidden />
+                <span className="tabular-nums">{attachments}</span> {attachments === 1 ? 'مرفق' : 'مرفقات'}
+              </NeuroPill>
+            )}
             {stage.key === 'agent_core' && (
               <ul className="flex flex-wrap gap-1.5">
                 {dag.agents.map(agent => (

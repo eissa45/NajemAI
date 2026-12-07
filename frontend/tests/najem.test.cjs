@@ -165,3 +165,94 @@ test('every scroll box contains its positioned children, so nothing widens the R
   }
   assert.ok(checked >= 5, 'found the scroll boxes');
 });
+
+const { AUTOMATION_TEMPLATES } = load('lib/agents/templates.ts');
+const { readInvoiceText, auditInvoice, invoiceKey, normalizeDigits } = load('lib/invoices/invoiceReader.ts');
+const { pageLines } = load('lib/invoices/pdfLines.ts');
+
+test('every automation template routes to the agents it promises, and every agent has one', () => {
+  assert.ok(AUTOMATION_TEMPLATES.length >= 200, 'a large library');
+  assert.equal(new Set(AUTOMATION_TEMPLATES.map(t => t.id)).size, AUTOMATION_TEMPLATES.length, 'unique ids');
+  for (const t of AUTOMATION_TEMPLATES) {
+    assert.ok(t.agents.length >= 1 && t.agents.length <= 4, t.id);
+    const chosen = plain(selectAgents(t.prompt, NAJEM_CATALOG).map(a => a.id));
+    for (const id of t.agents) assert.ok(chosen.includes(id), `${t.id}: ${id} not in ${chosen}`);
+  }
+  const covered = new Set(AUTOMATION_TEMPLATES.flatMap(t => t.agents));
+  for (const agent of AGENTS_CATALOG) assert.ok(covered.has(agent.id), agent.id + ' has a template');
+  assert.ok(AUTOMATION_TEMPLATES.filter(t => t.kind === 'scenario').length >= 60, 'multi-agent scenarios');
+});
+
+test('an uploaded PDF invoice is read into the form and the wrong VAT is flagged', async () => {
+  const { extractTextItems, getDocumentProxy } = await import('unpdf');
+  const pdf = await getDocumentProxy(new Uint8Array(fs.readFileSync(at('tests', 'fixtures', 'supplier-invoice.pdf'))));
+  const text = (await extractTextItems(pdf)).items.map(pageLines).join('\n');
+  assert.match(text, /^Steel beams 200mm 10 3,000\.00 30,000\.00 1,500\.00 31,500\.00$/m, 'table cells stay apart');
+
+  const read = plain(readInvoiceText(text, 'supplier-invoice.pdf'));
+  assert.deepEqual(read.header, {
+    supplier_name: 'Gulf Construction Supplies LLC',
+    supplier_trn: '100123456700003',
+    invoice_number: 'INV-2026-0107',
+    invoice_date: '2026-12-01',
+    po_reference: 'PO-7781',
+  });
+  assert.deepEqual(read.lines.map(l => [l.description, l.quantity, l.unit_price, l.taxable]), [
+    ['Steel beams 200mm', 10, 3000, true],
+    ['Site survey', 1, 12857.14, true],
+  ]);
+  assert.deepEqual(read.stated, { subtotal: 42857.14, vat: 2200, total: 45057.14 });
+
+  const { totals, notes } = auditInvoice(read.header, read.lines, { stated: read.stated, today: '2026-12-08' });
+  assert.equal(totals.grand_total, 45000);
+  const errors = plain(notes.filter(n => n.severity === 'error'));
+  assert.deepEqual(errors.map(n => n.agent), ['FIN-002', 'FIN-002'], 'VAT and total disagree with the printout');
+  assert.match(errors[0].text, /2,142\.86/);
+});
+
+test('CSV invoices and Arabic invoices with Arabic-Indic digits are read', () => {
+  const csv = plain(readInvoiceText(fs.readFileSync(at('tests', 'fixtures', 'invoice-lines.csv'), 'utf8'), 'lines.csv'));
+  assert.deepEqual(csv.lines.map(l => [l.quantity, l.unit_price, l.taxable]), [[10, 3000, true], [1, 12857.14, true], [1, 5000, false]]);
+
+  assert.equal(normalizeDigits('١٠٠١٢٣٤٥٦٧٠٠٠٠٣'), '100123456700003');
+  const arabic = plain(readInvoiceText([
+    'مؤسسة الخليج للتوريدات الإنشائية',
+    'الرقم الضريبي: ١٠٠١٢٣٤٥٦٧٠٠٠٠٣',
+    'رقم الفاتورة: INV-٢٠٢٦-٠٠٤٢',
+    'تاريخ الفاتورة: ٢٠٢٦/١٢/٠١',
+    'جسور حديدية مقاس 200 10 3,000.00 30,000.00 1,500.00 31,500.00',
+    // A right-to-left PDF row as extracted: columns mirrored, numbers first.
+    '13,500.00 642.86 12,857.14 12,857.14 1 مسح هندسي للموقع',
+    'المجموع قبل الضريبة 42,857.14',
+    'ضريبة القيمة المضافة 5% 2,142.86',
+    'الإجمالي المستحق 45,000.00',
+  ].join('\n')));
+  assert.equal(arabic.header.supplier_name, 'مؤسسة الخليج للتوريدات الإنشائية');
+  assert.equal(arabic.header.supplier_trn, '100123456700003');
+  assert.equal(arabic.header.invoice_number, 'INV-2026-0042');
+  assert.equal(arabic.header.invoice_date, '2026-12-01');
+  assert.deepEqual(arabic.lines.map(l => [l.description, l.quantity, l.unit_price]), [
+    ['جسور حديدية مقاس 200', 10, 3000],
+    ['مسح هندسي للموقع', 1, 12857.14],
+  ]);
+  assert.deepEqual(arabic.stated, { subtotal: 42857.14, vat: 2142.86, total: 45000 });
+  const { notes } = auditInvoice(arabic.header, arabic.lines, { stated: arabic.stated, today: '2026-12-08' });
+  assert.ok(notes.filter(n => n.agent === 'FIN-002').every(n => n.severity === 'ok'));
+});
+
+test('the audit agents flag missing TRN, future dates, duplicates and the 50,000 gate', () => {
+  const header = { supplier_name: 'Supplier', supplier_trn: '', invoice_number: 'A-1', invoice_date: '2027-01-01', po_reference: '' };
+  const lines = [{ description: 'Crane hire', quantity: 1, unit_price: 52380.96, taxable: true }];
+  const seen = [invoiceKey({ ...header, supplier_trn: '100123456700003' })];
+  const severity = (notes, agent) => plain(notes.filter(n => n.agent === agent).map(n => n.severity));
+
+  const first = auditInvoice(header, lines, { today: '2026-12-08', seen }).notes;
+  assert.deepEqual(severity(first, 'FIN-004'), ['error']);
+  assert.deepEqual(severity(first, 'FIN-001'), ['error'], 'future date');
+  assert.deepEqual(severity(first, 'FIN-007'), ['warning'], 'no PO');
+  assert.deepEqual(severity(first, 'OPS-004'), ['warning'], '55,000 escalates');
+
+  const again = auditInvoice({ ...header, supplier_trn: '100123456700003', invoice_number: ' a-1 ' }, lines, { today: '2026-12-08', seen }).notes;
+  assert.deepEqual(severity(again, 'FIN-025'), ['error'], 'same supplier and number seen before');
+  assert.deepEqual(severity(auditInvoice({ ...header, supplier_trn: '200123456700003' }, lines, { today: '2026-12-08' }).notes, 'FIN-004'), ['warning']);
+});
