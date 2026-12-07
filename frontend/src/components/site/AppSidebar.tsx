@@ -49,7 +49,7 @@ const CHAT: Item[] = [
 ];
 
 const WORK: Item[] = [
-  { href: '', label: 'الرئيسية', icon: Home },
+  { href: '/chat', label: 'الرئيسية', icon: Home, mode: null },
   { href: '/workflow', label: 'منشئ الأتمتة', icon: Workflow },
   { href: '/invoices/audit', label: 'تدقيق الفواتير', icon: FileSearch },
   { href: '/performance', label: 'لوحة الأداء', icon: BarChart3, admin: true },
@@ -112,7 +112,7 @@ function SidebarView({ locale, user, mode }: { locale: string; user: SessionUser
 
   const panel = (
     <nav aria-label="التنقل الرئيسي" className="flex h-full flex-col gap-4 p-3">
-      <Link href={`/${locale}`} className="self-start rounded-[14px] px-1 py-1" aria-label="نجم للذكاء الاصطناعي — الرئيسية">
+      <Link href={`/${locale}/chat`} className="self-start rounded-[14px] px-1 py-1" aria-label="نجم للذكاء الاصطناعي — الصفحة الرئيسية للتطبيق">
         <NajemBrandMark height={30} priority />
       </Link>
 
@@ -181,7 +181,7 @@ function SidebarView({ locale, user, mode }: { locale: string; user: SessionUser
     <>
       {/* Phone bar */}
       <header className="sticky top-0 z-40 flex items-center justify-between gap-3 bg-night/80 px-3 py-2 backdrop-blur-xl lg:hidden">
-        <Link href={`/${locale}`} className="rounded-[12px] px-1 py-1" aria-label="نجم للذكاء الاصطناعي — الرئيسية">
+        <Link href={`/${locale}/chat`} className="rounded-[12px] px-1 py-1" aria-label="نجم للذكاء الاصطناعي — الصفحة الرئيسية للتطبيق">
           <NajemBrandMark height={26} />
         </Link>
         <button
