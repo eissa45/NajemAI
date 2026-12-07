@@ -353,3 +353,50 @@ test('workflow stages can be removed except the locked ones; agents keep at leas
   assert.equal(editDag(dag, [], ids).agents.length, 1, 'removing every agent keeps one');
   assert.equal(dag.stages.length, 6, 'the original is not changed');
 });
+
+const { createSessionToken, verifySessionToken, LoginLimiter, SESSION_TTL_MS } = load('lib/admin/sessionToken.ts');
+
+test('admin session tokens are signed, expire, and need a long secret', () => {
+  const secret = 'x'.repeat(40);
+  const now = 1_800_000_000_000;
+  const token = createSessionToken(secret, now);
+  assert.equal(verifySessionToken(token, secret, now), true);
+  assert.equal(verifySessionToken(token, secret, now + SESSION_TTL_MS + 1), false, 'expired');
+  assert.equal(verifySessionToken(token, 'y'.repeat(40), now), false, 'other secret');
+  assert.equal(verifySessionToken(token, 'short', now), false, 'short secret disables sessions');
+  const [v, , nonce, sig] = token.split('.');
+  assert.equal(verifySessionToken(`${v}.${now + 10 * SESSION_TTL_MS}.${nonce}.${sig}`, secret, now), false, 'expiry cannot be extended');
+  assert.equal(verifySessionToken('garbage', secret, now), false);
+  assert.equal(verifySessionToken(undefined, secret, now), false);
+});
+
+test('admin sign-in is locked for 15 minutes after 5 failures', () => {
+  const limiter = new LoginLimiter();
+  const now = 1_000;
+  for (let i = 0; i < 4; i++) limiter.fail('1.2.3.4', now);
+  assert.equal(limiter.blockedFor('1.2.3.4', now), 0);
+  limiter.fail('1.2.3.4', now);
+  assert.ok(limiter.blockedFor('1.2.3.4', now + 1000) > 0);
+  assert.equal(limiter.blockedFor('5.6.7.8', now), 0, 'other clients are not affected');
+  assert.equal(limiter.blockedFor('1.2.3.4', now + 15 * 60 * 1000 + 1), 0, 'the lock ends');
+  limiter.succeed('1.2.3.4');
+  assert.equal(limiter.blockedFor('1.2.3.4', now), 0);
+});
+
+test('every admin API route checks the session before calling the backend', () => {
+  const dir = at('src', 'app', 'api', 'admin');
+  const routes = [];
+  const walk = d => fs.readdirSync(d, { withFileTypes: true }).forEach(e => (e.isDirectory() ? walk(path.join(d, e.name)) : e.name === 'route.ts' && routes.push(path.join(d, e.name))));
+  walk(dir);
+  assert.ok(routes.length >= 5);
+  for (const file of routes) {
+    const source = fs.readFileSync(file, 'utf8');
+    if (file.includes(`${path.sep}session${path.sep}`)) {
+      assert.match(source, /sameOrigin\(req\)/, 'sign-in and sign-out check the origin');
+      continue;
+    }
+    const handlers = source.match(/export async function (GET|POST|DELETE)/g) ?? [];
+    const guards = source.match(/await adminGuard\(req\)/g) ?? [];
+    assert.equal(guards.length, handlers.length, `${path.relative(FRONTEND, file)}: every handler is guarded`);
+  }
+});

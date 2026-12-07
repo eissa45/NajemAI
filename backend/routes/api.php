@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\V1\AdminController;
 use App\Http\Controllers\Api\V1\InvoiceAuditController;
 use App\Http\Controllers\Api\V1\OllamaProxyController;
 use App\Http\Controllers\Api\V1\OrchestratorController;
@@ -28,4 +29,15 @@ Route::prefix('v1')
 
         Route::post('invoices/audit-recalculate', [InvoiceAuditController::class, 'recalculate'])->name('invoices.recalculate');
         Route::post('invoices/post-ledger', [InvoiceAuditController::class, 'postLedger'])->middleware('throttle:20,1')->name('invoices.post-ledger');
+
+        // Administrator dashboard; the BFF checks the admin session before forwarding.
+        Route::prefix('admin')->name('admin.')->group(function () {
+            $reference = 'NJM-\d{8}-\d{6}';
+            Route::get('overview', [AdminController::class, 'overview'])->name('overview');
+            Route::get('invoices', [AdminController::class, 'invoices'])->name('invoices');
+            Route::get('invoices/{reference}', [AdminController::class, 'invoice'])->where('reference', $reference)->name('invoice');
+            Route::post('invoices/{reference}/approve', [AdminController::class, 'approve'])->where('reference', $reference)->name('invoices.approve');
+            Route::post('invoices/{reference}/reject', [AdminController::class, 'reject'])->where('reference', $reference)->name('invoices.reject');
+            Route::get('workflows', [AdminController::class, 'workflows'])->name('workflows');
+        });
     });

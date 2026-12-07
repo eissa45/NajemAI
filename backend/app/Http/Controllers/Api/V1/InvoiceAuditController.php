@@ -54,9 +54,15 @@ class InvoiceAuditController extends Controller
         $header = $data['invoice'];
         $duplicate = PurchaseInvoice::where('supplier_trn', $header['supplier_trn'])
             ->where('invoice_number', $header['invoice_number'])
-            ->value('reference');
+            ->first(['reference', 'status']);
         if ($duplicate) {
-            return response()->json(['message' => 'هذه الفاتورة مرحّلة مسبقاً.', 'reference' => $duplicate], 409);
+            $message = match ($duplicate->status) {
+                PurchaseInvoice::STATUS_REJECTED => 'رفضت الإدارة هذه الفاتورة سابقاً.',
+                PurchaseInvoice::STATUS_PENDING_APPROVAL => 'هذه الفاتورة بانتظار اعتماد الإدارة.',
+                default => 'هذه الفاتورة مرحّلة مسبقاً.',
+            };
+
+            return response()->json(['message' => $message, 'reference' => $duplicate->reference], 409);
         }
 
         // Totals are always recomputed here; whatever the browser displayed is not trusted.

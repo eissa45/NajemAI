@@ -31,6 +31,7 @@ export function SiteFooter({ locale }: { locale: string }) {
           <FooterLink href={`/${locale}/workflow`}>منشئ سير العمل</FooterLink>
           <FooterLink href={`/${locale}/invoices/audit`}>تدقيق فواتير المشتريات</FooterLink>
           <FooterLink href={`/${locale}#how`}>كيف يعمل نجم</FooterLink>
+          <FooterLink href={`/${locale}/admin`}>لوحة الإدارة</FooterLink>
         </FooterColumn>
         <FooterColumn title="الشركات">
           {COMPANIES.map(company => (
