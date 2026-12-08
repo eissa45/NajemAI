@@ -177,4 +177,56 @@ class PlanLimitsTest extends TestCase
         $this->deleteJson('/api/v1/account', ['user_id' => $holder->id, 'confirm_email' => $holder->email])->assertOk();
         $this->assertSame(0, \Illuminate\Support\Facades\DB::table('najem_team_members')->count());
     }
+
+    public function test_memory_files_belong_to_the_team_and_need_a_plan_that_includes_them(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('local');
+        config(['najem_orchestrator.plan_limits.business.files' => 2]);
+        $upload = fn (User $user, string $name, string $text) => $this->post('/api/v1/account/files', [
+            'user_id' => $user->id,
+            'file' => \Illuminate\Http\UploadedFile::fake()->createWithContent($name, $text),
+        ], ['Accept' => 'application/json']);
+        $ask = fn (?User $user) => $this->postJson('/api/v1/chat', [
+            'messages' => [['role' => 'user', 'content' => 'ما سعر خدمة الزعفران الفاخر؟']],
+            'depth' => 'medium', 'mode' => 'chat', 'user_id' => $user?->id,
+        ])->assertOk()->json('sources');
+        config(['najem_llm.providers.openai.key' => null, 'najem_llm.providers.anthropic.key' => null, 'najem_llm.providers.gemini.key' => null]);
+
+        // Trial and starter plans do not include memory files.
+        $starter = $this->on('starter');
+        $upload($starter, 'a.txt', 'x')->assertStatus(403)->assertJsonPath('limit', 'files');
+
+        $holder = $this->on('business');
+        $member = User::factory()->create(['email' => 'member@example.test']);
+        $this->postJson('/api/v1/account/team', ['user_id' => $holder->id, 'email' => 'member@example.test'])->assertCreated();
+        $id = $upload($member, 'prices.txt', 'سعر خدمة الزعفران الفاخر 450 درهماً للكيلو')->assertCreated()->json('id');
+        $upload($holder, 'again.txt', 'سعر خدمة الزعفران الفاخر 450 درهماً للكيلو')->assertStatus(409);
+        $upload($holder, 'b.txt', 'second file')->assertCreated();
+        $upload($holder, 'c.txt', 'third file')->assertStatus(403)->assertJsonPath('limit', 'files');
+        $this->getJson("/api/v1/account/files?user_id={$holder->id}")->assertOk()
+            ->assertJsonPath('used', 2)->assertJsonPath('limit', 2)->assertJsonCount(2, 'files');
+        $this->getJson("/api/v1/account?user_id={$member->id}")->assertJsonPath('usage.files', ['used' => 2, 'limit' => 2]);
+
+        // The team reads its files; another account, and the administrators, do not.
+        $this->assertSame('prices.txt', $ask($member)[0]['name']);
+        $other = $this->on('business');
+        $this->assertSame([], $ask($other));
+        $this->assertSame([], $ask(null));
+        $this->get("/api/v1/account/files/$id?user_id={$other->id}")->assertNotFound();
+        $this->deleteJson("/api/v1/account/files/$id", ['user_id' => $other->id])->assertNotFound();
+        $this->get("/api/v1/settings/files/$id")->assertNotFound();
+        $this->getJson('/api/v1/settings')->assertJsonCount(0, 'files');
+        // The same document may be kept by another account.
+        $upload($other, 'prices.txt', 'سعر خدمة الزعفران الفاخر 450 درهماً للكيلو')->assertCreated();
+
+        // When the plan runs out the files stay, but Najem no longer reads them.
+        $holder->forceFill(['najem_plan_until' => now()->subDay()->toDateString()])->save();
+        $this->assertSame([], $ask($holder));
+        $this->getJson("/api/v1/account/files?user_id={$holder->id}")->assertJsonPath('used', 2)->assertJsonPath('limit', 0);
+        $this->deleteJson("/api/v1/account/files/$id", ['user_id' => $holder->id])->assertOk();
+
+        // Deleting the account removes its files.
+        $this->deleteJson('/api/v1/account', ['user_id' => $holder->id, 'confirm_email' => $holder->email])->assertOk();
+        $this->assertSame(1, \App\Models\MemoryFile::query()->count());
+    }
 }

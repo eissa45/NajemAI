@@ -93,12 +93,12 @@ class SettingsController extends Controller
         if (! in_array($extension, self::FILE_EXTENSIONS, true)) {
             throw ValidationException::withMessages(['file' => 'الملفات المقبولة: PDF وWord وExcel وPowerPoint والنصوص وCSV.']);
         }
-        if (MemoryFile::count() >= self::MAX_FILES) {
+        if (MemoryFile::query()->whereNull('user_id')->count() >= self::MAX_FILES) {
             return response()->json(['message' => 'بلغت ملفات الذاكرة الحد الأقصى ('.self::MAX_FILES.' ملفاً). احذف ملفاً قديماً أولاً.'], 422);
         }
 
         $sha = hash_file('sha256', $file->getRealPath());
-        if ($existing = MemoryFile::where('sha256', $sha)->first()) {
+        if ($existing = MemoryFile::query()->whereNull('user_id')->where('sha256', $sha)->first()) {
             return response()->json(['message' => 'هذا الملف مرفوع مسبقاً باسم «'.$existing->original_name.'».'], 409);
         }
 
@@ -117,6 +117,8 @@ class SettingsController extends Controller
 
     public function download(MemoryFile $file): StreamedResponse
     {
+        // Only the administrators' own files; an account's files go through MemoryController.
+        abort_unless($file->user_id === null, 404);
         abort_unless(Storage::disk('local')->exists($file->stored_path), 404);
 
         return Storage::disk('local')->download($file->stored_path, $file->original_name);
@@ -124,6 +126,7 @@ class SettingsController extends Controller
 
     public function destroy(MemoryFile $file): JsonResponse
     {
+        abort_unless($file->user_id === null, 404);
         Storage::disk('local')->delete($file->stored_path);
         $file->delete();
 
@@ -137,7 +140,7 @@ class SettingsController extends Controller
             'organization_name', 'contact_name', 'phone', 'whatsapp', 'email', 'emirate', 'trade_license', 'trn',
         ]) + [
             'links' => $settings->links ?? [],
-            'files' => MemoryFile::latest('id')->get()->map(fn (MemoryFile $f) => $this->fileRow($f))->values(),
+            'files' => MemoryFile::query()->whereNull('user_id')->latest('id')->get()->map(fn (MemoryFile $f) => $this->fileRow($f))->values(),
             'limits' => ['max_files' => self::MAX_FILES, 'max_file_mb' => self::MAX_FILE_KB / 1024, 'extensions' => self::FILE_EXTENSIONS],
             'updated_at' => $settings->updated_at?->toIso8601String(),
         ];

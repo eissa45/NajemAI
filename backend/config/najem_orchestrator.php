@@ -32,10 +32,10 @@ return [
      * seats: users the plan covers, its holder included; usage is counted across them.
      */
     'plan_limits' => [
-        'trial' => ['seats' => 1, 'workflows' => 3, 'invoices' => 5, 'legal' => false, 'whatsapp' => false],
-        'starter' => ['seats' => 1, 'workflows' => 10, 'invoices' => 50, 'legal' => false, 'whatsapp' => false],
-        'business' => ['seats' => 5, 'workflows' => 50, 'invoices' => 300, 'legal' => true, 'whatsapp' => false],
-        'enterprise' => ['seats' => 20, 'workflows' => null, 'invoices' => 1500, 'legal' => true, 'whatsapp' => true],
+        'trial' => ['seats' => 1, 'files' => 0, 'workflows' => 3, 'invoices' => 5, 'legal' => false, 'whatsapp' => false],
+        'starter' => ['seats' => 1, 'files' => 0, 'workflows' => 10, 'invoices' => 50, 'legal' => false, 'whatsapp' => false],
+        'business' => ['seats' => 5, 'files' => 50, 'workflows' => 50, 'invoices' => 300, 'legal' => true, 'whatsapp' => false],
+        'enterprise' => ['seats' => 20, 'files' => 200, 'workflows' => null, 'invoices' => 1500, 'legal' => true, 'whatsapp' => true],
     ],
 
     // Ziina payment gateway. The token is normally set from the admin panel instead.

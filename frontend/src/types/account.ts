@@ -30,10 +30,18 @@ export interface Usage {
   workflows: { used: number; limit: number | null };
   invoices: { used: number; limit: number | null };
   seats?: { used: number; limit: number | null };
+  /** Memory files kept by the team; a limit of 0 means the plan does not include them. */
+  files?: { used: number; limit: number | null };
   /** The plan holder's name when the account works under someone else's plan. */
   team_owner?: string | null;
   legal: boolean;
   whatsapp: boolean;
+}
+
+export interface MemoryFiles {
+  files: import('@/types/settings').MemoryFileRow[];
+  used: number;
+  limit: number | null;
 }
 
 export interface Team {

@@ -88,6 +88,7 @@ class AccountController extends Controller
                 AutomationWorkflow::query()->where('user_id', $user->id)->delete();
                 // The team it holds, and its own place in someone else's.
                 DB::table(PlanLimits::TEAM_TABLE)->where('owner_id', $user->id)->orWhere('email', Str::lower($user->email))->delete();
+                MemoryController::purge($user->id);
                 $user->delete();
             });
         } catch (\Throwable $failure) {

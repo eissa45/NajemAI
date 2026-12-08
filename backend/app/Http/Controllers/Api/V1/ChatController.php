@@ -113,7 +113,7 @@ class ChatController extends Controller
             return response()->json(['message' => $refusal, 'limit' => 'legal'], 403);
         }
         $agents = array_slice($this->catalog->select($question), 0, $settings['agents']);
-        $sources = $this->memory->search($question, $mode === 'search' ? max(6, $settings['passages']) : $settings['passages'], $attachments);
+        $sources = $this->memory->search($question, $mode === 'search' ? max(6, $settings['passages']) : $settings['passages'], $attachments, $this->memoryOwner($limits, $request));
 
         $system = $this->systemPrompt($mode, $agents, $sources, $attachments, self::ATTACHMENT_BUDGET[$depth]);
 
@@ -174,6 +174,14 @@ class ChatController extends Controller
         }
 
         return $available;
+    }
+
+    /** Whose memory files this answer may read: the account's, the administrators', or none. */
+    private function memoryOwner(\App\Services\PlanLimits $limits, Request $request): int|false|null
+    {
+        $memory = $limits->memory($limits->userOf($request->input('user_id')));
+
+        return $memory['included'] ? $memory['owner'] : false;
     }
 
     private function systemPrompt(string $mode, array $agents, array $sources, array $attachments, int $budget): string

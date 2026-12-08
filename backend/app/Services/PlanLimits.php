@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\AutomationWorkflow;
+use App\Models\MemoryFile;
 use App\Models\NajemPlan;
 use App\Models\PurchaseInvoice;
 use App\Models\User;
@@ -18,6 +19,9 @@ use Illuminate\Support\Str;
  * A plan covers a number of users ("seats"). Its holder adds the others by email
  * (najem_team_members); they work under the holder's plan, and the plan's limits are counted
  * across the whole team. A member with a paid plan of their own uses their own plan.
+ *
+ * Memory files are kept under the plan's holder, so a team shares one set. A plan that does
+ * not include them (a limit of 0) keeps none, and Najem does not read any for that account.
  *
  * Every check takes the account id the BFF sent. A request with no account id is not limited:
  * only the BFF holds the API token, and it always sends the signed-in account.
@@ -77,6 +81,47 @@ final class PlanLimits
             : 'السياق القانوني على النموذج المحلي متاح من باقة الأعمال فأعلى. اختر الباقة من الإعدادات.';
     }
 
+    /**
+     * Whose memory files the account works with, and how many the plan lets it keep. A null
+     * owner is the administrators' own set; a null limit is no limit.
+     *
+     * @return array{owner: ?int, limit: ?int, included: bool}
+     */
+    public function memory(?User $user): array
+    {
+        $scope = $this->resolve($user);
+        $limit = $scope['limits']['files'];
+
+        return ['owner' => $scope['holder']?->id, 'limit' => $limit, 'included' => $limit === null || $limit > 0];
+    }
+
+    /** An Arabic refusal when the account may not keep another memory file, or null. */
+    public function fileRefusal(?User $user): ?string
+    {
+        $scope = $this->resolve($user);
+        $limit = $scope['limits']['files'];
+        if ($limit === null) {
+            return null;
+        }
+        if ($limit === 0) {
+            return 'ملفات المنشأة وذاكرتها متاحة من باقة الأعمال فأعلى. اختر الباقة من الإعدادات.';
+        }
+        if ($this->filesUsed($scope['holder']?->id) < $limit) {
+            return null;
+        }
+
+        return sprintf(
+            'بلغت حد ملفات المنشأة في %s (%d). احذف ملفاً قديماً أو اختر باقة أعلى.',
+            $this->tierPhrase($scope['limits']), $limit,
+        );
+    }
+
+    /** Memory files kept under the owner; null counts the administrators' own. */
+    public function filesUsed(?int $owner): int
+    {
+        return MemoryFile::query()->where('user_id', $owner)->count();
+    }
+
     public function whatsappAllowed(?User $user): bool
     {
         return $this->for($user)['whatsapp'];
@@ -95,6 +140,7 @@ final class PlanLimits
             'workflows' => ['used' => $this->workflowsUsed($scope['ids']), 'limit' => $limits['workflows']],
             'invoices' => ['used' => $this->invoicesUsed($scope['ids']), 'limit' => $limits['invoices']],
             'seats' => ['used' => 1 + $this->memberCount($scope['holder'] ?? $user), 'limit' => $limits['seats']],
+            'files' => ['used' => $this->filesUsed($scope['holder']?->id), 'limit' => $limits['files']],
             'legal' => $limits['legal'],
             'whatsapp' => $limits['whatsapp'],
             // Set when the account works under someone else's plan.
@@ -128,7 +174,7 @@ final class PlanLimits
     {
         if ($user === null || $user->role === 'admin') {
             return [
-                'limits' => ['tier' => 'admin', 'tier_name' => 'مسؤول', 'unlimited' => true, 'workflows' => null, 'invoices' => null, 'seats' => null, 'legal' => true, 'whatsapp' => true],
+                'limits' => ['tier' => 'admin', 'tier_name' => 'مسؤول', 'unlimited' => true, 'workflows' => null, 'invoices' => null, 'seats' => null, 'files' => null, 'legal' => true, 'whatsapp' => true],
                 'holder' => null,
                 'ids' => $user ? [$user->id] : [],
             ];
@@ -151,6 +197,7 @@ final class PlanLimits
                 'workflows' => $limits['workflows'],
                 'invoices' => $limits['invoices'],
                 'seats' => (int) ($limits['seats'] ?? 1),
+                'files' => (int) ($limits['files'] ?? 0),
                 'legal' => (bool) $limits['legal'],
                 'whatsapp' => (bool) $limits['whatsapp'],
             ],

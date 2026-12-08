@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\V1\InvoiceAuditController;
 use App\Http\Controllers\Api\V1\OllamaProxyController;
 use App\Http\Controllers\Api\V1\OrchestratorController;
 use App\Http\Controllers\Api\V1\SettingsController;
+use App\Http\Controllers\Api\V1\MemoryController;
 use App\Http\Controllers\Api\V1\TeamController;
 use App\Http\Middleware\EnsureOrchestratorToken;
 use Illuminate\Support\Facades\Route;
@@ -97,6 +98,10 @@ Route::prefix('v1')
         Route::put('account/plan-request', [AccountController::class, 'requestPlan'])->name('account.plan-request');
 
         // The users a plan covers: its holder adds the others by email.
+        Route::get('account/files', [MemoryController::class, 'index'])->name('account.files');
+        Route::post('account/files', [MemoryController::class, 'store'])->middleware('throttle:30,1')->name('account.files.store');
+        Route::get('account/files/{file}', [MemoryController::class, 'download'])->whereNumber('file')->name('account.files.download');
+        Route::delete('account/files/{file}', [MemoryController::class, 'destroy'])->whereNumber('file')->name('account.files.destroy');
         Route::get('account/team', [TeamController::class, 'show'])->name('team.show');
         Route::post('account/team', [TeamController::class, 'store'])->name('team.store');
         Route::delete('account/team/membership', [TeamController::class, 'leave'])->name('team.leave');

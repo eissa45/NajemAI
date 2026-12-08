@@ -23,9 +23,10 @@ final class MemorySearch
      * Ranks passages from the memory files and from any attachments given with the question.
      *
      * @param  list<array{name: string, text: string}>  $extra  attachments, searched with the files
+     * @param  int|false|null  $owner  whose files to read: an account id, null for the administrators' own, false for none
      * @return list<array{name: string, excerpt: string, score: int}>
      */
-    public function search(string $query, int $limit, array $extra = []): array
+    public function search(string $query, int $limit, array $extra = [], int|false|null $owner = null): array
     {
         $terms = $this->terms($query);
         if ($limit <= 0 || $terms === []) {
@@ -33,7 +34,8 @@ final class MemorySearch
         }
 
         $sources = $extra;
-        foreach (MemoryFile::query()->whereIn('extension', DocumentText::EXTENSIONS)->get() as $file) {
+        $files = $owner === false ? [] : MemoryFile::query()->where('user_id', $owner)->whereIn('extension', DocumentText::EXTENSIONS)->get();
+        foreach ($files as $file) {
             $text = $this->fileText($file);
             if ($text !== '') {
                 $sources[] = ['name' => $file->original_name, 'text' => $text];
