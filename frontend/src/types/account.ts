@@ -1,0 +1,51 @@
+export interface Plan {
+  id: number;
+  slug: string;
+  name_ar: string;
+  audience_ar: string;
+  price_aed: number;
+  features: string[];
+  recommended: boolean;
+  active: boolean;
+}
+
+export interface Account {
+  phone: string | null;
+  telegram: string | null;
+  contact_email: string | null;
+  memory_url: string | null;
+  plan: Plan | null;
+  paid_until: string | null;
+  plan_active: boolean;
+  requested_plan_id: number | null;
+}
+
+export interface SavedWorkflow {
+  id: number;
+  name: string | null;
+  prompt: string;
+  engine: string;
+  legal_context: boolean;
+  threshold_aed: number;
+  agents: { id: string; name_ar: string }[];
+  created_at: string | null;
+  updated_at: string | null;
+}
+
+export interface Paged<T> {
+  data: T[];
+  page: number;
+  last_page: number;
+  total: number;
+}
+
+export interface AccountRow {
+  id: number;
+  name: string;
+  email: string;
+  plan_id: number | null;
+  plan_name: string | null;
+  paid_until: string | null;
+  requested_plan_id: number | null;
+  requested_plan_name: string | null;
+}

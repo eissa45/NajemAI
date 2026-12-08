@@ -1,6 +1,8 @@
 <?php
 
+use App\Http\Controllers\Api\V1\AccountController;
 use App\Http\Controllers\Api\V1\AdminController;
+use App\Http\Controllers\Api\V1\WorkflowController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\ProviderKeyController;
 use App\Http\Controllers\Api\V1\ChatController;
@@ -44,7 +46,11 @@ Route::prefix('v1')
             Route::post('invoices/{reference}/approve', [AdminController::class, 'approve'])->where('reference', $reference)->name('invoices.approve');
             Route::post('invoices/{reference}/reject', [AdminController::class, 'reject'])->where('reference', $reference)->name('invoices.reject');
             Route::get('workflows', [AdminController::class, 'workflows'])->name('workflows');
-            Route::get('provider-keys', [ProviderKeyController::class, 'index'])->name('provider-keys');
+            Route::get('plans', [AccountController::class, 'adminPlans'])->name('plans');
+            Route::put('plans/{plan}', [AccountController::class, 'adminUpdatePlan'])->whereNumber('plan')->name('plans.update');
+            Route::get('accounts', [AccountController::class, 'adminAccounts'])->name('accounts');
+            Route::put('accounts/{user}/plan', [AccountController::class, 'adminSetPlan'])->whereNumber('user')->name('accounts.plan');
+            Route::get('provider-keys',[ProviderKeyController::class, 'index'])->name('provider-keys');
             Route::put('provider-keys/{provider}', [ProviderKeyController::class, 'update'])->whereAlpha('provider')->name('provider-keys.update');
             Route::delete('provider-keys/{provider}', [ProviderKeyController::class, 'destroy'])->whereAlpha('provider')->name('provider-keys.destroy');
         });
@@ -72,5 +78,17 @@ Route::prefix('v1')
             Route::post('extract', [ChatController::class, 'extract'])->middleware('throttle:30,1')->name('extract');
         });
 
-        Route::get('performance', [PerformanceController::class, 'show'])->name('performance');
+        // An account's own saved workflows; the BFF sends the session's account id.
+        Route::get('workflows', [WorkflowController::class, 'index'])->name('workflows.index');
+        Route::put('workflows/{workflow}', [WorkflowController::class, 'update'])->whereNumber('workflow')->name('workflows.update');
+        Route::delete('workflows/{workflow}', [WorkflowController::class, 'destroy'])->whereNumber('workflow')->name('workflows.destroy');
+
+        // Plans on sale, and an account's own contact channels and plan.
+        Route::get('plans', [AccountController::class, 'plans'])->name('plans');
+        Route::get('account', [AccountController::class, 'show'])->name('account.show');
+        Route::put('account', [AccountController::class, 'update'])->name('account.update');
+        Route::delete('account', [AccountController::class, 'destroy'])->name('account.destroy');
+        Route::put('account/plan-request', [AccountController::class, 'requestPlan'])->name('account.plan-request');
+
+        Route::get('performance',[PerformanceController::class, 'show'])->name('performance');
     });

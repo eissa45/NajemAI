@@ -1,0 +1,173 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import { ChevronLeft, ChevronRight, Loader2, Pencil, Trash2 } from 'lucide-react';
+import { NeuroButton, NeuroCard, NeuroInput, NeuroPill, NeuroTextarea } from '@/components/neuromorphic/NeuroPrimitives';
+import { call, messageOf } from '@/lib/api/call';
+import type { Paged, SavedWorkflow } from '@/types/account';
+
+const DATE = new Intl.DateTimeFormat('ar-AE-u-nu-latn', { dateStyle: 'medium' });
+const ENGINE_AR: Record<string, string> = { ollama_local: 'محلي سيادي', cloud: 'سحابي' };
+
+type Draft = { id: number; name: string; prompt: string; threshold: string };
+
+/** The account's saved automations: rename, rewrite the description, change the approval limit, or delete. */
+export function SavedWorkflows({ locale }: { locale: string }) {
+  const [page, setPage] = useState(1);
+  const [result, setResult] = useState<Paged<SavedWorkflow> | null>(null);
+  const [error, setError] = useState('');
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [removing, setRemoving] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(
+    (target: number) =>
+      call<Paged<SavedWorkflow>>(`/api/workflows?page=${target}`)
+        .then(data => {
+          setResult(data);
+          setError('');
+        })
+        .catch(failure => setError(messageOf(failure))),
+    [],
+  );
+
+  useEffect(() => {
+    void load(page);
+  }, [load, page]);
+
+  async function save(event: React.FormEvent) {
+    event.preventDefault();
+    if (!draft) return;
+    const threshold = Number(draft.threshold);
+    if (draft.prompt.trim().length < 3 || !Number.isInteger(threshold) || threshold < 0) {
+      setError('اكتب وصفاً واضحاً لسير العمل، وحد الاعتماد رقماً صحيحاً بالدرهم.');
+      return;
+    }
+    setBusy(true);
+    try {
+      const saved = await call<SavedWorkflow>(`/api/workflows/${draft.id}`, 'PUT', {
+        name: draft.name.trim() || null,
+        prompt: draft.prompt.trim(),
+        threshold_aed: threshold,
+      });
+      setResult(current => current && { ...current, data: current.data.map(row => (row.id === saved.id ? saved : row)) });
+      setDraft(null);
+      setError('');
+    } catch (failure) {
+      setError(messageOf(failure));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function remove(id: number) {
+    setBusy(true);
+    try {
+      await call(`/api/workflows/${id}`, 'DELETE');
+      setRemoving(null);
+      // The last row of a page going away moves back a page.
+      if (result && result.data.length === 1 && page > 1) setPage(page - 1);
+      else await load(page);
+    } catch (failure) {
+      setError(messageOf(failure));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <NeuroCard id="workflows" className="flex scroll-mt-24 flex-col gap-4">
+      <div className="flex items-center gap-3">
+        <h2 className="me-auto text-lg font-semibold">سير العمل المحفوظ</h2>
+        {result && <NeuroPill className="tabular-nums">{result.total}</NeuroPill>}
+      </div>
+      <div role="alert" className="text-sm text-red-300">{error}</div>
+      {!result && !error && <p className="py-4 text-center text-sm text-mist">جارٍ التحميل…</p>}
+      {result?.total === 0 && (
+        <p className="text-sm leading-7 text-mist">
+          لم تحفظ أي سير عمل بعد.{' '}
+          <a href={`/${locale}/workflow`} className="text-accent underline underline-offset-4 hover:no-underline">أنشئ أول أتمتة</a>.
+        </p>
+      )}
+      <ul className="flex flex-col gap-3">
+        {result?.data.map(workflow =>
+          draft?.id === workflow.id ? (
+            <li key={workflow.id} className="rounded-2xl p-4 shadow-raised-sm">
+              <form onSubmit={save} className="flex flex-col gap-3">
+                <label className="flex flex-col gap-1.5 text-sm">
+                  <span className="font-semibold">الاسم</span>
+                  <NeuroInput value={draft.name} maxLength={120} placeholder="مثال: تدقيق فواتير الموردين" onChange={event => setDraft({ ...draft, name: event.target.value })} />
+                </label>
+                <label className="flex flex-col gap-1.5 text-sm">
+                  <span className="font-semibold">وصف سير العمل</span>
+                  <NeuroTextarea rows={3} dir="auto" value={draft.prompt} maxLength={4000} onChange={event => setDraft({ ...draft, prompt: event.target.value })} />
+                </label>
+                <label className="flex flex-col gap-1.5 text-sm sm:max-w-xs">
+                  <span className="font-semibold">حد الاعتماد التلقائي بالدرهم</span>
+                  <NeuroInput dir="ltr" inputMode="numeric" value={draft.threshold} onChange={event => setDraft({ ...draft, threshold: event.target.value.replace(/\D/g, '') })} className="text-start tabular-nums" />
+                </label>
+                <p className="text-xs leading-6 text-mist">عند تغيير الوصف أو الحد يعيد نجم اختيار الوكلاء وبناء الخطوات.</p>
+                <div className="flex flex-wrap gap-3">
+                  <NeuroButton type="submit" tone="primary" disabled={busy}>
+                    {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
+                    احفظ التعديل
+                  </NeuroButton>
+                  <NeuroButton onClick={() => setDraft(null)} disabled={busy}>إلغاء</NeuroButton>
+                </div>
+              </form>
+            </li>
+          ) : (
+            <li key={workflow.id} className="flex min-w-0 flex-col gap-2 rounded-2xl p-4 shadow-raised-sm">
+              <div className="flex flex-wrap items-center gap-2 text-xs text-mist">
+                <span className="min-w-0 truncate text-sm font-semibold text-ink">{workflow.name ?? `سير عمل #${workflow.id}`}</span>
+                <NeuroPill tone={workflow.engine === 'ollama_local' ? 'sovereign' : 'info'}>{ENGINE_AR[workflow.engine] ?? workflow.engine}</NeuroPill>
+                <span className="ms-auto">{workflow.created_at ? DATE.format(new Date(workflow.created_at)) : ''}</span>
+              </div>
+              <p className="line-clamp-2 text-sm leading-7" dir="auto">{workflow.prompt}</p>
+              <p className="truncate text-xs text-mist">{workflow.agents.map(agent => agent.name_ar).join('، ')}</p>
+              {removing === workflow.id ? (
+                <div className="flex flex-wrap items-center gap-3">
+                  <span className="text-sm text-ink">يُحذف سير العمل نهائياً ولا يمكن استرجاعه.</span>
+                  <NeuroButton onClick={() => remove(workflow.id)} disabled={busy}>
+                    {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
+                    احذف سير العمل
+                  </NeuroButton>
+                  <NeuroButton onClick={() => setRemoving(null)} disabled={busy}>إلغاء</NeuroButton>
+                </div>
+              ) : (
+                <div className="flex flex-wrap gap-2">
+                  <NeuroButton
+                    className="min-h-9 px-3 py-1 text-xs"
+                    onClick={() => {
+                      setRemoving(null);
+                      setError('');
+                      setDraft({ id: workflow.id, name: workflow.name ?? '', prompt: workflow.prompt, threshold: String(workflow.threshold_aed) });
+                    }}
+                  >
+                    <Pencil className="h-3.5 w-3.5" aria-hidden />
+                    عدّل
+                  </NeuroButton>
+                  <NeuroButton className="min-h-9 px-3 py-1 text-xs" onClick={() => { setDraft(null); setRemoving(workflow.id); }}>
+                    <Trash2 className="h-3.5 w-3.5" aria-hidden />
+                    احذف
+                  </NeuroButton>
+                </div>
+              )}
+            </li>
+          ),
+        )}
+      </ul>
+      {result && result.last_page > 1 && (
+        <div className="flex items-center justify-center gap-3 text-sm text-mist">
+          <NeuroButton aria-label="الصفحة السابقة" className="h-9 w-9 px-0" disabled={page <= 1} onClick={() => setPage(page - 1)}>
+            <ChevronRight className="h-4 w-4" />
+          </NeuroButton>
+          <span className="tabular-nums">{result.page} من {result.last_page}</span>
+          <NeuroButton aria-label="الصفحة التالية" className="h-9 w-9 px-0" disabled={page >= result.last_page} onClick={() => setPage(page + 1)}>
+            <ChevronLeft className="h-4 w-4" />
+          </NeuroButton>
+        </div>
+      )}
+    </NeuroCard>
+  );
+}

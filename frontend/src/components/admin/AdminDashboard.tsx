@@ -26,7 +26,6 @@ import {
   type AdminInvoiceDetail,
   type AdminOverview,
   type AdminPage,
-  type AdminWorkflow,
   type InvoiceStatus,
 } from '@/types/admin';
 
@@ -46,7 +45,6 @@ const ESCALATION_AR: Record<string, string> = {
   failed: 'تعذر إرسال واتساب',
 };
 
-const ENGINE_AR: Record<string, string> = { ollama_local: 'محلي سيادي', cloud: 'سحابي' };
 
 type Decision = { invoice: AdminInvoice; action: 'approve' | 'reject' };
 
@@ -149,7 +147,6 @@ export function AdminDashboard() {
               <TopAgents overview={overview} />
             </div>
           </div>
-          <WorkflowRegister total={overview.workflows.count} />
         </>
       )}
 
@@ -467,46 +464,6 @@ function TopAgents({ overview }: { overview: AdminOverview }) {
           ))}
         </ol>
       )}
-    </NeuroCard>
-  );
-}
-
-function WorkflowRegister({ total }: { total: number }) {
-  const api = useAdminApi();
-  const [page, setPage] = useState(1);
-  const [result, setResult] = useState<AdminPage<AdminWorkflow> | null>(null);
-
-  useEffect(() => {
-    let alive = true;
-    api<AdminPage<AdminWorkflow>>(`workflows?page=${page}`)
-      .then(data => alive && setResult(data))
-      .catch(failure => alive && toast.error(failure.message));
-    return () => {
-      alive = false;
-    };
-  }, [api, page, total]);
-
-  return (
-    <NeuroCard className="flex flex-col gap-4">
-      <div className="flex items-center gap-3">
-        <h2 className="me-auto text-base font-semibold">سير العمل المحفوظ</h2>
-        <NeuroPill className="tabular-nums">{total}</NeuroPill>
-      </div>
-      {result && result.data.length === 0 && <p className="py-6 text-center text-sm text-mist">لم يُحفظ أي سير عمل بعد.</p>}
-      <ul className="flex flex-col gap-3">
-        {result?.data.map(workflow => (
-          <li key={workflow.id} className="flex min-w-0 flex-col gap-2 rounded-2xl p-4 shadow-raised-sm">
-            <div className="flex flex-wrap items-center gap-2 text-xs text-mist">
-              <span className="tabular-nums text-ink">#{workflow.id}</span>
-              <NeuroPill tone={workflow.engine === 'ollama_local' ? 'sovereign' : 'info'}>{ENGINE_AR[workflow.engine] ?? workflow.engine}</NeuroPill>
-              <span className="ms-auto">{when(workflow.created_at)}</span>
-            </div>
-            <p className="line-clamp-2 text-sm leading-7" dir="auto">{workflow.prompt}</p>
-            <p className="truncate text-xs text-mist">{workflow.agents.map(a => a.name_ar).join('، ')}</p>
-          </li>
-        ))}
-      </ul>
-      {result && result.last_page > 1 && <Pager page={result.page} last={result.last_page} onPage={setPage} />}
     </NeuroCard>
   );
 }

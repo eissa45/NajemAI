@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server';
-import { userGuard } from '@/lib/admin/session';
+import { currentUser, userGuard } from '@/lib/admin/session';
 import { z } from 'zod';
 import { backendRequest } from '@/lib/api/client';
 import { NAJEM_CATALOG } from '@/lib/agents/catalog';
@@ -57,6 +57,7 @@ export async function POST(req: NextRequest) {
     force_local_ollama: body.force_local_ollama ?? false,
     threshold_aed: body.threshold_aed,
     agent_ids: body.agent_ids,
+    user_id: (await currentUser())?.id,
   };
   const result = await backendRequest<WorkflowDag>('orchestrator/synthesize', { method: 'POST', body: payload });
 

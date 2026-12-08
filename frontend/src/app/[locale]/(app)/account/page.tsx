@@ -1,10 +1,15 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { AccountActions } from '@/components/account/AccountActions';
+import { ContactChannels } from '@/components/account/ContactChannels';
+import { DeleteAccount } from '@/components/account/DeleteAccount';
+import { PlanPicker } from '@/components/account/PlanPicker';
+import { SavedWorkflows } from '@/components/account/SavedWorkflows';
 import { NeuroCard, NeuroSurface } from '@/components/neuromorphic/NeuroPrimitives';
 import { currentUser } from '@/lib/admin/session';
+import { accountOf, activePlans } from '@/lib/plans';
 
-export const metadata: Metadata = { title: 'إعدادات الحساب' };
+export const metadata: Metadata = { title: 'الإعدادات' };
 
 export const dynamic = 'force-dynamic';
 
@@ -13,12 +18,13 @@ export default async function AccountPage({ params }: { params: Promise<{ locale
   const { locale } = await params;
   const user = await currentUser();
   if (!user) return null; // the app layout has already asked for a sign-in
+  const [account, plans] = await Promise.all([accountOf(user.id), activePlans()]);
 
   return (
-    <NeuroSurface className="mx-auto flex w-[min(44rem,calc(100%-1.5rem))] flex-col gap-6 pt-10">
+    <NeuroSurface className="mx-auto flex w-[min(52rem,calc(100%-1.5rem))] flex-col gap-6 pt-10">
       <header className="max-w-2xl">
-        <h1 className="text-3xl font-semibold leading-snug">إعدادات الحساب</h1>
-        <p className="mt-3 text-base leading-8 text-mist">بيانات حسابك، ومحادثاتك المحفوظة على هذا الجهاز.</p>
+        <h1 className="text-3xl font-semibold leading-snug">الإعدادات</h1>
+        <p className="mt-3 text-base leading-8 text-mist">حسابك وبيانات التواصل، وباقتك، وسير العمل الذي حفظته.</p>
       </header>
 
       <NeuroCard className="flex flex-col gap-4">
@@ -35,16 +41,20 @@ export default async function AccountPage({ params }: { params: Promise<{ locale
           <p className="text-sm leading-7 text-mist">
             بيانات المنشأة وملفاتها في{' '}
             <Link href={`/${locale}/settings`} className="text-accent underline underline-offset-4 hover:no-underline">إعدادات المنشأة</Link>
-            ، ومفاتيح النماذج في{' '}
+            ، والباقات والمدفوعات ومفاتيح النماذج في{' '}
             <Link href={`/${locale}/admin`} className="text-accent underline underline-offset-4 hover:no-underline">لوحة الإدارة</Link>.
           </p>
         )}
       </NeuroCard>
 
+      <ContactChannels initial={account} />
+      <SavedWorkflows locale={locale} />
+      <PlanPicker plans={plans} initial={account} />
       <AccountActions locale={locale} />
+      <DeleteAccount email={user.email} locale={locale} admin={user.role === 'admin'} />
 
       <p className="px-1 text-sm leading-7 text-mist">
-        ما نحفظه من بياناتك وكيف تطلب حذفه في{' '}
+        ما نحفظه من بياناتك وكيف يُحذف في{' '}
         <Link href={`/${locale}/privacy`} className="text-accent underline underline-offset-4 hover:no-underline">سياسة الخصوصية</Link>.
       </p>
     </NeuroSurface>

@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 class AutomationWorkflow extends Model
 {
     protected $fillable = [
-        'prompt_masked', 'engine', 'engine_model', 'legal_context', 'threshold_aed', 'agents', 'dag', 'status',
+        'user_id', 'name', 'prompt_masked', 'engine', 'engine_model', 'legal_context', 'threshold_aed', 'agents', 'dag', 'status',
     ];
 
     protected function casts(): array

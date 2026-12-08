@@ -5,6 +5,7 @@ const LINKS = [
   { href: '#what', label: 'ما يفعله نجم' },
   { href: '#outputs', label: 'ما يسلّمه لفريقك' },
   { href: '#how', label: 'كيف يعمل' },
+  { href: '/plans', label: 'الباقات' },
 ];
 
 /** The website's floating glass bar. The app's own menu is inside the app, not here. */

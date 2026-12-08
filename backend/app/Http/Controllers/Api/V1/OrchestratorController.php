@@ -24,6 +24,8 @@ class OrchestratorController extends Controller
             'threshold_aed' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:100000000'],
             'agent_ids' => ['sometimes', 'array', 'max:4'],
             'agent_ids.*' => ['string', 'regex:/^(FIN|LGL|OPS)-\d{3}$/'],
+            // Set by the BFF from the session, so the workflow shows in its owner's settings.
+            'user_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
         ]);
 
         $result = $this->synthesizer->synthesize(
@@ -34,6 +36,7 @@ class OrchestratorController extends Controller
         );
 
         $workflow = AutomationWorkflow::create([
+            'user_id' => $data['user_id'] ?? null,
             'prompt_masked' => $result['prompt_masked'],
             'engine' => $result['engine']['mode'],
             'engine_model' => $result['engine']['model'],
