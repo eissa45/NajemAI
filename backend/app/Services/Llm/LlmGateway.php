@@ -9,13 +9,14 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 /**
- * One call shape for Claude, OpenAI and Gemini over plain HTTPS, plus the local Ollama model.
+ * One call shape for Claude, OpenAI, Gemini and OpenRouter over plain HTTPS, plus the local
+ * Ollama model.
  * Callers pass text that is already masked. Errors never carry provider text to the user:
  * they are logged here and reported as LlmUnavailable.
  */
 final class LlmGateway
 {
-    public const PROVIDERS = ['anthropic', 'openai', 'gemini'];
+    public const PROVIDERS = ['anthropic', 'openai', 'gemini', 'openrouter'];
 
     /** Providers that have a key, in the configured order. */
     public function available(): array
@@ -55,6 +56,7 @@ final class LlmGateway
                 'anthropic' => $this->anthropic($model, $depth, $system, $messages),
                 'openai' => $this->openai($model, $depth, $system, $messages),
                 'gemini' => $this->gemini($model, $system, $messages),
+                'openrouter' => $this->openrouter($model, $depth, $system, $messages),
                 'ollama' => $this->ollama($model, $system, $messages),
                 default => throw new LlmUnavailable("unknown provider $provider"),
             };
@@ -158,6 +160,31 @@ final class LlmGateway
             ->implode('');
     }
 
+    /** OpenRouter speaks the chat-completions shape and routes to the model named, or picks one. */
+    private function openrouter(string $model, string $depth, string $system, array $messages): string
+    {
+        $config = config('najem_llm.providers.openrouter');
+        $effort = config("najem_llm.depths.$depth.effort", 'medium');
+        $response = Http::timeout($this->timeout())
+            ->withToken((string) ProviderKey::secretFor('openrouter'))
+            ->acceptJson()
+            ->post($config['base_url'].'/v1/chat/completions', [
+                'model' => $model,
+                'messages' => array_merge(
+                    [['role' => 'system', 'content' => $system]],
+                    array_map(fn (array $m) => ['role' => $m['role'], 'content' => $m['content']], $messages),
+                ),
+                'max_tokens' => $this->maxTokens(),
+                'reasoning' => ['effort' => in_array($effort, ['low', 'medium'], true) ? $effort : 'high'],
+            ]);
+
+        $this->check($response, 'openrouter');
+
+        $content = $response->json('choices.0.message.content');
+
+        return is_string($content) ? $content : '';
+    }
+
     private function ollama(string $model, string $system, array $messages): string
     {
         $config = config('najem_orchestrator.ollama');
@@ -184,7 +211,7 @@ final class LlmGateway
         Log::warning('llm.failed', [
             'provider' => $provider,
             'status' => $response->status(),
-            'type' => $response->json('error.type') ?? $response->json('error.status'),
+            'type' => $response->json('error.type') ?? $response->json('error.status') ?? $response->json('error.code'),
         ]);
         throw new LlmUnavailable("$provider answered {$response->status()}");
     }

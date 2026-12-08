@@ -27,7 +27,7 @@ export const DEPTH_HINT: Record<Depth, string> = {
   max: 'أربعة وكلاء وأعمق تفكير',
 };
 
-export const CHAT_PROVIDERS = ['auto', 'anthropic', 'openai', 'gemini'] as const;
+export const CHAT_PROVIDERS = ['auto', 'anthropic', 'openai', 'gemini', 'openrouter'] as const;
 export type ChatProvider = (typeof CHAT_PROVIDERS)[number];
 
 /** PDF is read by the Next.js server; the rest by Laravel. */

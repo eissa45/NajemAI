@@ -22,6 +22,7 @@ export const PROVIDER_AR: Record<string, string> = {
   anthropic: 'Claude',
   openai: 'OpenAI',
   gemini: 'Gemini',
+  openrouter: 'OpenRouter',
   ollama: 'النموذج المحلي',
   extractive: 'من المصادر مباشرة',
 };

@@ -14,7 +14,7 @@ use Illuminate\Http\Request;
  */
 class ProviderKeyController extends Controller
 {
-    private const LABELS = ['anthropic' => 'Claude', 'openai' => 'OpenAI', 'gemini' => 'Gemini'];
+    private const LABELS = ['anthropic' => 'Claude', 'openai' => 'OpenAI', 'gemini' => 'Gemini', 'openrouter' => 'OpenRouter'];
 
     public function index(): JsonResponse
     {

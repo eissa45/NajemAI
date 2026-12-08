@@ -171,4 +171,21 @@ class ChatApiTest extends TestCase
 
         $this->getJson('/api/v1/performance?days=5')->assertStatus(422);
     }
+
+    public function test_openrouter_answers_with_a_key_from_the_admin_panel(): void
+    {
+        $this->putJson('/api/v1/admin/provider-keys/openrouter', ['key' => 'sk-or-v1-'.str_repeat('a', 32)])
+            ->assertOk()->assertJsonPath('data.3.provider', 'openrouter')->assertJsonPath('data.3.label', 'OpenRouter')
+            ->assertJsonPath('data.3.source', 'admin')->assertJsonPath('data.3.last4', 'aaaa');
+        Http::fake(['openrouter.ai/*' => Http::response(['choices' => [['message' => ['role' => 'assistant', 'content' => 'إجابة OpenRouter']]]])]);
+
+        $this->ask('لخّص', ['provider' => 'openrouter', 'depth' => 'max'])->assertOk()
+            ->assertJsonPath('provider', 'openrouter')->assertJsonPath('provider_label', 'OpenRouter')
+            ->assertJsonPath('model', 'openrouter/auto')->assertJsonPath('answer', 'إجابة OpenRouter');
+
+        Http::assertSent(fn (Request $r) => $r->url() === 'https://openrouter.ai/api/v1/chat/completions'
+            && $r->hasHeader('Authorization', 'Bearer sk-or-v1-'.str_repeat('a', 32))
+            && $r['model'] === 'openrouter/auto' && $r['messages'][0]['role'] === 'system'
+            && $r['reasoning'] === ['effort' => 'high']);
+    }
 }

@@ -60,6 +60,18 @@ return [
                 'max' => env('GEMINI_MODEL_MAX', 'gemini-4-carbon'),
             ],
         ],
+        // One key for many vendors' models. "openrouter/auto" lets OpenRouter pick the model.
+        'openrouter' => [
+            'label' => 'OpenRouter',
+            'key' => env('OPENROUTER_API_KEY'),
+            'base_url' => $base((string) env('OPENROUTER_BASE_URL', 'https://openrouter.ai/api')),
+            'models' => [
+                'low' => env('OPENROUTER_MODEL_LOW', env('OPENROUTER_MODEL', 'openrouter/auto')),
+                'medium' => env('OPENROUTER_MODEL_MEDIUM', env('OPENROUTER_MODEL', 'openrouter/auto')),
+                'high' => env('OPENROUTER_MODEL_HIGH', env('OPENROUTER_MODEL', 'openrouter/auto')),
+                'max' => env('OPENROUTER_MODEL_MAX', env('OPENROUTER_MODEL', 'openrouter/auto')),
+            ],
+        ],
     ],
 
     'depths' => [

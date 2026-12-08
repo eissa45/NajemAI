@@ -11,7 +11,7 @@ use Throwable;
  */
 class ProviderKey extends Model
 {
-    public const PROVIDERS = ['anthropic', 'openai', 'gemini'];
+    public const PROVIDERS = ['anthropic', 'openai', 'gemini', 'openrouter'];
 
     protected $fillable = ['provider', 'secret', 'last4', 'updated_by'];
 
