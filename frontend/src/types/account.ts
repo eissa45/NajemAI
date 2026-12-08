@@ -18,6 +18,7 @@ export interface Account {
   paid_until: string | null;
   plan_active: boolean;
   requested_plan_id: number | null;
+  payments_enabled: boolean;
 }
 
 export interface SavedWorkflow {
@@ -48,4 +49,21 @@ export interface AccountRow {
   paid_until: string | null;
   requested_plan_id: number | null;
   requested_plan_name: string | null;
+}
+
+export interface PaymentRow {
+  id: number;
+  plan_id: number;
+  plan_name: string;
+  amount_fils: number;
+  vat_fils: number;
+  total_fils: number;
+  intent_id: string | null;
+  status: 'pending' | 'completed' | 'failed' | 'canceled';
+  test: boolean;
+  paid_from: string | null;
+  paid_until: string | null;
+  completed_at: string | null;
+  user_name?: string;
+  user_email?: string | null;
 }

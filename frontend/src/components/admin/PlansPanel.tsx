@@ -4,8 +4,9 @@ import { useCallback, useEffect, useState } from 'react';
 import { ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { NeuroButton, NeuroCard, NeuroInput, NeuroPill } from '@/components/neuromorphic/NeuroPrimitives';
+import { PaymentGateway } from '@/components/admin/PaymentGateway';
 import { call, messageOf } from '@/lib/api/call';
-import type { AccountRow, Paged, Plan } from '@/types/account';
+import type { AccountRow, Paged, PaymentRow, Plan } from '@/types/account';
 
 const SELECT = 'min-h-10 rounded-[14px] bg-night/60 px-3 py-2 text-sm text-ink shadow-well focus:outline-none focus-visible:ring-2 focus-visible:ring-accent';
 
@@ -23,6 +24,7 @@ export function PlansPanel() {
   const [accounts, setAccounts] = useState<Paged<AccountRow> | null>(null);
   const [page, setPage] = useState(1);
   const [edits, setEdits] = useState<Record<number, { plan: string; until: string }>>({});
+  const [payments, setPayments] = useState<Paged<PaymentRow> | null>(null);
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
 
@@ -33,6 +35,10 @@ export function PlansPanel() {
         setPrices(Object.fromEntries(data.plans.map(plan => [plan.id, String(plan.price_aed)])));
       })
       .catch(failure => setError(messageOf(failure)));
+  }, []);
+
+  useEffect(() => {
+    call<Paged<PaymentRow>>('/api/admin/payments').then(setPayments).catch(() => undefined);
   }, []);
 
   const loadAccounts = useCallback(
@@ -81,10 +87,12 @@ export function PlansPanel() {
       <div>
         <h2 className="text-lg font-semibold">الباقات والمدفوعات</h2>
         <p className="mt-2 text-sm leading-7 text-mist">
-          حدّد سعر كل باقة، وسجّل لكل حساب الباقة التي دفع عنها وتاريخ نهايتها. الحسابات التي طلبت باقة تظهر أولاً.
+          حدّد سعر كل باقة. الدفع عبر Ziina يفعّل الباقة تلقائياً، ولك أن تسجّل يدوياً دفعة وصلتك بطريقة أخرى.
         </p>
       </div>
       <div role="alert" className="text-sm text-red-300">{error}</div>
+
+      <PaymentGateway />
 
       <ul className="grid gap-3 md:grid-cols-3">
         {plans?.map(plan => {
@@ -183,6 +191,25 @@ export function PlansPanel() {
             </NeuroButton>
           </div>
         )}
+      </div>
+
+      <div className="flex flex-col gap-3">
+        <div className="flex items-center gap-3">
+          <h3 className="me-auto text-base font-semibold">آخر المدفوعات الإلكترونية</h3>
+          {payments && <NeuroPill className="tabular-nums">{payments.total}</NeuroPill>}
+        </div>
+        {payments?.total === 0 && <p className="text-sm text-mist">لم تصل أي دفعة إلكترونية بعد.</p>}
+        <ul className="flex flex-col gap-2 text-sm">
+          {payments?.data.map(payment => (
+            <li key={payment.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-2xl px-4 py-3 shadow-raised-sm">
+              <span className="min-w-0 truncate font-semibold text-ink">{payment.user_name}</span>
+              <span className="min-w-0 truncate text-xs text-mist" dir="ltr">{payment.user_email}</span>
+              <span className="text-xs text-mist">باقة {payment.plan_name} حتى <bdi className="tabular-nums">{payment.paid_until}</bdi></span>
+              {payment.test && <NeuroPill tone="warning">تجريبية</NeuroPill>}
+              <span className="ms-auto tabular-nums text-ink">{(payment.total_fils / 100).toFixed(2)} درهم</span>
+            </li>
+          ))}
+        </ul>
       </div>
     </NeuroCard>
   );

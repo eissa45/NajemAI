@@ -4,8 +4,9 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Models\AutomationWorkflow;
-use App\Models\Plan;
+use App\Models\NajemPlan;
 use App\Models\User;
+use App\Services\Payments\ZiinaService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -21,7 +22,7 @@ class AccountController extends Controller
     /** The public list of plans on sale. */
     public function plans(): JsonResponse
     {
-        return response()->json(['plans' => Plan::query()->where('active', true)->orderBy('sort')->get()->map($this->planRow(...))]);
+        return response()->json(['plans' => NajemPlan::query()->where('active', true)->orderBy('sort')->get()->map($this->planRow(...))]);
     }
 
     public function show(Request $request): JsonResponse
@@ -59,7 +60,7 @@ class AccountController extends Controller
     {
         $user = $this->user($request);
         $data = $request->validate(['plan_id' => ['present', 'nullable', 'integer']]);
-        $plan = $data['plan_id'] === null ? null : Plan::query()->where('active', true)->findOrFail($data['plan_id']);
+        $plan = $data['plan_id'] === null ? null : NajemPlan::query()->where('active', true)->findOrFail($data['plan_id']);
         $user->forceFill(['najem_plan_request' => $plan?->id])->save();
 
         return response()->json($this->account($user));
@@ -97,7 +98,7 @@ class AccountController extends Controller
 
     public function adminPlans(): JsonResponse
     {
-        return response()->json(['plans' => Plan::query()->orderBy('sort')->get()->map($this->planRow(...))]);
+        return response()->json(['plans' => NajemPlan::query()->orderBy('sort')->get()->map($this->planRow(...))]);
     }
 
     public function adminUpdatePlan(Request $request, int $plan): JsonResponse
@@ -106,7 +107,7 @@ class AccountController extends Controller
             'price_aed' => ['sometimes', 'integer', 'min:200', 'max:1000000'],
             'active' => ['sometimes', 'boolean'],
         ], ['price_aed.min' => 'أقل سعر للباقة 200 درهم.']);
-        $record = Plan::query()->findOrFail($plan);
+        $record = NajemPlan::query()->findOrFail($plan);
         $record->update($data);
 
         return response()->json($this->planRow($record));
@@ -117,7 +118,7 @@ class AccountController extends Controller
         $request->validate(['page' => ['sometimes', 'integer', 'min:1']]);
         // Accounts waiting for a plan come first.
         $page = User::query()->orderByRaw('najem_plan_request is null')->latest('id')->paginate(20);
-        $names = Plan::query()->pluck('name_ar', 'id');
+        $names = NajemPlan::query()->pluck('name_ar', 'id');
 
         return response()->json([
             'data' => collect($page->items())->map(fn (User $user) => [
@@ -144,7 +145,7 @@ class AccountController extends Controller
             'paid_until' => ['required_with:plan_id', 'nullable', 'date_format:Y-m-d'],
         ], ['paid_until.required_with' => 'اختر تاريخ نهاية الاشتراك.']);
         $record = User::query()->findOrFail($user);
-        $plan = $data['plan_id'] === null ? null : Plan::query()->findOrFail($data['plan_id']);
+        $plan = $data['plan_id'] === null ? null : NajemPlan::query()->findOrFail($data['plan_id']);
         $record->forceFill([
             'najem_plan_id' => $plan?->id,
             'najem_plan_until' => $plan ? $data['paid_until'] : null,
@@ -163,7 +164,7 @@ class AccountController extends Controller
 
     private function account(User $user): array
     {
-        $plan = $user->najem_plan_id ? Plan::query()->find($user->najem_plan_id) : null;
+        $plan = $user->najem_plan_id ? NajemPlan::query()->find($user->najem_plan_id) : null;
         $until = $this->date($user->najem_plan_until);
 
         return [
@@ -175,10 +176,11 @@ class AccountController extends Controller
             'paid_until' => $until,
             'plan_active' => $plan !== null && $until !== null && $until >= now()->toDateString(),
             'requested_plan_id' => $user->najem_plan_request,
+            'payments_enabled' => app(ZiinaService::class)->configured(),
         ];
     }
 
-    private function planRow(Plan $plan): array
+    private function planRow(NajemPlan $plan): array
     {
         return [
             'id' => $plan->id,

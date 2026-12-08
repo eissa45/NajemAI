@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\V1\WorkflowController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\ProviderKeyController;
 use App\Http\Controllers\Api\V1\ChatController;
+use App\Http\Controllers\Api\V1\PaymentController;
 use App\Http\Controllers\Api\V1\PerformanceController;
 use App\Http\Controllers\Api\V1\InvoiceAuditController;
 use App\Http\Controllers\Api\V1\OllamaProxyController;
@@ -49,6 +50,10 @@ Route::prefix('v1')
             Route::get('plans', [AccountController::class, 'adminPlans'])->name('plans');
             Route::put('plans/{plan}', [AccountController::class, 'adminUpdatePlan'])->whereNumber('plan')->name('plans.update');
             Route::get('accounts', [AccountController::class, 'adminAccounts'])->name('accounts');
+            Route::get('payments', [PaymentController::class, 'adminIndex'])->name('payments');
+            Route::get('payment-gateway', [PaymentController::class, 'gateway'])->name('gateway');
+            Route::put('payment-gateway', [PaymentController::class, 'updateGateway'])->name('gateway.update');
+            Route::delete('payment-gateway', [PaymentController::class, 'destroyGateway'])->name('gateway.destroy');
             Route::put('accounts/{user}/plan', [AccountController::class, 'adminSetPlan'])->whereNumber('user')->name('accounts.plan');
             Route::get('provider-keys',[ProviderKeyController::class, 'index'])->name('provider-keys');
             Route::put('provider-keys/{provider}', [ProviderKeyController::class, 'update'])->whereAlpha('provider')->name('provider-keys.update');
@@ -89,6 +94,12 @@ Route::prefix('v1')
         Route::put('account', [AccountController::class, 'update'])->name('account.update');
         Route::delete('account', [AccountController::class, 'destroy'])->name('account.destroy');
         Route::put('account/plan-request', [AccountController::class, 'requestPlan'])->name('account.plan-request');
+
+        // Plan payments; the BFF talks to the payment provider and reports what it read back.
+        Route::post('account/checkout', [PaymentController::class, 'checkout'])->name('payments.checkout');
+        Route::get('account/payments', [PaymentController::class, 'mine'])->name('payments.mine');
+        Route::post('payments/{payment}/confirm', [PaymentController::class, 'confirm'])->whereNumber('payment')->name('payments.confirm');
+        Route::post('payments/ziina/webhook', [PaymentController::class, 'webhook'])->name('payments.webhook');
 
         Route::get('performance',[PerformanceController::class, 'show'])->name('performance');
     });

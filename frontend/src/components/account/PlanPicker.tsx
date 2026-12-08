@@ -1,35 +1,88 @@
 'use client';
 
-import { useState } from 'react';
-import { Check, Loader2 } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Check, CreditCard, Loader2 } from 'lucide-react';
 import { NeuroButton, NeuroCard, NeuroPill } from '@/components/neuromorphic/NeuroPrimitives';
 import { call, messageOf } from '@/lib/api/call';
 import { cn } from '@/lib/utils';
-import type { Account, Plan } from '@/types/account';
+import type { Account, PaymentRow, Plan } from '@/types/account';
 
 const DAY = new Intl.DateTimeFormat('ar-AE-u-nu-latn', { dateStyle: 'long' });
 const PRICE = new Intl.NumberFormat('ar-AE-u-nu-latn');
+const MONEY = new Intl.NumberFormat('ar-AE-u-nu-latn', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const day = (iso: string) => DAY.format(new Date(iso));
 
-/** The account's plan, and the list it can ask for. An administrator turns a plan on after payment. */
-export function PlanPicker({ plans, initial }: { plans: Plan[]; initial: Account | null }) {
+type Note = { ok: boolean; text: string };
+
+/**
+ * The account's plan and the list on sale. With online payment on, a plan is paid for a month
+ * at a time on the provider's page and turns on when the payment is confirmed; otherwise the
+ * account asks for a plan and an administrator turns it on.
+ */
+export function PlanPicker({ plans, initial, payments, locale }: { plans: Plan[]; initial: Account | null; payments: boolean; locale: string }) {
   const [account, setAccount] = useState(initial);
-  const [busy, setBusy] = useState<number | 'cancel' | null>(null);
-  const [error, setError] = useState('');
+  const [busy, setBusy] = useState<number | 'cancel' | 'confirm' | null>(null);
+  const [note, setNote] = useState<Note | null>(null);
+  const [history, setHistory] = useState<PaymentRow[]>([]);
+
+  // Back from the payment page: confirm the payment with the server, then tidy the address.
+  useEffect(() => {
+    const query = new URLSearchParams(window.location.search);
+    const paid = Number(query.get('paid'));
+    const canceled = query.get('pay') === 'canceled';
+    if (query.has('paid') || query.has('pay')) window.history.replaceState(null, '', `${window.location.pathname}#plan`);
+    if (canceled) setNote({ ok: false, text: 'أُلغي الدفع ولم يُخصم شيء.' });
+
+    const loadHistory = () => call<{ data: PaymentRow[] }>('/api/account/payments').then(data => setHistory(data.data)).catch(() => undefined);
+    if (!Number.isInteger(paid) || paid <= 0) {
+      void loadHistory();
+      return;
+    }
+    setBusy('confirm');
+    call<PaymentRow>(`/api/account/payments/${paid}/confirm`, 'POST')
+      .then(async payment => {
+        if (payment.status === 'completed') {
+          setNote({ ok: true, text: `تم الدفع. باقة ${payment.plan_name} مفعّلة${payment.paid_until ? ` حتى ${day(payment.paid_until)}` : ''}.` });
+          setAccount(await call<Account>('/api/account'));
+        } else if (payment.status === 'pending') {
+          setNote({ ok: false, text: 'لم يصلنا تأكيد الدفع بعد. إن خُصم المبلغ تُفعّل الباقة خلال دقائق؛ حدّث الصفحة بعد قليل.' });
+        } else {
+          setNote({ ok: false, text: 'لم يكتمل الدفع ولم تُفعّل الباقة. جرّب مرة أخرى أو استخدم بطاقة أخرى.' });
+        }
+      })
+      .catch(failure => setNote({ ok: false, text: messageOf(failure) }))
+      .finally(() => {
+        setBusy(null);
+        void loadHistory();
+      });
+  }, []);
+
+  async function pay(planId: number) {
+    setBusy(planId);
+    setNote(null);
+    try {
+      const { url } = await call<{ url: string }>('/api/account/checkout', 'POST', { plan_id: planId, locale });
+      window.location.assign(url);
+    } catch (failure) {
+      setNote({ ok: false, text: messageOf(failure) });
+      setBusy(null);
+    }
+  }
 
   async function ask(planId: number | null) {
     setBusy(planId ?? 'cancel');
-    setError('');
+    setNote(null);
     try {
       setAccount(await call<Account>('/api/account/plan', 'PUT', { plan_id: planId }));
     } catch (failure) {
-      setError(messageOf(failure));
+      setNote({ ok: false, text: messageOf(failure) });
     } finally {
       setBusy(null);
     }
   }
 
   const current = account?.plan ?? null;
-  const requested = plans.find(plan => plan.id === account?.requested_plan_id) ?? null;
+  const requested = payments ? null : (plans.find(plan => plan.id === account?.requested_plan_id) ?? null);
 
   return (
     <NeuroCard id="plan" className="flex scroll-mt-24 flex-col gap-4">
@@ -37,10 +90,19 @@ export function PlanPicker({ plans, initial }: { plans: Plan[]; initial: Account
       <p className="text-sm leading-7 text-mist">
         {current && account?.paid_until
           ? account.plan_active
-            ? `أنت على باقة ${current.name_ar}، مدفوعة حتى ${DAY.format(new Date(account.paid_until))}.`
-            : `انتهت باقة ${current.name_ar} في ${DAY.format(new Date(account.paid_until))}. اطلب تجديدها أو اختر غيرها.`
-          : 'لم تُفعّل باقة لحسابك بعد. اختر باقة، وتُفعّلها الإدارة بعد تأكيد الدفع.'}
+            ? `أنت على باقة ${current.name_ar}، مدفوعة حتى ${day(account.paid_until)}.`
+            : `انتهت باقة ${current.name_ar} في ${day(account.paid_until)}. جدّدها أو اختر غيرها.`
+          : payments
+            ? 'لم تُفعّل باقة لحسابك بعد. اختر باقة وادفع عن شهر، فتُفعّل فور تأكيد الدفع.'
+            : 'لم تُفعّل باقة لحسابك بعد. اختر باقة، وتُفعّلها الإدارة بعد تأكيد الدفع.'}
       </p>
+      {busy === 'confirm' && (
+        <p className="flex items-center gap-2 text-sm text-ink">
+          <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+          نتأكد من الدفع…
+        </p>
+      )}
+      <div role="status" className={cn('text-sm', note?.ok ? 'text-accent' : 'text-red-300')}>{note?.text ?? ''}</div>
       {requested && (
         <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-night/40 p-3 text-sm shadow-well">
           <span className="min-w-0 flex-1 text-ink">طلبت باقة {requested.name_ar}. تتواصل معك الإدارة لإتمام الدفع.</span>
@@ -72,16 +134,37 @@ export function PlanPicker({ plans, initial }: { plans: Plan[]; initial: Account
                   </li>
                 ))}
               </ul>
-              <NeuroButton onClick={() => ask(plan.id)} disabled={busy !== null || asked} tone={plan.recommended && !asked ? 'primary' : 'default'}>
-                {busy === plan.id && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
-                {asked ? 'أُرسل الطلب' : mine ? 'اطلب التجديد' : 'اطلب هذه الباقة'}
+              <NeuroButton
+                onClick={() => (payments ? pay(plan.id) : ask(plan.id))}
+                disabled={busy !== null || asked}
+                tone={plan.recommended && !asked ? 'primary' : 'default'}
+              >
+                {busy === plan.id ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : payments && <CreditCard className="h-4 w-4" aria-hidden />}
+                {payments ? (mine ? 'جدّد لشهر آخر' : 'ادفع عن شهر') : asked ? 'أُرسل الطلب' : mine ? 'اطلب التجديد' : 'اطلب هذه الباقة'}
               </NeuroButton>
             </li>
           );
         })}
       </ul>
-      <p className="text-xs leading-6 text-mist">الأسعار بالدرهم الإماراتي ولا تشمل ضريبة القيمة المضافة (5%).</p>
-      <div role="alert" className="text-sm text-red-300">{error}</div>
+      <p className="text-xs leading-6 text-mist">
+        الأسعار بالدرهم الإماراتي ولا تشمل ضريبة القيمة المضافة (5%)، وتُضاف عند الدفع.
+        {payments && ' الدفع عن شهر واحد في كل مرة عبر صفحة Ziina الآمنة، ولا يُجدَّد تلقائياً ولا نحفظ بيانات بطاقتك.'}
+      </p>
+      {history.length > 0 && (
+        <div className="flex flex-col gap-2">
+          <h3 className="text-sm font-semibold">مدفوعاتك</h3>
+          <ul className="flex flex-col gap-1.5 text-xs text-mist">
+            {history.map(payment => (
+              <li key={payment.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-night/40 px-3 py-2 shadow-well">
+                <span className="text-ink">باقة {payment.plan_name}</span>
+                {payment.paid_from && payment.paid_until && <span>من {day(payment.paid_from)} إلى {day(payment.paid_until)}</span>}
+                {payment.test && <NeuroPill tone="warning">تجريبية</NeuroPill>}
+                <span className="ms-auto tabular-nums text-ink">{MONEY.format(payment.total_fils / 100)} درهم</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </NeuroCard>
   );
 }

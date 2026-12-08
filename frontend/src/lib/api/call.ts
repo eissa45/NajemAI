@@ -1,5 +1,5 @@
 /** Browser-side call to this site's own API: the JSON answer, or an Error carrying its Arabic message. */
-export async function call<T>(url: string, method: 'GET' | 'PUT' | 'DELETE' = 'GET', body?: unknown): Promise<T> {
+export async function call<T>(url: string, method: 'GET' | 'POST' | 'PUT' | 'DELETE' = 'GET', body?: unknown): Promise<T> {
   const response = await fetch(url, {
     method,
     headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },

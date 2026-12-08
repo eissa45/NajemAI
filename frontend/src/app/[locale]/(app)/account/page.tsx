@@ -49,7 +49,7 @@ export default async function AccountPage({ params }: { params: Promise<{ locale
 
       <ContactChannels initial={account} />
       <SavedWorkflows locale={locale} />
-      <PlanPicker plans={plans} initial={account} />
+      <PlanPicker plans={plans} initial={account} payments={account?.payments_enabled ?? false} locale={locale} />
       <AccountActions locale={locale} />
       <DeleteAccount email={user.email} locale={locale} admin={user.role === 'admin'} />
 

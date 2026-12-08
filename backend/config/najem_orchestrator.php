@@ -21,6 +21,15 @@ return [
 
     'vat_rate_percent' => 5,
 
+    // VAT added to a plan's price at checkout. Set to 0 if the business is not VAT registered.
+    'plan_vat_percent' => (float) env('NAJEM_PLAN_VAT_PERCENT', 5),
+
+    // Ziina payment gateway. The token is normally set from the admin panel instead.
+    'ziina' => [
+        'base_url' => env('ZIINA_API_BASE', 'https://api-v2.ziina.com/api'),
+        'token' => env('ZIINA_API_TOKEN'),
+    ],
+
     /*
      * WhatsApp Cloud API credentials for executive approvals. Until all three are
      * set, an escalation is recorded as awaiting manual follow-up and nothing is sent.
