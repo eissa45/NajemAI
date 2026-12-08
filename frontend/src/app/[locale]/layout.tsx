@@ -39,7 +39,7 @@ export default async function LocaleLayout({ children, params }: { children: Rea
     <html lang={locale} dir={DIRECTION[locale]} className={`${readex.variable} ${montserrat.variable} ${playfair.variable}`}>
       <body>
         <a href="#content" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:start-3 focus:z-50 focus:rounded-xl focus:bg-accent focus:px-4 focus:py-2 focus:text-night">
-          انتقل إلى المحتوى
+          {locale === 'en' ? 'Skip to content' : 'انتقل إلى المحتوى'}
         </a>
         {children}
         <Toaster dir={DIRECTION[locale]} theme="dark" position="top-center" richColors closeButton />

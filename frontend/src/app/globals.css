@@ -61,3 +61,225 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/*
+ * Home page opening (components/landing/hero). A tall section with a sticky stage: the
+ * page's scroll position drives the 3D camera. The "static" rules lay the same content
+ * out as an ordinary page, for reduced motion and for browsers without WebGL.
+ */
+.journey {
+  position: relative;
+  height: 440vh;
+  /* Under the floating site bar, so the first screen is the whole opening shot. */
+  margin-top: -4.8125rem;
+  background: #0d0b0e;
+  color: #f7f3ea;
+}
+.journey-stage {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  overflow: hidden;
+}
+/* A floor of shade for the words, and the hand-over to the page's own night below. */
+.journey-stage::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 46%;
+  background: linear-gradient(to top, rgb(13 11 14 / 0.94), rgb(13 11 14 / 0.6) 42%, transparent);
+  pointer-events: none;
+}
+.journey-shot,
+.journey-shot > * {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.journey-canvas {
+  opacity: 0;
+  transition: opacity 0.9s ease;
+}
+.journey[data-live] .journey-canvas {
+  opacity: 1;
+}
+.journey-beat {
+  position: absolute;
+  z-index: 2;
+  transform: translateY(var(--shift, 0px));
+}
+.journey-beat[data-beat='1'],
+.journey-beat[data-beat='3'] {
+  inset: auto 0 0 0;
+  padding: 0 1.25rem clamp(2.25rem, 6.5vh, 4.5rem);
+  text-align: center;
+}
+.journey-beat[data-beat='2'] {
+  inset: auto 0 0 0;
+  padding: 0 1.25rem 4rem;
+}
+.journey-beat[data-beat='2'],
+.journey-beat[data-beat='3'] {
+  opacity: 0;
+  pointer-events: none;
+}
+.journey-hint {
+  margin-top: 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  font-size: 0.8125rem;
+  color: rgb(247 243 234 / 0.6);
+}
+.journey-hint-line {
+  width: 1px;
+  height: 1.75rem;
+  background: linear-gradient(to bottom, transparent, #c8a56a);
+}
+.journey-labels {
+  display: none;
+}
+@media (min-width: 768px) {
+  .journey-beat[data-beat='2'] {
+    inset: 50% auto auto auto;
+    inset-inline-start: 6vw;
+    width: min(27rem, 38vw);
+    padding: 0;
+    transform: translateY(calc(-50% + var(--shift, 0px)));
+  }
+  /* A quiet place behind the sentence while the scene moves. */
+  .journey-beat[data-beat='2']::before {
+    content: '';
+    position: absolute;
+    inset: -6rem -9rem;
+    z-index: -1;
+    background: radial-gradient(closest-side, rgb(13 11 14 / 0.93), rgb(13 11 14 / 0.7) 55%, transparent);
+  }
+  .journey-labels {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+  }
+  .journey-labels li {
+    position: absolute;
+    top: 0;
+    left: 0;
+    opacity: 0;
+    padding-bottom: 0.6rem;
+    text-align: center;
+    white-space: nowrap;
+    will-change: transform;
+  }
+}
+@media (max-width: 767px) {
+  .journey {
+    height: 400vh;
+  }
+  /* On a phone the sentence sits on the floor of the shot; shade it so tiles passing behind stay behind. */
+  .journey-beat[data-beat='2']::before {
+    content: '';
+    position: absolute;
+    inset: -5rem 0 0 0;
+    z-index: -1;
+    background: linear-gradient(to top, rgb(13 11 14 / 0.96), rgb(13 11 14 / 0.86) 62%, transparent);
+  }
+}
+
+/* The same content as an ordinary page over the still drawing. */
+.journey[data-static] {
+  height: auto;
+}
+.journey[data-static] .journey-stage {
+  position: relative;
+  height: auto;
+  overflow: visible;
+}
+.journey[data-static] .journey-stage::after {
+  inset: calc(100svh - 46svh) 0 auto 0;
+  height: 46svh;
+}
+.journey[data-static] .journey-shot {
+  inset: 0 0 auto 0;
+  height: 100svh;
+}
+.journey[data-static] .journey-canvas,
+.journey[data-static] .journey-labels,
+.journey[data-static] .journey-hint {
+  display: none;
+}
+.journey[data-static] .journey-beat {
+  position: relative;
+  inset: auto;
+  width: auto;
+  opacity: 1 !important;
+  transform: none !important;
+  pointer-events: auto !important;
+}
+.journey[data-static] .journey-beat::before {
+  content: none;
+}
+.journey[data-static] .journey-beat[data-beat='1'] {
+  display: flex;
+  min-height: 100svh;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+.journey[data-static] .journey-beat[data-beat='2'],
+.journey[data-static] .journey-beat[data-beat='3'] {
+  margin-inline: auto;
+  max-width: 46rem;
+  padding: 4.5rem 1.25rem;
+  text-align: center;
+}
+@media (prefers-reduced-motion: reduce) {
+  .journey {
+    height: auto;
+  }
+  .journey .journey-stage {
+    position: relative;
+    height: auto;
+    overflow: visible;
+  }
+  .journey .journey-stage::after {
+    inset: calc(100svh - 46svh) 0 auto 0;
+    height: 46svh;
+  }
+  .journey .journey-shot {
+    inset: 0 0 auto 0;
+    height: 100svh;
+  }
+  .journey .journey-canvas,
+  .journey .journey-labels,
+  .journey .journey-hint {
+    display: none;
+  }
+  .journey .journey-beat {
+    position: relative;
+    inset: auto;
+    width: auto;
+    opacity: 1 !important;
+    transform: none !important;
+    pointer-events: auto !important;
+  }
+  .journey .journey-beat::before {
+    content: none;
+  }
+  .journey .journey-beat[data-beat='1'] {
+    display: flex;
+    min-height: 100svh;
+    flex-direction: column;
+    justify-content: flex-end;
+  }
+  .journey .journey-beat[data-beat='2'],
+  .journey .journey-beat[data-beat='3'] {
+    margin-inline: auto;
+    max-width: 46rem;
+    padding: 4.5rem 1.25rem;
+    text-align: center;
+  }
+}

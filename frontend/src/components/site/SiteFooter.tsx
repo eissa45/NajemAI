@@ -1,10 +1,14 @@
 import Link from 'next/link';
 import { NajemBrandMark } from '@/components/branding/NajemBrandMark';
 import { COMPANIES } from '@/lib/agents/catalog';
-import { COMPANY_SHORT } from '@/lib/agents/companyStyle';
+import { COMPANY_SHORT, COMPANY_SHORT_EN } from '@/lib/agents/companyStyle';
+import { APP_LOCALE, siteCopy, siteLocale } from '@/lib/landing/site';
 
 /** Footer panel resting on the aurora horizon. */
 export function SiteFooter({ locale }: { locale: string }) {
+  const site = siteLocale(locale);
+  const english = site === 'en';
+  const t = siteCopy(site).footer;
   return (
     <footer className="relative mt-24 overflow-hidden px-3 pb-3 pt-20">
       <div
@@ -18,34 +22,34 @@ export function SiteFooter({ locale }: { locale: string }) {
       <div className="relative mx-auto grid grid-cols-[minmax(0,1fr)] w-[min(72rem,100%)] gap-10 rounded-panel bg-night/90 p-8 shadow-raised backdrop-blur-xl sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
         <div className="flex flex-col items-start gap-4">
           <NajemBrandMark height={40} />
-          <p className="max-w-xs text-sm leading-7 text-mist">منصة إماراتية لتنسيق الوكلاء الذكيين في المالية والقانون والعمليات.</p>
+          <p className="max-w-xs text-sm leading-7 text-mist">{t.about}</p>
         </div>
-        <FooterColumn title="المنصة">
-          <FooterLink href={`/${locale}/workflow`}>منشئ سير العمل</FooterLink>
-          <FooterLink href={`/${locale}/invoices/audit`}>تدقيق فواتير المشتريات</FooterLink>
-          <FooterLink href={`/${locale}#how`}>كيف يعمل نجم</FooterLink>
-          <FooterLink href={`/${locale}/chat`}>المحادثة</FooterLink>
+        <FooterColumn title={t.platform}>
+          <FooterLink href={`/${APP_LOCALE}/workflow`}>{t.builder}</FooterLink>
+          <FooterLink href={`/${APP_LOCALE}/invoices/audit`}>{t.audit}</FooterLink>
+          <FooterLink href={`/${site}#how`}>{t.how}</FooterLink>
+          <FooterLink href={`/${APP_LOCALE}/chat`}>{t.chat}</FooterLink>
         </FooterColumn>
-        <FooterColumn title="الشركات">
+        <FooterColumn title={t.companies}>
           {COMPANIES.map(company => (
             <li key={company.id} className="flex items-baseline justify-between gap-3 text-sm text-ink/85">
-              <span className="min-w-0 flex-1 truncate">{COMPANY_SHORT[company.id] ?? company.name_ar}</span>
+              <span className="min-w-0 flex-1 truncate">{english ? COMPANY_SHORT_EN[company.id] ?? company.name_en : COMPANY_SHORT[company.id] ?? company.name_ar}</span>
               <span className="shrink-0 tabular-nums text-mist">{company.agent_count}</span>
             </li>
           ))}
         </FooterColumn>
-        <FooterColumn title="الحماية">
-          <li className="text-sm text-ink/85">إخفاء البيانات الشخصية قبل المعالجة</li>
-          <li className="text-sm text-ink/85">نموذج قضائي محلي للعقود والقضايا</li>
-          <li className="text-sm text-ink/85">اعتماد بشري لما يتجاوز الحد</li>
+        <FooterColumn title={t.protection}>
+          {t.protections.map(line => (
+            <li key={line} className="text-sm text-ink/85">{line}</li>
+          ))}
         </FooterColumn>
         <p className="border-t border-white/10 pt-6 text-xs text-mist sm:col-span-2 lg:col-span-4">
-          © {new Date().getFullYear()} نجم للذكاء الاصطناعي
-          <Link href={`/${locale}/plans`} className="ms-4 underline underline-offset-4 transition-colors hover:text-accent">
-            الباقات
+          © {new Date().getFullYear()} {t.owner}
+          <Link href={`/${APP_LOCALE}/plans`} className="ms-4 underline underline-offset-4 transition-colors hover:text-accent">
+            {t.plans}
           </Link>
-          <Link href={`/${locale}/privacy`} className="ms-4 underline underline-offset-4 transition-colors hover:text-accent">
-            سياسة الخصوصية
+          <Link href={`/${APP_LOCALE}/privacy`} className="ms-4 underline underline-offset-4 transition-colors hover:text-accent">
+            {t.privacy}
           </Link>
         </p>
       </div>

@@ -38,3 +38,12 @@ export const COMPANY_SHORT: Record<CompanyId, string> = {
 
 /** Order of the companies everywhere they are listed. */
 export const COMPANY_ORDER: CompanyId[] = ['finance', 'legal', 'operations', 'marketing', 'real_estate'];
+
+/** The same short names in English, for the English home page. */
+export const COMPANY_SHORT_EN: Record<CompanyId, string> = {
+  finance: 'Finance',
+  legal: 'Legal',
+  operations: 'Operations & HR',
+  marketing: 'Marketing',
+  real_estate: 'Real Estate',
+};

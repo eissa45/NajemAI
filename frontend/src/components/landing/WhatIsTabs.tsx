@@ -11,14 +11,16 @@ export type WhatIsTab = {
 };
 
 /** Three plain-language answers to "what does Najem do"; each tab shows a real output beside it. */
-export function WhatIsTabs({ tabs }: { tabs: WhatIsTab[] }) {
+export function WhatIsTabs({ tabs, label, leftToRight = false }: { tabs: WhatIsTab[]; label: string; leftToRight?: boolean }) {
   const [active, setActive] = useState(tabs[0].key);
   const base = useId();
   const current = tabs.find(tab => tab.key === active) ?? tabs[0];
 
   function onKeyDown(event: React.KeyboardEvent<HTMLButtonElement>, index: number) {
     // Right-to-left: ArrowLeft moves forward, ArrowRight moves back.
-    const step = event.key === 'ArrowLeft' ? 1 : event.key === 'ArrowRight' ? -1 : 0;
+    const forward = leftToRight ? 'ArrowRight' : 'ArrowLeft';
+    const back = leftToRight ? 'ArrowLeft' : 'ArrowRight';
+    const step = event.key === forward || event.key === 'ArrowDown' ? 1 : event.key === back || event.key === 'ArrowUp' ? -1 : 0;
     if (!step) return;
     event.preventDefault();
     const next = tabs[(index + step + tabs.length) % tabs.length];
@@ -28,7 +30,7 @@ export function WhatIsTabs({ tabs }: { tabs: WhatIsTab[] }) {
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:gap-10">
-      <div role="tablist" aria-orientation="vertical" aria-label="ما الذي يفعله نجم" className="flex flex-col gap-2">
+      <div role="tablist" aria-orientation="vertical" aria-label={label} className="flex flex-col gap-2">
         {tabs.map((tab, index) => {
           const selected = tab.key === active;
           return (
