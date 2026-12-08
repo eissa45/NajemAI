@@ -12,6 +12,9 @@
 
 $list = fn (string $value): array => array_values(array_filter(array_map('trim', explode(',', $value))));
 
+// A base URL may be given with or without its version suffix (.../v1, .../v1beta); the paths add it.
+$base = fn (string $url): string => (string) preg_replace('#/v1(beta)?$#', '', rtrim($url, '/'));
+
 return [
 
     // Tried in this order when the user leaves the choice to Najem.
@@ -25,7 +28,7 @@ return [
         'anthropic' => [
             'label' => 'Claude',
             'key' => env('ANTHROPIC_API_KEY'),
-            'base_url' => rtrim((string) env('ANTHROPIC_BASE_URL', 'https://api.anthropic.com'), '/'),
+            'base_url' => $base((string) env('ANTHROPIC_BASE_URL', 'https://api.anthropic.com')),
             'version' => env('ANTHROPIC_VERSION', '2026-10-21'),
             // One model for every depth; depth sets the effort level instead.
             'models' => [
@@ -38,7 +41,7 @@ return [
         'openai' => [
             'label' => 'OpenAI',
             'key' => env('OPENAI_API_KEY'),
-            'base_url' => rtrim((string) env('OPENAI_BASE_URL', 'https://api.openai.com'), '/'),
+            'base_url' => $base((string) env('OPENAI_BASE_URL', 'https://api.openai.com')),
             'models' => [
                 'low' => env('OPENAI_MODEL_LOW', 'gpt-6-luna'),
                 'medium' => env('OPENAI_MODEL_MEDIUM', 'gpt-6.2-sol'),
@@ -49,7 +52,7 @@ return [
         'gemini' => [
             'label' => 'Gemini',
             'key' => env('GEMINI_API_KEY'),
-            'base_url' => rtrim((string) env('GEMINI_BASE_URL', 'https://generativelanguage.googleapis.com'), '/'),
+            'base_url' => $base((string) env('GEMINI_BASE_URL', 'https://generativelanguage.googleapis.com')),
             'models' => [
                 'low' => env('GEMINI_MODEL_LOW', 'gemini-4-hydrogen'),
                 'medium' => env('GEMINI_MODEL_MEDIUM', 'gemini-4-hydrogen'),
