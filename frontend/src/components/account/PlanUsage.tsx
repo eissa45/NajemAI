@@ -20,10 +20,8 @@ export function PlanUsage({ usage }: { usage: Usage }) {
       )}
       <Meter label="مسارات الأتمتة المحفوظة" used={usage.workflows.used} limit={usage.workflows.limit} />
       <Meter label="فواتير الشراء هذا الشهر" used={usage.invoices.used} limit={usage.invoices.limit} />
-      {usage.files && usage.files.limit !== 0 && <Meter label="ملفات المنشأة" used={usage.files.used} limit={usage.files.limit} />}
-      {(!usage.legal || !usage.whatsapp || usage.files?.limit === 0) && (
+      {(!usage.legal || !usage.whatsapp) && (
         <ul className="flex flex-col gap-1 text-xs leading-6 text-mist">
-          {usage.files?.limit === 0 && <li>ملفات المنشأة وذاكرتها: من باقة الأعمال فأعلى.</li>}
           {!usage.legal && <li>السياق القانوني على النموذج المحلي: من باقة الأعمال فأعلى.</li>}
           {!usage.whatsapp && <li>تصعيد الاعتماد عبر واتساب: في باقة المؤسسات.</li>}
         </ul>

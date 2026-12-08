@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { AccountActions } from '@/components/account/AccountActions';
-import { MemoryFiles } from '@/components/account/MemoryFiles';
 import { ContactChannels } from '@/components/account/ContactChannels';
 import { DeleteAccount } from '@/components/account/DeleteAccount';
 import { PlanPicker } from '@/components/account/PlanPicker';
@@ -53,7 +52,6 @@ export default async function AccountPage({ params }: { params: Promise<{ locale
       <SavedWorkflows locale={locale} />
       <PlanPicker plans={plans} initial={account} payments={account?.payments_enabled ?? false} locale={locale} />
       {user.role !== 'admin' && <TeamMembers />}
-      {user.role !== 'admin' && <MemoryFiles />}
       <AccountActions locale={locale} />
       <DeleteAccount email={user.email} locale={locale} admin={user.role === 'admin'} />
 
