@@ -5,6 +5,7 @@ import { usePathname, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState, type ComponentType } from 'react';
 import {
   BarChart3,
+  Building2,
   FileSearch,
   FileText,
   LogOut,
@@ -53,7 +54,12 @@ const WORK: Item[] = [
   { href: '/workflow', label: 'منشئ الأتمتة', icon: Workflow },
   { href: '/invoices/audit', label: 'تدقيق الفواتير', icon: FileSearch },
   { href: '/performance', label: 'لوحة الأداء', icon: BarChart3, admin: true },
-  { href: '/settings', label: 'الإعدادات', icon: Settings, admin: true },
+  { href: '/settings', label: 'إعدادات المنشأة', icon: Building2, admin: true },
+];
+
+/** Always under the menu, whichever section is open: account settings for everyone, the admin panel for administrators. */
+const ACCOUNT: Item[] = [
+  { href: '/account', label: 'الإعدادات', icon: Settings },
   { href: '/admin', label: 'لوحة الإدارة', icon: ShieldCheck, admin: true },
 ];
 
@@ -103,7 +109,31 @@ function SidebarView({ locale, user, mode }: { locale: string; user: SessionUser
     return mode === item.mode;
   };
 
-  const items = (section === 'chat' ? CHAT : WORK).filter(item => !item.admin || user.role === 'admin');
+  const allowed = (item: Item) => !item.admin || user.role === 'admin';
+  const items = (section === 'chat' ? CHAT : WORK).filter(allowed);
+  const accountItems = ACCOUNT.filter(allowed);
+
+  const renderItem = (item: Item) => {
+    const current = isCurrent(item);
+    const Icon = item.icon;
+    return (
+      <li key={item.href + item.label}>
+        <Link
+          href={`/${locale}${item.href}`}
+          aria-current={current ? 'page' : undefined}
+          className={cn(
+            'flex items-center gap-3 rounded-[12px] px-3 py-2.5 text-sm transition-colors',
+            current ? 'bg-brand-deep/25 text-ink shadow-[inset_0_0_0_1px_rgb(200_165_106/0.28)]' : 'text-mist hover:bg-white/[0.04] hover:text-ink',
+            item.star && 'font-semibold',
+          )}
+        >
+          <Icon className={cn('h-[18px] w-[18px] shrink-0', item.star ? 'text-accent' : current ? 'text-ink' : 'text-mist')} />
+          <span className="min-w-0 flex-1 truncate">{item.label}</span>
+          {current && <Pulse className="bg-accent text-accent" />}
+        </Link>
+      </li>
+    );
+  };
 
   async function signOut() {
     await fetch('/api/auth/session', { method: 'DELETE' }).catch(() => null);
@@ -136,30 +166,14 @@ function SidebarView({ locale, user, mode }: { locale: string; user: SessionUser
       </div>
 
       <ul role="tabpanel" aria-label={SECTION_LABEL[section]} className="flex flex-col gap-1">
-        {items.map(item => {
-          const current = isCurrent(item);
-          const Icon = item.icon;
-          return (
-            <li key={item.href + item.label}>
-              <Link
-                href={`/${locale}${item.href}`}
-                aria-current={current ? 'page' : undefined}
-                className={cn(
-                  'flex items-center gap-3 rounded-[12px] px-3 py-2.5 text-sm transition-colors',
-                  current ? 'bg-brand-deep/25 text-ink shadow-[inset_0_0_0_1px_rgb(200_165_106/0.28)]' : 'text-mist hover:bg-white/[0.04] hover:text-ink',
-                  item.star && 'font-semibold',
-                )}
-              >
-                <Icon className={cn('h-[18px] w-[18px] shrink-0', item.star ? 'text-accent' : current ? 'text-ink' : 'text-mist')} />
-                <span className="min-w-0 flex-1 truncate">{item.label}</span>
-                {current && <Pulse className="bg-accent text-accent" />}
-              </Link>
-            </li>
-          );
-        })}
+        {items.map(renderItem)}
       </ul>
 
-      <div className="mt-auto flex items-center gap-3 rounded-[14px] p-2.5 shadow-well">
+      <ul aria-label="الحساب" className="mt-auto flex flex-col gap-1 border-t border-white/10 pt-3">
+        {accountItems.map(renderItem)}
+      </ul>
+
+      <div className="flex items-center gap-3 rounded-[14px] p-2.5 shadow-well">
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-royal font-display text-sm text-gold" aria-hidden>
           {(user.name || user.email).trim().charAt(0).toUpperCase()}
         </span>

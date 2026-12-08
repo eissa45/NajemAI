@@ -16,7 +16,7 @@ export async function AdminGate({ children }: { children: ReactNode }) {
         <ShieldAlert className="h-8 w-8 text-accent" aria-hidden />
         <h1 className="text-xl font-semibold">هذه الصفحة للمسؤولين</h1>
         <p className="max-w-sm text-sm leading-7 text-mist">
-          تفتح لحسابات najemai.ae فقط. سجّل الخروج ثم ادخل بحساب المسؤول عبر Google.
+          تفتح لحسابات المسؤولين على najemai.ae فقط. سجّل الخروج ثم ادخل بحساب المسؤول.
         </p>
       </NeuroCard>
     </NeuroSurface>

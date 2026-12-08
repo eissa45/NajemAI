@@ -41,6 +41,9 @@ export function SiteFooter({ locale }: { locale: string }) {
         </FooterColumn>
         <p className="border-t border-white/10 pt-6 text-xs text-mist sm:col-span-2 lg:col-span-4">
           © {new Date().getFullYear()} نجم للذكاء الاصطناعي
+          <Link href={`/${locale}/privacy`} className="ms-4 underline underline-offset-4 transition-colors hover:text-accent">
+            سياسة الخصوصية
+          </Link>
         </p>
       </div>
     </footer>

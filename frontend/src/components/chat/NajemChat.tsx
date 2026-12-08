@@ -238,6 +238,122 @@ export function NajemChat({ locale }: { locale: string }) {
 
   const ModeIcon = MODE_ICON[mode];
 
+  const composer = (
+    <form
+      onSubmit={event => {
+        event.preventDefault();
+        void send();
+      }}
+      className="mx-auto flex w-full max-w-3xl flex-col gap-2"
+    >
+      {(attachments.length > 0 || reading.length > 0) && (
+        <ul className="flex flex-wrap gap-2" aria-label="الملفات المرفقة">
+          {attachments.map(a => (
+            <li key={a.name} className="flex max-w-[16rem] items-center gap-2 rounded-[10px] bg-white/[0.05] py-1 pe-1 ps-3 text-xs text-ink/85">
+              <FileText className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden />
+              <span className="min-w-0 flex-1 truncate" dir="auto" title={a.truncated ? 'الملف طويل، أُخذ أوله فقط' : undefined}>{a.name}</span>
+              <button type="button" onClick={() => setAttachments(list => list.filter(x => x.name !== a.name))} className="rounded-md p-1 text-mist hover:text-ink">
+                <X className="h-3.5 w-3.5" aria-hidden />
+                <span className="sr-only">إزالة {a.name}</span>
+              </button>
+            </li>
+          ))}
+          {reading.map(name => (
+            <li key={name} className="flex max-w-[16rem] items-center gap-2 rounded-[10px] bg-white/[0.03] px-3 py-1.5 text-xs text-mist">
+              <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" aria-hidden />
+              <span className="min-w-0 flex-1 truncate" dir="auto">{name}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {error && <p role="alert" className="text-sm text-red-300">{error}</p>}
+
+
+      {/* One card: the message on top, its controls in a row beneath. */}
+      <div className="flex flex-col gap-2 rounded-[24px] bg-glass p-3 shadow-raised-sm transition-shadow focus-within:shadow-[0_0_0_1px_rgb(200_165_106/0.45)]">
+        <input
+          ref={fileRef}
+          type="file"
+          multiple
+          hidden
+          accept=".pdf,.docx,.xlsx,.pptx,.txt,.csv,.md"
+          onChange={event => void attach(event.target.files)}
+        />
+        <label htmlFor="chat-input" className="sr-only">رسالتك</label>
+        <textarea
+          id="chat-input"
+          ref={inputRef}
+          rows={2}
+          dir="auto"
+          value={input}
+          onChange={event => setInput(event.target.value)}
+          onKeyDown={event => {
+            if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+              event.preventDefault();
+              void send();
+            }
+          }}
+          placeholder={CHAT_MODE_HINT[mode]}
+          className="max-h-48 min-h-[3.25rem] w-full resize-none bg-transparent px-2 pt-1 text-base leading-7 text-ink placeholder:text-mist/70 focus:outline-none [field-sizing:content]"
+        />
+
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <button
+            type="button"
+            onClick={() => fileRef.current?.click()}
+            disabled={busy}
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-mist transition-colors hover:bg-white/[0.06] hover:text-ink disabled:opacity-45"
+          >
+            <Paperclip className="h-5 w-5" aria-hidden />
+            <span className="sr-only">إرفاق ملف PDF أو Word أو Excel أو PowerPoint</span>
+          </button>
+
+          <fieldset className="flex items-center gap-2">
+            <legend className="sr-only">درجة البحث</legend>
+            <span className="hidden text-xs text-mist sm:inline" aria-hidden>درجة البحث</span>
+            <div className="flex gap-1 rounded-full p-1 shadow-well">
+              {DEPTHS.map(d => (
+                <label key={d} title={DEPTH_HINT[d]} className={cn('cursor-pointer rounded-full px-2.5 py-1 text-xs transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent', depth === d ? 'bg-accent/15 text-accent' : 'text-mist hover:text-ink')}>
+                  <input type="radio" name="depth" value={d} aria-label={`${DEPTH_AR[d]}: ${DEPTH_HINT[d]}`} checked={depth === d} onChange={() => setDepth(d)} className="sr-only" />
+                  {DEPTH_AR[d]}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
+          <label className="ms-auto flex min-w-0 items-center gap-2 text-xs text-mist">
+            <span className="shrink-0">النموذج</span>
+            {providers && providers.length === 0 ? (
+              <span className="min-w-0 truncate text-ink/70">لم يُضبط بعد، والإجابة من ملفاتك</span>
+            ) : (
+              <select
+                value={provider}
+                onChange={event => setProvider(event.target.value as ChatProvider)}
+                className="rounded-full bg-abyss px-3 py-1.5 text-xs text-ink shadow-well focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                <option value="auto">تلقائي</option>
+                {(providers ?? []).map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
+              </select>
+            )}
+          </label>
+
+          {busy ? (
+            <button type="button" onClick={() => abortRef.current?.abort()} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/[0.08] text-ink hover:bg-white/[0.12]">
+              <Square className="h-4 w-4" aria-hidden />
+              <span className="sr-only">إيقاف</span>
+            </button>
+          ) : (
+            <button type="submit" disabled={!input.trim() || reading.length > 0} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent text-night shadow-glow transition-colors hover:bg-accent-hover disabled:opacity-40 disabled:shadow-none">
+              <ArrowUp className="h-5 w-5" aria-hidden />
+              <span className="sr-only">إرسال</span>
+            </button>
+          )}
+        </div>
+      </div>
+    </form>
+  );
+
   return (
     <div className="mx-auto flex h-[calc(100dvh-4.25rem)] w-[min(78rem,calc(100%-1.5rem))] gap-4 py-3 lg:h-dvh">
       <section className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-panel bg-night/60 shadow-raised">
@@ -277,7 +393,7 @@ export function NajemChat({ locale }: { locale: string }) {
         {/* Conversation */}
         <div className="relative min-h-0 flex-1 overflow-y-auto px-4 py-6 sm:px-8" aria-live="polite">
           {messages.length === 0 ? (
-            <div className="mx-auto flex max-w-xl flex-col items-center gap-5 pt-[8vh] text-center">
+            <div className="mx-auto flex min-h-full w-full max-w-3xl flex-col items-center justify-center gap-6 text-center">
               <span className="flex h-14 w-14 items-center justify-center rounded-full text-accent shadow-glow">
                 <ModeIcon className="h-6 w-6" aria-hidden />
               </span>
@@ -285,7 +401,8 @@ export function NajemChat({ locale }: { locale: string }) {
                 <h1 className="text-2xl font-semibold">{mode === 'chat' ? 'كيف أساعدك اليوم؟' : CHAT_MODE_AR[mode]}</h1>
                 <p className="mt-2 text-sm leading-7 text-mist">{CHAT_MODE_HINT[mode]}</p>
               </div>
-              <ul className="flex w-full flex-col gap-2">
+              <div className="w-full text-start">{composer}</div>
+              <ul className="flex w-full max-w-xl flex-col gap-2">
                 {SUGGESTIONS[mode].map(s => (
                   <li key={s}>
                     <button type="button" onClick={() => send(s)} disabled={busy} className="w-full rounded-[14px] bg-glass px-4 py-3 text-start text-sm text-ink/85 shadow-raised-sm transition-colors hover:bg-white/[0.07] hover:text-ink">
@@ -313,115 +430,8 @@ export function NajemChat({ locale }: { locale: string }) {
           <div ref={endRef} />
         </div>
 
-        {/* Composer */}
-        <form
-          onSubmit={event => {
-            event.preventDefault();
-            void send();
-          }}
-          className="flex flex-col gap-2 border-t border-white/[0.06] p-3"
-        >
-          {(attachments.length > 0 || reading.length > 0) && (
-            <ul className="flex flex-wrap gap-2" aria-label="الملفات المرفقة">
-              {attachments.map(a => (
-                <li key={a.name} className="flex max-w-[16rem] items-center gap-2 rounded-[10px] bg-white/[0.05] py-1 pe-1 ps-3 text-xs text-ink/85">
-                  <FileText className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden />
-                  <span className="min-w-0 flex-1 truncate" dir="auto" title={a.truncated ? 'الملف طويل، أُخذ أوله فقط' : undefined}>{a.name}</span>
-                  <button type="button" onClick={() => setAttachments(list => list.filter(x => x.name !== a.name))} className="rounded-md p-1 text-mist hover:text-ink">
-                    <X className="h-3.5 w-3.5" aria-hidden />
-                    <span className="sr-only">إزالة {a.name}</span>
-                  </button>
-                </li>
-              ))}
-              {reading.map(name => (
-                <li key={name} className="flex max-w-[16rem] items-center gap-2 rounded-[10px] bg-white/[0.03] px-3 py-1.5 text-xs text-mist">
-                  <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" aria-hidden />
-                  <span className="min-w-0 flex-1 truncate" dir="auto">{name}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-
-          {error && <p role="alert" className="text-sm text-red-300">{error}</p>}
-
-          <div className="flex items-end gap-2 rounded-[18px] p-2 shadow-well">
-            <input
-              ref={fileRef}
-              type="file"
-              multiple
-              hidden
-              accept=".pdf,.docx,.xlsx,.pptx,.txt,.csv,.md"
-              onChange={event => void attach(event.target.files)}
-            />
-            <button
-              type="button"
-              onClick={() => fileRef.current?.click()}
-              disabled={busy}
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] text-mist transition-colors hover:bg-white/[0.06] hover:text-ink disabled:opacity-45"
-            >
-              <Paperclip className="h-5 w-5" aria-hidden />
-              <span className="sr-only">إرفاق ملف PDF أو Word أو Excel أو PowerPoint</span>
-            </button>
-            <label htmlFor="chat-input" className="sr-only">رسالتك</label>
-            <textarea
-              id="chat-input"
-              ref={inputRef}
-              rows={1}
-              dir="auto"
-              value={input}
-              onChange={event => setInput(event.target.value)}
-              onKeyDown={event => {
-                if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
-                  event.preventDefault();
-                  void send();
-                }
-              }}
-              placeholder={CHAT_MODE_HINT[mode]}
-              className="max-h-48 min-h-10 flex-1 resize-none bg-transparent py-2 text-[0.95rem] leading-6 text-ink placeholder:text-mist/70 focus:outline-none [field-sizing:content]"
-            />
-            {busy ? (
-              <button type="button" onClick={() => abortRef.current?.abort()} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-white/[0.08] text-ink hover:bg-white/[0.12]">
-                <Square className="h-4 w-4" aria-hidden />
-                <span className="sr-only">إيقاف</span>
-              </button>
-            ) : (
-              <button type="submit" disabled={!input.trim() || reading.length > 0} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-accent text-night shadow-glow transition-colors hover:bg-accent-hover disabled:opacity-40 disabled:shadow-none">
-                <ArrowUp className="h-5 w-5" aria-hidden />
-                <span className="sr-only">إرسال</span>
-              </button>
-            )}
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <fieldset className="flex items-center gap-2">
-              <legend className="sr-only">درجة البحث</legend>
-              <span className="text-xs text-mist" aria-hidden>درجة البحث</span>
-              <div className="flex gap-1 rounded-[12px] p-1 shadow-well">
-                {DEPTHS.map(d => (
-                  <label key={d} title={DEPTH_HINT[d]} className={cn('cursor-pointer rounded-[9px] px-2.5 py-1 text-xs transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent', depth === d ? 'bg-accent/15 text-accent' : 'text-mist hover:text-ink')}>
-                    <input type="radio" name="depth" value={d} aria-label={`${DEPTH_AR[d]}: ${DEPTH_HINT[d]}`} checked={depth === d} onChange={() => setDepth(d)} className="sr-only" />
-                    {DEPTH_AR[d]}
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-            <label className="flex items-center gap-2 text-xs text-mist">
-              النموذج
-              {providers && providers.length === 0 ? (
-                <span className="text-ink/70">لم يُضبط بعد — الإجابة من ملفاتك</span>
-              ) : (
-                <select
-                  value={provider}
-                  onChange={event => setProvider(event.target.value as ChatProvider)}
-                  className="rounded-[10px] bg-abyss px-2 py-1 text-xs text-ink shadow-well focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                >
-                  <option value="auto">تلقائي</option>
-                  {(providers ?? []).map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
-                </select>
-              )}
-            </label>
-          </div>
-        </form>
+        {/* With a conversation open the composer rests at the bottom; before that it sits mid-screen. */}
+        {messages.length > 0 && <div className="px-3 pb-3 pt-1 sm:px-8">{composer}</div>}
       </section>
 
       {/* History */}
