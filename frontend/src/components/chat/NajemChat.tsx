@@ -20,6 +20,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
+import { DepthPicker } from '@/components/chat/DepthPicker';
 import { Markdown } from '@/components/chat/Markdown';
 import { parseSlides } from '@/lib/chat/slides';
 import { cn } from '@/lib/utils';
@@ -30,9 +31,7 @@ import {
   CHAT_MODES,
   CHAT_MODE_AR,
   CHAT_MODE_HINT,
-  DEPTHS,
   DEPTH_AR,
-  DEPTH_HINT,
   type Attachment,
   type ChatMessage,
   type ChatMode,
@@ -298,7 +297,7 @@ export function NajemChat({ locale }: { locale: string }) {
           className="max-h-48 min-h-[3.25rem] w-full resize-none bg-transparent px-2 pt-1 text-base leading-7 text-ink placeholder:text-mist/70 focus:outline-none [field-sizing:content]"
         />
 
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <div className="relative flex flex-wrap items-center gap-x-3 gap-y-2">
           <button
             type="button"
             onClick={() => fileRef.current?.click()}
@@ -309,34 +308,7 @@ export function NajemChat({ locale }: { locale: string }) {
             <span className="sr-only">إرفاق ملف PDF أو Word أو Excel أو PowerPoint</span>
           </button>
 
-          <fieldset className="flex items-center gap-2">
-            <legend className="sr-only">درجة البحث</legend>
-            <span className="hidden text-xs text-mist sm:inline" aria-hidden>درجة البحث</span>
-            <div className="flex gap-1 rounded-full p-1 shadow-well">
-              {DEPTHS.map(d => (
-                <label key={d} title={DEPTH_HINT[d]} className={cn('cursor-pointer rounded-full px-2.5 py-1 text-xs transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent', depth === d ? 'bg-accent/15 text-accent' : 'text-mist hover:text-ink')}>
-                  <input type="radio" name="depth" value={d} aria-label={`${DEPTH_AR[d]}: ${DEPTH_HINT[d]}`} checked={depth === d} onChange={() => setDepth(d)} className="sr-only" />
-                  {DEPTH_AR[d]}
-                </label>
-              ))}
-            </div>
-          </fieldset>
-
-          <label className="ms-auto flex min-w-0 items-center gap-2 text-xs text-mist">
-            <span className="shrink-0">النموذج</span>
-            {providers && providers.length === 0 ? (
-              <span className="min-w-0 truncate text-ink/70">لم يُضبط بعد، والإجابة من ملفاتك</span>
-            ) : (
-              <select
-                value={provider}
-                onChange={event => setProvider(event.target.value as ChatProvider)}
-                className="rounded-full bg-abyss px-3 py-1.5 text-xs text-ink shadow-well focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-              >
-                <option value="auto">تلقائي</option>
-                {(providers ?? []).map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
-              </select>
-            )}
-          </label>
+          <DepthPicker depth={depth} onDepth={setDepth} provider={provider} onProvider={setProvider} providers={providers} />
 
           {busy ? (
             <button type="button" onClick={() => abortRef.current?.abort()} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/[0.08] text-ink hover:bg-white/[0.12]">
