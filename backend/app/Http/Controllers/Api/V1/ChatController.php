@@ -85,6 +85,7 @@ class ChatController extends Controller
             'attachments' => ['sometimes', 'array', 'max:5'],
             'attachments.*.name' => ['required', 'string', 'max:200'],
             'attachments.*.text' => ['required', 'string', 'max:'.self::MAX_ATTACHMENT_CHARS],
+            'user_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
         ], [
             'messages.required' => 'اكتب رسالتك.',
             'messages.*.content.max' => 'الرسالة أطول من المسموح (20 ألف حرف).',
@@ -107,6 +108,10 @@ class ChatController extends Controller
         $attachments = $data['attachments'] ?? [];
 
         $legal = $this->catalog->legalKeywords($question) !== [];
+        $limits = app(\App\Services\PlanLimits::class);
+        if ($legal && ($refusal = $limits->legalRefusal($limits->userOf($request->input('user_id'))))) {
+            return response()->json(['message' => $refusal, 'limit' => 'legal'], 403);
+        }
         $agents = array_slice($this->catalog->select($question), 0, $settings['agents']);
         $sources = $this->memory->search($question, $mode === 'search' ? max(6, $settings['passages']) : $settings['passages'], $attachments);
 

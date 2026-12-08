@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Models\AutomationWorkflow;
 use App\Services\AgentCatalogService;
+use App\Services\PlanLimits;
 use App\Services\WorkflowSynthesizer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -14,6 +15,7 @@ class OrchestratorController extends Controller
     public function __construct(
         private readonly WorkflowSynthesizer $synthesizer,
         private readonly AgentCatalogService $catalog,
+        private readonly PlanLimits $limits,
     ) {}
 
     public function synthesize(Request $request): JsonResponse
@@ -28,12 +30,22 @@ class OrchestratorController extends Controller
             'user_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
         ]);
 
+        $user = $this->limits->userOf($data['user_id'] ?? null);
+        if ($refusal = $this->limits->workflowRefusal($user)) {
+            return response()->json(['message' => $refusal, 'limit' => 'workflows'], 403);
+        }
+
         $result = $this->synthesizer->synthesize(
             $data['prompt'],
             (bool) ($data['force_local_ollama'] ?? false),
             isset($data['threshold_aed']) ? (int) $data['threshold_aed'] : null,
             $data['agent_ids'] ?? [],
         );
+
+        // A workflow that runs on the local legal model needs a plan that includes it.
+        if ($result['engine']['mode'] === 'ollama_local' && ($refusal = $this->limits->legalRefusal($user))) {
+            return response()->json(['message' => $refusal, 'limit' => 'legal'], 403);
+        }
 
         $workflow = AutomationWorkflow::create([
             'user_id' => $data['user_id'] ?? null,

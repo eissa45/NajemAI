@@ -106,7 +106,7 @@ export function SavedWorkflows({ locale }: { locale: string }) {
                   <span className="font-semibold">حد الاعتماد التلقائي بالدرهم</span>
                   <NeuroInput dir="ltr" inputMode="numeric" value={draft.threshold} onChange={event => setDraft({ ...draft, threshold: event.target.value.replace(/\D/g, '') })} className="text-start tabular-nums" />
                 </label>
-                <p className="text-xs leading-6 text-mist">عند تغيير الوصف أو الحد يعيد نجم اختيار الوكلاء وبناء الخطوات.</p>
+                <p className="text-xs leading-6 text-mist">اكتب 0 ليعمل المسار بدون سقف، فلا ينتظر شيء موافقة. عند تغيير الوصف أو الحد يعيد نجم اختيار الوكلاء وبناء الخطوات.</p>
                 <div className="flex flex-wrap gap-3">
                   <NeuroButton type="submit" tone="primary" disabled={busy}>
                     {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\AutomationWorkflow;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class AccountApiTest extends TestCase
@@ -14,6 +15,8 @@ class AccountApiTest extends TestCase
     public function test_workflows_belong_to_their_owner_and_can_be_edited_and_deleted(): void
     {
         $owner = User::factory()->create();
+        // A plan that includes the local legal model, so the workflow can become a legal one below.
+        $owner->forceFill(['najem_plan_id' => DB::table('najem_plans')->where('slug', 'business')->value('id'), 'najem_plan_until' => now()->addMonth()->toDateString()])->save();
         $other = User::factory()->create();
         $id = $this->postJson('/api/v1/orchestrator/synthesize', ['prompt' => 'تدقيق فواتير الموردين ومطابقة أوامر الشراء', 'user_id' => $owner->id])
             ->assertCreated()->json('workflow_id');

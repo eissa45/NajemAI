@@ -44,12 +44,12 @@ export async function POST(req: NextRequest) {
   if (body.action === 'run_local') {
     const result = await backendRequest<{ response: string }>('ollama/uae-court', {
       method: 'POST',
-      body: { prompt: body.prompt, system: body.system },
+      body: { prompt: body.prompt, system: body.system, user_id: (await currentUser())?.id },
       timeoutMs: 130_000,
     });
     return result.ok
       ? Response.json(result.data)
-      : Response.json({ error: result.message }, { status: result.status === 429 ? 429 : 503 });
+      : Response.json({ error: result.message }, { status: result.status === 429 || result.status === 403 ? result.status : 503 });
   }
 
   const payload = {

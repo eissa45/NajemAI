@@ -45,7 +45,9 @@ final class WorkflowSynthesizer
             ['order' => 3, 'key' => 'agent_core', 'title_ar' => 'نواة الوكلاء', 'title_en' => 'Agent Core',
                 'detail_ar' => count($agents).' وكيل متخصص', 'config' => ['engine' => $engine['mode'], 'model' => $engine['model'], 'agents' => array_column($agents, 'id')]],
             ['order' => 4, 'key' => 'decision_gate', 'title_ar' => 'بوابة القرار', 'title_en' => 'Decision Gate',
-                'detail_ar' => 'حتى '.number_format($threshold).' درهم اعتماد تلقائي، وما فوقها تصعيد واتساب للإدارة',
+                'detail_ar' => $threshold === 0
+                    ? 'بدون سقف: اعتماد تلقائي لكل المبالغ'
+                    : 'حتى '.number_format($threshold).' درهم اعتماد تلقائي، وما فوقها تصعيد واتساب للإدارة',
                 'config' => ['threshold_aed' => $threshold, 'at_or_below' => InvoiceCalculator::AUTO_PASS, 'above' => InvoiceCalculator::ESCALATE_WHATSAPP]],
             ['order' => 5, 'key' => 'system_sync', 'title_ar' => 'مزامنة الأنظمة', 'title_en' => 'System Sync',
                 'detail_ar' => 'ترحيل قيود متوازنة إلى دفتر الأستاذ', 'config' => ['target' => 'ledger']],

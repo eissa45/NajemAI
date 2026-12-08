@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server';
-import { userGuard } from '@/lib/admin/session';
+import { currentUser, userGuard } from '@/lib/admin/session';
 import { z } from 'zod';
 import { backendRequest } from '@/lib/api/client';
 import { calculateInvoice, MAX_QUANTITY, MAX_UNIT_PRICE, postResultFromWire, totalsFromWire } from '@/lib/invoices/invoiceMath';
@@ -58,7 +58,7 @@ export async function POST(req: NextRequest) {
   const { invoice_date, ...header } = body.invoice;
   const result = await backendRequest<PostLedgerResultWire>('invoices/post-ledger', {
     method: 'POST',
-    body: { lines: body.lines, invoice: { ...header, invoice_date: invoice_date || null } },
+    body: { lines: body.lines, invoice: { ...header, invoice_date: invoice_date || null }, user_id: (await currentUser())?.id },
     timeoutMs: 30_000,
   });
   if (result.ok) return Response.json(postResultFromWire(result.data), { status: 201 });
@@ -66,6 +66,7 @@ export async function POST(req: NextRequest) {
   const reference = (result.data as { reference?: unknown } | undefined)?.reference;
   return Response.json(
     { error: result.message, ...(typeof reference === 'string' ? { reference } : {}) },
-    { status: result.status === 409 || result.status === 422 ? result.status : 503 },
+    // 403: the plan's monthly invoice limit is used up; the message says so.
+    { status: [403, 409, 422].includes(result.status) ? result.status : 503 },
   );
 }

@@ -5,6 +5,7 @@ import { Check, CreditCard, Loader2 } from 'lucide-react';
 import { NeuroButton, NeuroCard, NeuroPill } from '@/components/neuromorphic/NeuroPrimitives';
 import { call, messageOf } from '@/lib/api/call';
 import { cn } from '@/lib/utils';
+import { PlanUsage } from '@/components/account/PlanUsage';
 import type { Account, PaymentRow, Plan } from '@/types/account';
 
 const DAY = new Intl.DateTimeFormat('ar-AE-u-nu-latn', { dateStyle: 'long' });
@@ -96,6 +97,7 @@ export function PlanPicker({ plans, initial, payments, locale }: { plans: Plan[]
             ? 'لم تُفعّل باقة لحسابك بعد. اختر باقة وادفع عن شهر، فتُفعّل فور تأكيد الدفع.'
             : 'لم تُفعّل باقة لحسابك بعد. اختر باقة، وتُفعّلها الإدارة بعد تأكيد الدفع.'}
       </p>
+      {account?.usage && <PlanUsage usage={account.usage} />}
       {busy === 'confirm' && (
         <p className="flex items-center gap-2 text-sm text-ink">
           <Loader2 className="h-4 w-4 animate-spin" aria-hidden />

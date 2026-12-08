@@ -221,6 +221,9 @@ export function WorkflowSynthesizer() {
                 className="w-32 min-w-0 shrink text-left tabular-nums"
               />
             </label>
+            <NeuroButton active={threshold === 0} onClick={() => setThreshold(value => (value === 0 ? NAJEM_CATALOG.routing.threshold_aed : 0))}>
+              بدون سقف
+            </NeuroButton>
             {(prompt || files.length > 0 || pinned.length > 0) && (
               <NeuroButton onClick={cancel} disabled={busy} className="ms-auto">
                 <X className="h-4 w-4" />

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Models\AutomationWorkflow;
 use App\Services\AgentCatalogService;
+use App\Services\PlanLimits;
 use App\Services\WorkflowSynthesizer;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -20,6 +21,7 @@ class WorkflowController extends Controller
     public function __construct(
         private readonly WorkflowSynthesizer $synthesizer,
         private readonly AgentCatalogService $catalog,
+        private readonly PlanLimits $limits,
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -55,6 +57,12 @@ class WorkflowController extends Controller
         if ($prompt !== $record->prompt_masked || $threshold !== $record->threshold_aed) {
             // The description or the limit changed: build the steps again from the new values.
             $result = $this->synthesizer->synthesize($prompt, $record->engine === 'ollama_local' && ! $record->legal_context, $threshold);
+            // Turning a saved workflow into a legal one needs a plan that includes the local model.
+            $becomesLocal = $result['engine']['mode'] === 'ollama_local' && $record->engine !== 'ollama_local';
+            $owner = $actor['admin'] ? null : $this->limits->userOf($actor['id']);
+            if ($becomesLocal && ($refusal = $this->limits->legalRefusal($owner))) {
+                return response()->json(['message' => $refusal, 'limit' => 'legal'], 403);
+            }
             $record->fill([
                 'prompt_masked' => $result['prompt_masked'],
                 'engine' => $result['engine']['mode'],

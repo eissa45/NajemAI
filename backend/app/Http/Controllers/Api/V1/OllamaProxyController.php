@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Services\PlanLimits;
 use App\Services\PrivacyGuardService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -20,14 +21,18 @@ class OllamaProxyController extends Controller
 {
     private const UNAVAILABLE = 'النموذج القضائي المحلي غير متاح حالياً. يرجى المحاولة لاحقاً.';
 
-    public function __construct(private readonly PrivacyGuardService $privacy) {}
+    public function __construct(private readonly PrivacyGuardService $privacy, private readonly PlanLimits $limits) {}
 
     public function generate(Request $request): JsonResponse
     {
         $data = $request->validate([
             'prompt' => ['required', 'string', 'min:3', 'max:20000'],
             'system' => ['sometimes', 'nullable', 'string', 'max:4000'],
+            'user_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
         ]);
+        if ($refusal = $this->limits->legalRefusal($this->limits->userOf($data['user_id'] ?? null))) {
+            return response()->json(['message' => $refusal, 'limit' => 'legal'], 403);
+        }
 
         $config = config('najem_orchestrator.ollama');
 

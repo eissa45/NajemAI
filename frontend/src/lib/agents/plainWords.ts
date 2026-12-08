@@ -52,7 +52,9 @@ export function stageSentence(key: StageKey, dag: WorkflowDag, setup: WorkflowSe
         ? `ينفّذه ${dag.agents[0].name_ar}.`
         : `ينفّذه ${dag.agents.length} وكلاء: ${dag.agents.map(a => a.name_ar).join('، ')}.`;
     case 'decision_gate':
-      return `ما لا يتجاوز ${aed(dag.threshold_aed)} درهم يمضي تلقائياً، وما يتجاوزه ينتظر موافقتك على واتساب.`;
+      return dag.threshold_aed === 0
+        ? 'بدون سقف للمبلغ: كل شيء يمضي تلقائياً دون انتظار موافقة.'
+        : `ما لا يتجاوز ${aed(dag.threshold_aed)} درهم يمضي تلقائياً، وما يتجاوزه ينتظر موافقتك على واتساب.`;
     case 'system_sync':
       return 'تُحفظ النتيجة في أنظمتك: دفتر الأستاذ أو الأرشيف أو لوحة المتابعة.';
     case 'notification':

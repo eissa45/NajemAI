@@ -244,7 +244,9 @@ export function auditInvoice(
     'OPS-004',
     totals.decision === 'AUTO_PASS' ? 'ok' : 'warning',
     totals.decision === 'AUTO_PASS'
-      ? `الإجمالي ${formatAed(totals.grand_total)} ضمن حد الاعتماد التلقائي (${formatAed(totals.threshold_aed)}).`
+      ? totals.threshold_aed === 0
+        ? `الإجمالي ${formatAed(totals.grand_total)} يُعتمد تلقائياً؛ لا سقف للاعتماد.`
+        : `الإجمالي ${formatAed(totals.grand_total)} ضمن حد الاعتماد التلقائي (${formatAed(totals.threshold_aed)}).`
       : `الإجمالي ${formatAed(totals.grand_total)} يتجاوز ${formatAed(totals.threshold_aed)}؛ تُصعّد للإدارة عبر واتساب قبل الترحيل.`,
   );
 

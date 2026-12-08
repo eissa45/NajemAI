@@ -68,7 +68,8 @@ final class InvoiceCalculator
             'vat_total_fils' => $vat,
             'grand_total_fils' => $grand,
             'threshold_aed' => $threshold,
-            'decision' => $grand <= $threshold * 100 ? self::AUTO_PASS : self::ESCALATE_WHATSAPP,
+            // A threshold of 0 means no ceiling: nothing is escalated.
+            'decision' => $threshold === 0 || $grand <= $threshold * 100 ? self::AUTO_PASS : self::ESCALATE_WHATSAPP,
         ];
     }
 

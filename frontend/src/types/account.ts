@@ -19,6 +19,18 @@ export interface Account {
   plan_active: boolean;
   requested_plan_id: number | null;
   payments_enabled: boolean;
+  usage?: Usage;
+}
+
+/** What the account has used against its plan's limits; a null limit means no limit. */
+export interface Usage {
+  tier: string;
+  tier_name: string;
+  unlimited: boolean;
+  workflows: { used: number; limit: number | null };
+  invoices: { used: number; limit: number | null };
+  legal: boolean;
+  whatsapp: boolean;
 }
 
 export interface SavedWorkflow {

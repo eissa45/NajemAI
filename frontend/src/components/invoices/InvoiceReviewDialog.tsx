@@ -91,7 +91,9 @@ export function InvoiceReviewDialog({
             {escalate ? <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" aria-hidden /> : <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" aria-hidden />}
             {escalate
               ? `الإجمالي يتجاوز ${formatAed(totals.threshold_aed)} درهم: تُحفظ الفاتورة بانتظار اعتماد الإدارة ويُرسل طلب واتساب، ولا تُرحّل قبل الاعتماد.`
-              : `ضمن حد الاعتماد التلقائي (${formatAed(totals.threshold_aed)} درهم): تُرحّل مباشرة إلى دفتر الأستاذ.`}
+              : totals.threshold_aed === 0
+                ? 'لا سقف للاعتماد: تُرحّل مباشرة إلى دفتر الأستاذ.'
+                : `ضمن حد الاعتماد التلقائي (${formatAed(totals.threshold_aed)} درهم): تُرحّل مباشرة إلى دفتر الأستاذ.`}
           </p>
 
           <section className="flex flex-col gap-2" aria-label="حماية البيانات">

@@ -7,6 +7,7 @@ use App\Models\AutomationWorkflow;
 use App\Models\NajemPlan;
 use App\Models\User;
 use App\Services\Payments\ZiinaService;
+use App\Services\PlanLimits;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -177,6 +178,7 @@ class AccountController extends Controller
             'plan_active' => $plan !== null && $until !== null && $until >= now()->toDateString(),
             'requested_plan_id' => $user->najem_plan_request,
             'payments_enabled' => app(ZiinaService::class)->configured(),
+            'usage' => app(PlanLimits::class)->usage($user),
         ];
     }
 

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Models\PurchaseInvoice;
 use App\Services\InvoiceCalculator;
+use App\Services\PlanLimits;
 use App\Services\PrivacyGuardService;
 use App\Services\WhatsAppEscalationService;
 use Illuminate\Http\JsonResponse;
@@ -24,6 +25,7 @@ class InvoiceAuditController extends Controller
     public function __construct(
         private readonly PrivacyGuardService $privacy,
         private readonly WhatsAppEscalationService $whatsapp,
+        private readonly PlanLimits $limits,
     ) {}
 
     public function recalculate(Request $request): JsonResponse
@@ -47,11 +49,14 @@ class InvoiceAuditController extends Controller
             'invoice.invoice_date' => ['nullable', 'date'],
             'invoice.po_reference' => ['nullable', 'string', 'max:64'],
             'invoice.notes' => ['nullable', 'string', 'max:2000'],
+            // Set by the BFF from the session; the plan's monthly limit is counted against it.
+            'user_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
         ], [
             'invoice.supplier_trn.regex' => 'الرقم الضريبي للمورد يجب أن يتكون من 15 رقماً.',
         ]);
 
         $header = $data['invoice'];
+        $user = $this->limits->userOf($data['user_id'] ?? null);
         $duplicate = PurchaseInvoice::where('supplier_trn', $header['supplier_trn'])
             ->where('invoice_number', $header['invoice_number'])
             ->first(['reference', 'status']);
@@ -65,12 +70,16 @@ class InvoiceAuditController extends Controller
             return response()->json(['message' => $message, 'reference' => $duplicate->reference], 409);
         }
 
+        if ($refusal = $this->limits->invoiceRefusal($user)) {
+            return response()->json(['message' => $refusal, 'limit' => 'invoices'], 403);
+        }
+
         // Totals are always recomputed here; whatever the browser displayed is not trusted.
         $totals = $this->calculator()->calculate($data['lines']);
         $escalate = $totals['decision'] === InvoiceCalculator::ESCALATE_WHATSAPP;
         $ledger = $this->ledgerEntries($totals);
 
-        $invoice = DB::transaction(function () use ($header, $totals, $escalate, $ledger) {
+        $invoice = DB::transaction(function () use ($header, $totals, $escalate, $ledger, $user) {
             $invoice = PurchaseInvoice::create([
                 'supplier_name' => $this->privacy->mask($header['supplier_name']),
                 'supplier_trn' => $header['supplier_trn'],
@@ -87,7 +96,7 @@ class InvoiceAuditController extends Controller
                 'ledger_entries' => $ledger,
                 'notes_masked' => isset($header['notes']) ? $this->privacy->mask($header['notes']) : null,
             ]);
-            $invoice->update(['reference' => sprintf('NJM-%s-%06d', now()->format('Ymd'), $invoice->id)]);
+            $invoice->forceFill(['user_id' => $user?->id, 'reference' => sprintf('NJM-%s-%06d', now()->format('Ymd'), $invoice->id)])->save();
 
             foreach ($totals['lines'] as $position => $line) {
                 $invoice->lineItems()->create([
@@ -100,8 +109,11 @@ class InvoiceAuditController extends Controller
         });
 
         // Sent after the commit, so a slow or failing WhatsApp call never rolls back the books.
+        // Plans without WhatsApp escalation leave the request for the administrators' panel.
         if ($escalate) {
-            $invoice->update(['escalation_status' => $this->whatsapp->escalate($invoice)]);
+            $invoice->update(['escalation_status' => $this->limits->whatsappAllowed($user)
+                ? $this->whatsapp->escalate($invoice)
+                : WhatsAppEscalationService::NOT_CONFIGURED]);
         }
 
         return response()->json([

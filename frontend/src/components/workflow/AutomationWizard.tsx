@@ -45,7 +45,8 @@ const AREA_HINT: Record<TemplateArea, string> = {
   operations: 'المشتريات، المخزون، الشحن، الجودة',
 };
 
-const THRESHOLDS = [10_000, 50_000, 100_000, 250_000];
+// 0 means no ceiling: nothing waits for approval.
+const THRESHOLDS = [10_000, 50_000, 100_000, 250_000, 0];
 
 const STEPS = ['المجال', 'المهمة', 'التفاصيل'];
 
@@ -166,7 +167,7 @@ export function AutomationWizard({
           <Choice
             label="ما المبلغ الذي يحتاج موافقتك؟"
             value={String(threshold)}
-            options={Object.fromEntries(THRESHOLDS.map(v => [String(v), `أكثر من ${v.toLocaleString('en-US')} درهم`]))}
+            options={Object.fromEntries(THRESHOLDS.map(v => [String(v), v === 0 ? 'بدون سقف' : `أكثر من ${v.toLocaleString('en-US')} درهم`]))}
             onChange={v => setThreshold(Number(v))}
           />
 

@@ -24,6 +24,19 @@ return [
     // VAT added to a plan's price at checkout. Set to 0 if the business is not VAT registered.
     'plan_vat_percent' => (float) env('NAJEM_PLAN_VAT_PERCENT', 5),
 
+    /*
+     * What each plan allows, keyed by plan slug; "trial" is an account with no paid plan in
+     * force. null means no limit. Keep these in step with the features each plan lists.
+     * workflows: saved automation workflows. invoices: purchase invoices submitted per month.
+     * legal: questions and workflows on the local legal model. whatsapp: approval escalation.
+     */
+    'plan_limits' => [
+        'trial' => ['workflows' => 3, 'invoices' => 5, 'legal' => false, 'whatsapp' => false],
+        'starter' => ['workflows' => 10, 'invoices' => 50, 'legal' => false, 'whatsapp' => false],
+        'business' => ['workflows' => 50, 'invoices' => 300, 'legal' => true, 'whatsapp' => false],
+        'enterprise' => ['workflows' => null, 'invoices' => 1500, 'legal' => true, 'whatsapp' => true],
+    ],
+
     // Ziina payment gateway. The token is normally set from the admin panel instead.
     'ziina' => [
         'base_url' => env('ZIINA_API_BASE', 'https://api-v2.ziina.com/api'),

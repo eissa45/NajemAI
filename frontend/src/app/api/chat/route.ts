@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server';
-import { userGuard } from '@/lib/admin/session';
+import { currentUser, userGuard } from '@/lib/admin/session';
 import { backendRequest } from '@/lib/api/client';
 import { firstError } from '@/types/settings';
 import { CHAT_MODES, CHAT_PROVIDERS, DEPTHS, type ChatReply } from '@/types/chat';
@@ -39,6 +39,7 @@ export async function POST(req: NextRequest) {
       depth: pick(body.depth, DEPTHS, 'medium'),
       mode: pick(body.mode, CHAT_MODES, 'chat'),
       provider: pick(body.provider, CHAT_PROVIDERS, 'auto'),
+      user_id: (await currentUser())?.id,
     },
     // Several providers may be tried in turn at the deepest level.
     timeoutMs: 600_000,

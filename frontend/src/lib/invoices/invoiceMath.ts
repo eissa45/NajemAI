@@ -36,7 +36,8 @@ export function calculateInvoice(lines: InvoiceLine[], thresholdAed = DEFAULT_TH
   });
 
   const grand = subtotal + vat;
-  const decision: Decision = grand <= thresholdAed * 100 ? 'AUTO_PASS' : 'ESCALATE_WHATSAPP';
+  // A threshold of 0 means no ceiling: nothing is escalated.
+  const decision: Decision = thresholdAed === 0 || grand <= thresholdAed * 100 ? 'AUTO_PASS' : 'ESCALATE_WHATSAPP';
 
   return {
     currency: 'AED',

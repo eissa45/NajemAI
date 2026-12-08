@@ -79,10 +79,13 @@ export function SandboxModal({ dag, onClose }: { dag: WorkflowDag; onClose: () =
       }
       case 'decision_gate': {
         const total = Number(parsed.grand_total_aed ?? 0);
-        const escalate = total > dag.threshold_aed;
+        // A limit of 0 means no ceiling.
+        const escalate = dag.threshold_aed > 0 && total > dag.threshold_aed;
         write(escalate
           ? `الإجمالي ${total.toLocaleString('en-US')} درهم يتجاوز الحد: تصعيد واتساب للإدارة (محاكاة، لم يُرسل شيء).`
-          : `الإجمالي ${total.toLocaleString('en-US')} درهم ضمن الحد: اعتماد تلقائي.`);
+          : dag.threshold_aed === 0
+            ? `الإجمالي ${total.toLocaleString('en-US')} درهم: اعتماد تلقائي، فلا سقف لهذا المسار.`
+            : `الإجمالي ${total.toLocaleString('en-US')} درهم ضمن الحد: اعتماد تلقائي.`);
         return 'done';
       }
       case 'system_sync':

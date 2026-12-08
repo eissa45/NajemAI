@@ -75,7 +75,7 @@ export function buildDag(
     { order: 1, key: 'trigger', title_ar: 'المشغّل', title_en: 'Trigger', detail_ar: 'رفع ملف أو استدعاء Webhook', config: { sources: ['upload', 'webhook'] } },
     { order: 2, key: 'privacy_guard', title_ar: 'حارس الخصوصية', title_en: 'Privacy Guard', detail_ar: 'إخفاء رقم الهوية الإماراتية والآيبان قبل أي معالجة', config: { mask: ['emirates_id', 'uae_iban'] } },
     { order: 3, key: 'agent_core', title_ar: 'نواة الوكلاء', title_en: 'Agent Core', detail_ar: `${agents.length} وكيل متخصص`, config: { engine: engine.mode, model: engine.model, agents: agents.map(a => a.id) } },
-    { order: 4, key: 'decision_gate', title_ar: 'بوابة القرار', title_en: 'Decision Gate', detail_ar: `حتى ${threshold.toLocaleString('en-US')} درهم اعتماد تلقائي، وما فوقها تصعيد واتساب للإدارة`, config: { threshold_aed: threshold, at_or_below: 'AUTO_PASS', above: 'ESCALATE_WHATSAPP' } },
+    { order: 4, key: 'decision_gate', title_ar: 'بوابة القرار', title_en: 'Decision Gate', detail_ar: threshold === 0 ? 'بدون سقف: اعتماد تلقائي لكل المبالغ' : `حتى ${threshold.toLocaleString('en-US')} درهم اعتماد تلقائي، وما فوقها تصعيد واتساب للإدارة`, config: { threshold_aed: threshold, at_or_below: 'AUTO_PASS', above: 'ESCALATE_WHATSAPP' } },
     { order: 5, key: 'system_sync', title_ar: 'مزامنة الأنظمة', title_en: 'System Sync', detail_ar: 'ترحيل قيود متوازنة إلى دفتر الأستاذ', config: { target: 'ledger' } },
     { order: 6, key: 'notification', title_ar: 'الإشعار', title_en: 'Notification', detail_ar: 'واتساب وسلاك ولوحة المتابعة', config: { channels: ['whatsapp', 'slack', 'dashboard'] } },
   ];
