@@ -129,4 +129,52 @@ class PlanLimitsTest extends TestCase
         $this->postJson('/api/v1/orchestrator/synthesize', ['prompt' => self::PLAIN, 'threshold_aed' => 0])
             ->assertCreated()->assertJsonPath('threshold_aed', 0)->assertJsonPath('stages.3.detail_ar', 'بدون سقف: اعتماد تلقائي لكل المبالغ');
     }
+
+    public function test_a_plan_covers_a_number_of_users_who_share_its_limits(): void
+    {
+        $starter = $this->on('starter');
+        $this->postJson('/api/v1/account/team', ['user_id' => $starter->id, 'email' => 'a@example.test'])
+            ->assertStatus(403)->assertJsonPath('limit', 'seats');
+
+        $holder = $this->on('business');
+        $this->postJson('/api/v1/account/team', ['user_id' => $holder->id, 'email' => $holder->email])->assertStatus(422);
+        $member = User::factory()->create(['email' => 'Member@Example.test']);
+        $this->postJson('/api/v1/account/team', ['user_id' => $holder->id, 'email' => ' member@example.test'])
+            ->assertCreated()->assertJsonPath('seats', ['used' => 2, 'limit' => 5])
+            ->assertJsonPath('members.0.joined', true)->assertJsonPath('members.0.covered', true);
+        // An email belongs to one team, and a member cannot build a team of their own plan-less account.
+        $this->postJson('/api/v1/account/team', ['user_id' => $this->on('business')->id, 'email' => 'member@example.test'])->assertStatus(422);
+        $this->postJson('/api/v1/account/team', ['user_id' => $member->id, 'email' => 'x@example.test'])->assertStatus(403);
+
+        foreach (range(1, 3) as $n) {
+            $this->postJson('/api/v1/account/team', ['user_id' => $holder->id, 'email' => "m$n@example.test"])->assertCreated();
+        }
+        $this->postJson('/api/v1/account/team', ['user_id' => $holder->id, 'email' => 'm4@example.test'])
+            ->assertStatus(403)->assertJsonPath('limit', 'seats');
+
+        // The member works under the holder's plan, and usage is counted across the team.
+        $this->postJson('/api/v1/orchestrator/synthesize', ['prompt' => self::LEGAL, 'user_id' => $member->id])->assertCreated();
+        $this->postJson('/api/v1/orchestrator/synthesize', ['prompt' => self::PLAIN, 'user_id' => $holder->id])->assertCreated();
+        $this->getJson("/api/v1/account?user_id={$member->id}")->assertOk()
+            ->assertJsonPath('usage.tier', 'business')->assertJsonPath('usage.team_owner', $holder->name)
+            ->assertJsonPath('usage.workflows', ['used' => 2, 'limit' => 50])->assertJsonPath('usage.seats', ['used' => 5, 'limit' => 5]);
+        $this->getJson("/api/v1/account/team?user_id={$member->id}")->assertJsonPath('member_of.name', $holder->name)->assertJsonPath('member_of.covered', true);
+
+        // When the holder's plan ends, the member is on the trial again.
+        $holder->forceFill(['najem_plan_until' => now()->subDay()->toDateString()])->save();
+        $this->getJson("/api/v1/account?user_id={$member->id}")->assertJsonPath('usage.tier', 'trial')->assertJsonPath('usage.team_owner', null);
+        $this->postJson('/api/v1/orchestrator/synthesize', ['prompt' => self::LEGAL, 'user_id' => $member->id])->assertStatus(403);
+        $holder->forceFill(['najem_plan_until' => now()->addMonth()->toDateString()])->save();
+
+        // The holder removes a member; a member can leave.
+        $first = $this->getJson("/api/v1/account/team?user_id={$holder->id}")->json('members.1.id');
+        $this->deleteJson("/api/v1/account/team/{$first}?user_id={$member->id}")->assertNotFound();
+        $this->deleteJson("/api/v1/account/team/{$first}?user_id={$holder->id}")->assertOk()->assertJsonPath('seats.used', 4);
+        $this->deleteJson("/api/v1/account/team/membership?user_id={$member->id}")->assertOk()->assertJsonPath('member_of', null);
+        $this->getJson("/api/v1/account?user_id={$member->id}")->assertJsonPath('usage.tier', 'trial');
+
+        // Deleting the holder's account removes its team.
+        $this->deleteJson('/api/v1/account', ['user_id' => $holder->id, 'confirm_email' => $holder->email])->assertOk();
+        $this->assertSame(0, \Illuminate\Support\Facades\DB::table('najem_team_members')->count());
+    }
 }

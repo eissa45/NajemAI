@@ -29,8 +29,17 @@ export interface Usage {
   unlimited: boolean;
   workflows: { used: number; limit: number | null };
   invoices: { used: number; limit: number | null };
+  seats?: { used: number; limit: number | null };
+  /** The plan holder's name when the account works under someone else's plan. */
+  team_owner?: string | null;
   legal: boolean;
   whatsapp: boolean;
+}
+
+export interface Team {
+  seats: { used: number; limit: number };
+  members: { id: number; email: string; name: string | null; joined: boolean; covered: boolean }[];
+  member_of: { name: string; covered: boolean } | null;
 }
 
 export interface SavedWorkflow {

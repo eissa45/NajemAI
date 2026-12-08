@@ -29,12 +29,13 @@ return [
      * force. null means no limit. Keep these in step with the features each plan lists.
      * workflows: saved automation workflows. invoices: purchase invoices submitted per month.
      * legal: questions and workflows on the local legal model. whatsapp: approval escalation.
+     * seats: users the plan covers, its holder included; usage is counted across them.
      */
     'plan_limits' => [
-        'trial' => ['workflows' => 3, 'invoices' => 5, 'legal' => false, 'whatsapp' => false],
-        'starter' => ['workflows' => 10, 'invoices' => 50, 'legal' => false, 'whatsapp' => false],
-        'business' => ['workflows' => 50, 'invoices' => 300, 'legal' => true, 'whatsapp' => false],
-        'enterprise' => ['workflows' => null, 'invoices' => 1500, 'legal' => true, 'whatsapp' => true],
+        'trial' => ['seats' => 1, 'workflows' => 3, 'invoices' => 5, 'legal' => false, 'whatsapp' => false],
+        'starter' => ['seats' => 1, 'workflows' => 10, 'invoices' => 50, 'legal' => false, 'whatsapp' => false],
+        'business' => ['seats' => 5, 'workflows' => 50, 'invoices' => 300, 'legal' => true, 'whatsapp' => false],
+        'enterprise' => ['seats' => 20, 'workflows' => null, 'invoices' => 1500, 'legal' => true, 'whatsapp' => true],
     ],
 
     // Ziina payment gateway. The token is normally set from the admin panel instead.

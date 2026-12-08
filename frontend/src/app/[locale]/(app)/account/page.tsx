@@ -5,6 +5,7 @@ import { ContactChannels } from '@/components/account/ContactChannels';
 import { DeleteAccount } from '@/components/account/DeleteAccount';
 import { PlanPicker } from '@/components/account/PlanPicker';
 import { SavedWorkflows } from '@/components/account/SavedWorkflows';
+import { TeamMembers } from '@/components/account/TeamMembers';
 import { NeuroCard, NeuroSurface } from '@/components/neuromorphic/NeuroPrimitives';
 import { currentUser } from '@/lib/admin/session';
 import { accountOf, activePlans } from '@/lib/plans';
@@ -50,6 +51,7 @@ export default async function AccountPage({ params }: { params: Promise<{ locale
       <ContactChannels initial={account} />
       <SavedWorkflows locale={locale} />
       <PlanPicker plans={plans} initial={account} payments={account?.payments_enabled ?? false} locale={locale} />
+      {user.role !== 'admin' && <TeamMembers />}
       <AccountActions locale={locale} />
       <DeleteAccount email={user.email} locale={locale} admin={user.role === 'admin'} />
 

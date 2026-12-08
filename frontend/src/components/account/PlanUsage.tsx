@@ -14,6 +14,10 @@ export function PlanUsage({ usage }: { usage: Usage }) {
       <h3 className="text-sm font-semibold">
         {usage.tier === 'trial' ? 'استخدامك في التجربة المجانية' : `استخدامك في باقة ${usage.tier_name}`}
       </h3>
+      {usage.team_owner && <p className="text-xs leading-6 text-mist">تعمل ضمن باقة {usage.team_owner}، والحدود محسوبة على الفريق كله.</p>}
+      {usage.seats && usage.seats.limit !== null && usage.seats.limit > 1 && (
+        <Meter label="المستخدمون" used={usage.seats.used} limit={usage.seats.limit} />
+      )}
       <Meter label="مسارات الأتمتة المحفوظة" used={usage.workflows.used} limit={usage.workflows.limit} />
       <Meter label="فواتير الشراء هذا الشهر" used={usage.invoices.used} limit={usage.invoices.limit} />
       {(!usage.legal || !usage.whatsapp) && (

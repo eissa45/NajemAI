@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\V1\InvoiceAuditController;
 use App\Http\Controllers\Api\V1\OllamaProxyController;
 use App\Http\Controllers\Api\V1\OrchestratorController;
 use App\Http\Controllers\Api\V1\SettingsController;
+use App\Http\Controllers\Api\V1\TeamController;
 use App\Http\Middleware\EnsureOrchestratorToken;
 use Illuminate\Support\Facades\Route;
 
@@ -94,6 +95,12 @@ Route::prefix('v1')
         Route::put('account', [AccountController::class, 'update'])->name('account.update');
         Route::delete('account', [AccountController::class, 'destroy'])->name('account.destroy');
         Route::put('account/plan-request', [AccountController::class, 'requestPlan'])->name('account.plan-request');
+
+        // The users a plan covers: its holder adds the others by email.
+        Route::get('account/team', [TeamController::class, 'show'])->name('team.show');
+        Route::post('account/team', [TeamController::class, 'store'])->name('team.store');
+        Route::delete('account/team/membership', [TeamController::class, 'leave'])->name('team.leave');
+        Route::delete('account/team/{member}', [TeamController::class, 'destroy'])->whereNumber('member')->name('team.destroy');
 
         // Plan payments; the BFF talks to the payment provider and reports what it read back.
         Route::post('account/checkout', [PaymentController::class, 'checkout'])->name('payments.checkout');
