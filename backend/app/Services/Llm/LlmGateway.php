@@ -18,6 +18,9 @@ final class LlmGateway
 {
     public const PROVIDERS = ['anthropic', 'openai', 'gemini', 'openrouter'];
 
+    // Below this an answer is too short to be worth sending.
+    private const OPENROUTER_MIN_TOKENS = 256;
+
     /** Providers that have a key, in the configured order. */
     public function available(): array
     {
@@ -165,7 +168,7 @@ final class LlmGateway
     {
         $config = config('najem_llm.providers.openrouter');
         $effort = config("najem_llm.depths.$depth.effort", 'medium');
-        $response = Http::timeout($this->timeout())
+        $ask = fn (int $maxTokens): Response => Http::timeout($this->timeout())
             ->withToken((string) ProviderKey::secretFor('openrouter'))
             ->acceptJson()
             ->post($config['base_url'].'/v1/chat/completions', [
@@ -174,9 +177,18 @@ final class LlmGateway
                     [['role' => 'system', 'content' => $system]],
                     array_map(fn (array $m) => ['role' => $m['role'], 'content' => $m['content']], $messages),
                 ),
-                'max_tokens' => $this->maxTokens(),
+                'max_tokens' => $maxTokens,
                 'reasoning' => ['effort' => in_array($effort, ['low', 'medium'], true) ? $effort : 'high'],
             ]);
+
+        $response = $ask($this->maxTokens());
+        // A small balance cannot cover the full answer length: ask once more for what it can.
+        if ($response->status() === 402
+            && preg_match('/can only afford (\d+)/', (string) $response->json('error.message'), $m)
+            && (int) $m[1] >= self::OPENROUTER_MIN_TOKENS) {
+            Log::info('llm.shortened', ['provider' => 'openrouter', 'max_tokens' => (int) $m[1]]);
+            $response = $ask((int) $m[1]);
+        }
 
         $this->check($response, 'openrouter');
 

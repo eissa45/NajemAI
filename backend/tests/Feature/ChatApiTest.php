@@ -188,4 +188,17 @@ class ChatApiTest extends TestCase
             && $r['model'] === 'openrouter/auto' && $r['messages'][0]['role'] === 'system'
             && $r['reasoning'] === ['effort' => 'high']);
     }
+
+    public function test_openrouter_asks_again_for_what_a_small_balance_can_afford(): void
+    {
+        config(['najem_llm.providers.openrouter.key' => 'or-key']);
+        Http::fake(['openrouter.ai/*' => Http::sequence()
+            ->push(['error' => ['code' => 402, 'message' => 'This request requires more credits, or fewer max_tokens. You requested up to 16000 tokens, but can only afford 1297.']], 402)
+            ->push(['choices' => [['message' => ['content' => 'إجابة قصيرة']]]])]);
+
+        $this->ask('لخّص', ['provider' => 'openrouter'])->assertOk()->assertJsonPath('provider', 'openrouter')->assertJsonPath('answer', 'إجابة قصيرة');
+
+        Http::assertSentCount(2);
+        Http::assertSent(fn (Request $r) => $r['max_tokens'] === 1297);
+    }
 }
