@@ -23,6 +23,9 @@ const SAMPLE_PAYLOAD = JSON.stringify(
 
 const mask = maskSensitive;
 
+const LOCAL_MODEL_OFF =
+  'النموذج المحلي uae-court غير مشغّل على الخادم الآن، فجرت هذه الخطوة محاكاةً، ولم تُرسل البيانات إلى أي نموذج آخر.';
+
 /**
  * Dry run of a synthesized DAG on a sample payload. Stages run one after another
  * in the browser; only the agent-core stage of a sovereign workflow calls the
@@ -64,15 +67,29 @@ export function SandboxModal({ dag, onClose }: { dag: WorkflowDag; onClose: () =
       case 'agent_core': {
         write(`الوكلاء: ${dag.agents.map(agent => agent.name_ar).join('، ')}.`);
         if (dag.engine.mode !== 'ollama_local') return 'done';
+        // The sovereign model runs on the server only when its daemon is up. When it is not,
+        // the test run carries on as a simulation: the data is not sent to any other model.
+        const health = await fetch('/api/orchestrator', { cache: 'no-store' })
+          .then(r => (r.ok ? r.json() : null))
+          .catch(() => null);
+        if (!health?.daemon || !health?.model) {
+          write(LOCAL_MODEL_OFF);
+          return 'skipped';
+        }
         const response = await fetch('/api/orchestrator', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ action: 'run_local', prompt: `حلّل الحمولة التالية باختصار:\n${mask(payload)}` }),
         });
         const body = await response.json().catch(() => null);
-        if (!response.ok) {
-          write(typeof body?.error === 'string' ? body.error : 'النموذج القضائي المحلي غير متاح حالياً.');
+        if (response.status === 403 || response.status === 429) {
+          // A plan limit or the rate limit: a real refusal the user has to act on.
+          write(typeof body?.error === 'string' ? body.error : 'تعذر تشغيل النموذج المحلي الآن.');
           return 'failed';
+        }
+        if (!response.ok) {
+          write(LOCAL_MODEL_OFF);
+          return 'skipped';
         }
         write(`uae-court: ${String(body.response).slice(0, 400)}`);
         return 'done';
@@ -108,14 +125,22 @@ export function SandboxModal({ dag, onClose }: { dag: WorkflowDag; onClose: () =
     setRunning(true);
     setLog([]);
     setStates({});
+    let failedAt: DagStage | null = null;
     for (const stage of dag.stages) {
       if (cancelled.current) return;
       setStates(previous => ({ ...previous, [stage.key]: 'running' }));
       await pause(350);
       const result = await runStage(stage, parsed).catch(() => 'failed' as const);
       setStates(previous => ({ ...previous, [stage.key]: result }));
-      if (result === 'failed') break;
+      if (result === 'failed') {
+        failedAt = stage;
+        break;
+      }
     }
+    if (cancelled.current) return;
+    write(failedAt
+      ? `توقف التشغيل التجريبي عند المرحلة ${failedAt.order}: ${failedAt.title_ar}.`
+      : `اكتمل التشغيل التجريبي: ${dag.stages.length} مراحل.`);
     setRunning(false);
   }
 
