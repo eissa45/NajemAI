@@ -22,9 +22,9 @@ export function SiteNav({ locale }: { locale: string }) {
         <ul className="hidden min-w-0 flex-1 items-center justify-center gap-1 md:flex">
           {links.map(link => (
             <li key={link.href}>
-              <a href={link.href} className="block rounded-[12px] px-3 py-2 text-sm text-mist transition-colors hover:text-ink">
+              <Link href={link.href} className="block rounded-[12px] px-3 py-2 text-sm text-mist transition-colors hover:text-ink">
                 {link.label}
-              </a>
+              </Link>
             </li>
           ))}
         </ul>

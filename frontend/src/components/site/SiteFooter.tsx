@@ -16,7 +16,7 @@ export function SiteFooter({ locale }: { locale: string }) {
         className="pointer-events-none absolute inset-x-0 bottom-0 h-[30rem]"
         style={{
           background:
-            'radial-gradient(46rem 16rem at 50% 78%, rgb(200 165 106 / 0.4), transparent 70%), radial-gradient(30rem 14rem at 82% 85%, rgb(106 46 187 / 0.55), transparent 70%), radial-gradient(30rem 14rem at 18% 85%, rgb(59 13 106 / 0.6), transparent 70%)',
+            'radial-gradient(46rem 16rem at 50% 78%, rgb(200 165 106 / 0.4), transparent 70%), radial-gradient(30rem 14rem at 82% 88%, rgb(255 208 138 / 0.12), transparent 70%), radial-gradient(30rem 14rem at 18% 88%, rgb(255 208 138 / 0.12), transparent 70%)',
         }}
       />
       <div className="relative mx-auto grid grid-cols-[minmax(0,1fr)] w-[min(72rem,100%)] gap-10 rounded-panel bg-night/90 p-8 shadow-raised backdrop-blur-xl sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">

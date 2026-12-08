@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
+import { WorldShot } from '@/components/landing/hero/World';
 
 export const metadata: Metadata = {
   title: 'سياسة الخصوصية',
@@ -13,6 +14,8 @@ const CONTACT = 'admin@najemai.ae';
 export default function PrivacyPage() {
   return (
     <article dir="rtl" lang="ar" className="mx-auto w-[min(44rem,100%)] px-5 pb-8 pt-16 sm:pt-24">
+      {/* Inside the colonnade, between the star and the towers. */}
+      <WorldShot at={0.5} />
       <h1 className="text-balance text-3xl font-semibold leading-[1.4] tracking-tight sm:text-4xl">سياسة الخصوصية</h1>
       <p className="mt-3 text-sm text-mist">آخر تحديث: {UPDATED}</p>
       <p className="mt-8 text-pretty text-base leading-8 text-ink/90">

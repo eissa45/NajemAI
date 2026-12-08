@@ -1,13 +1,13 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { buildLayout } from './layout';
-import type { Anchor, SceneHandle } from './scene';
+import { useEffect, useRef } from 'react';
+import type { Anchor } from './scene';
+import { useWorld } from './World';
 import { StillStar } from './StillStar';
 
 /**
- * The home page's opening: one 3D place the camera crosses as the page scrolls.
+ * The home page's opening: the shared 3D place (see World) crossed by the camera as the page scrolls.
  * All words, links and buttons are HTML over the canvas. The section is tall and its
  * stage is sticky, so the page's own scroll position is the only clock. With reduced
  * motion, or without WebGL, the same content is laid out as an ordinary page over a
@@ -53,36 +53,24 @@ const BEATS = [
 const BEAT_AT = [0, 0.54, 1];
 
 export function HeroJourney({ companies, copy, leftToRight = false, actionHref, afterHref }: Props) {
-  const layout = useMemo(() => buildLayout(companies.map(company => company.count), leftToRight), [companies, leftToRight]);
+  const { mode, layout, setProgress, setActive, setQuiet, setOffset, subscribe } = useWorld();
   const section = useRef<HTMLElement>(null);
-  const canvas = useRef<HTMLCanvasElement>(null);
   const beats = useRef<(HTMLDivElement | null)[]>([]);
   const labels = useRef<(HTMLLIElement | null)[]>([]);
   const hint = useRef<HTMLParagraphElement>(null);
-  const [mode, setMode] = useState<'loading' | 'live' | 'static'>('loading');
 
   useEffect(() => {
     const root = section.current;
-    const surface = canvas.current;
-    if (!root || !surface) return;
-
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
-    if (reduced.matches) {
-      setMode('static');
-      const onChange = () => window.location.reload();
-      reduced.addEventListener('change', onChange);
-      return () => reduced.removeEventListener('change', onChange);
-    }
-
-    let handle: SceneHandle | null = null;
-    let cancelled = false;
+    if (!root) return;
 
     const progress = () => {
       const travel = root.offsetHeight - window.innerHeight;
       return travel > 0 ? clamp01(-root.getBoundingClientRect().top / travel) : 0;
     };
 
+    let drawn = false;
     const paint = (p: number, anchors?: Anchor[]) => {
+      if (anchors) drawn = true;
       BEATS.forEach((visibility, i) => {
         const beat = beats.current[i];
         if (!beat) return;
@@ -101,49 +89,41 @@ export function HeroJourney({ companies, copy, leftToRight = false, actionHref, 
       });
     };
 
+    const place = () => {
+      // Once the section's end passes the screen, the scene leaves with it.
+      setOffset(Math.min(0, root.getBoundingClientRect().bottom - window.innerHeight));
+    };
     const onScroll = () => {
       const p = progress();
-      if (handle) handle.setProgress(p);
-      else paint(p);
+      setProgress(p);
+      place();
+      // Until the scene draws, the words follow the scroll directly.
+      if (!drawn) paint(p);
     };
-    const onResize = () => {
-      handle?.resize();
-      onScroll();
-    };
-    const onPointer = (event: PointerEvent) => {
-      if (event.pointerType !== 'mouse') return;
-      handle?.setPointer((event.clientX / window.innerWidth) * 2 - 1, (event.clientY / window.innerHeight) * 2 - 1);
-    };
+
+    setQuiet(false);
+    // Arriving from another page, the camera travels back to this page's place.
+    setProgress(progress(), true);
+    place();
+    paint(progress());
+    const unsubscribe = subscribe(paint);
 
     window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onResize);
-    window.addEventListener('pointermove', onPointer, { passive: true });
-    onScroll();
+    window.addEventListener('resize', onScroll);
 
-    // The scene only draws while some of it is on screen.
-    const watcher = new IntersectionObserver(([entry]) => handle?.setActive(entry.isIntersecting));
+    // The scene only draws while some of this section is on screen.
+    const watcher = new IntersectionObserver(([entry]) => setActive(entry.isIntersecting));
     watcher.observe(root);
 
-    import('./scene')
-      .then(({ createScene }) => {
-        if (cancelled) return;
-        handle = createScene(surface, { layout, mirror: leftToRight, onFrame: paint, onFirstFrame: () => setMode('live') });
-        handle.setProgress(progress());
-      })
-      .catch(() => {
-        // No WebGL, or the scene could not start: the still drawing and the same content remain.
-        if (!cancelled) setMode('static');
-      });
-
     return () => {
-      cancelled = true;
+      unsubscribe();
       window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', onResize);
-      window.removeEventListener('pointermove', onPointer);
+      window.removeEventListener('resize', onScroll);
       watcher.disconnect();
-      handle?.dispose();
+      setOffset(0);
+      setActive(true);
     };
-  }, [layout, leftToRight]);
+  }, [setProgress, setActive, setQuiet, setOffset, subscribe]);
 
   /** A block that takes keyboard focus while it is off screen is scrolled into its shot. */
   const reveal = (index: number) => () => {
@@ -165,7 +145,6 @@ export function HeroJourney({ companies, copy, leftToRight = false, actionHref, 
       <div className="journey-stage">
         <div className="journey-shot">
           <StillStar layout={layout} className="journey-still" />
-          <canvas ref={canvas} className="journey-canvas" aria-hidden />
         </div>
 
         <ul className="journey-labels" aria-hidden>

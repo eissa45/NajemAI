@@ -17,7 +17,8 @@ import { SLAB, STAR_CENTER, type HeroLayout, type Vec3 } from './layout';
 export type Anchor = { x: number; y: number; visible: boolean };
 
 export type SceneHandle = {
-  setProgress(progress: number): void;
+  /** `glide` travels there slowly, as a move between pages; without it the camera keeps up with the scroll. */
+  setProgress(progress: number, glide?: boolean): void;
   setPointer(x: number, y: number): void;
   setActive(active: boolean): void;
   resize(): void;
@@ -329,6 +330,9 @@ export function createScene(canvas: HTMLCanvasElement, { layout, mirror = false,
     mesh.setMatrixAt(index, matrix.compose(position, quaternion, scale));
   };
 
+  const FOLLOW = 7;
+  const GLIDE = 1.5;
+  let rate = FOLLOW;
   let target = 0;
   let current = 0;
   let pointerX = 0;
@@ -347,8 +351,11 @@ export function createScene(canvas: HTMLCanvasElement, { layout, mirror = false,
     last = now;
     const time = now / 1000;
     // Ease towards the scroll position; it always settles on exactly that position.
-    current += (target - current) * (1 - Math.exp(-delta * 7));
-    if (Math.abs(target - current) < 0.0002) current = target;
+    current += (target - current) * (1 - Math.exp(-delta * rate));
+    if (Math.abs(target - current) < 0.0002) {
+      current = target;
+      rate = FOLLOW;
+    }
     const p = current;
 
     arrived.fill(0);
@@ -422,8 +429,11 @@ export function createScene(canvas: HTMLCanvasElement, { layout, mirror = false,
   raf = requestAnimationFrame(frameOnce);
 
   return {
-    setProgress(progress) {
-      target = clamp01(progress);
+    setProgress(progress, glide = false) {
+      const next = clamp01(progress);
+      if (glide) rate = GLIDE;
+      else if (next !== target) rate = FOLLOW;
+      target = next;
       // The first position is taken as it is, so a reloaded page opens on its own frame.
       if (first) current = target;
     },

@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { Check } from 'lucide-react';
 import { activePlans } from '@/lib/plans';
 import { cn } from '@/lib/utils';
+import { WorldShot } from '@/components/landing/hero/World';
 
 export const metadata: Metadata = {
   title: 'الباقات والأسعار',
@@ -21,6 +22,8 @@ export default async function PlansPage({ params }: { params: Promise<{ locale: 
 
   return (
     <div dir="rtl" lang="ar" className="mx-auto w-[min(68rem,calc(100%-1.5rem))] pb-24 pt-16">
+      {/* Above the five towers, where the light paths meet. */}
+      <WorldShot at={0.86} />
       <header className="mx-auto max-w-2xl text-center">
         <h1 className="text-balance text-4xl font-semibold leading-snug sm:text-5xl sm:leading-snug">باقة لكل حجم من الأعمال</h1>
         <p className="mt-5 text-pretty text-base leading-8 text-mist sm:text-lg">

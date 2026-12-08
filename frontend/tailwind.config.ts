@@ -17,10 +17,10 @@ const config: Config = {
         display: ['var(--font-playfair)', 'var(--font-readex)', 'serif'],
       },
       colors: {
-        night: '#12071F',
-        abyss: '#1A0B2E',
+        night: '#0D0B0E',
+        abyss: '#17141A',
         ink: '#F7F3EA',
-        mist: '#B7A9CF',
+        mist: '#B8AFA3',
         gold: '#D9BC86',
         iris: '#B49AF0',
         glass: 'rgb(255 255 255 / 0.045)',

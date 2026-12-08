@@ -23,7 +23,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export const viewport: Viewport = { themeColor: '#12071F', colorScheme: 'dark' };
+export const viewport: Viewport = { themeColor: '#0D0B0E', colorScheme: 'dark' };
 
 export const dynamicParams = false;
 
