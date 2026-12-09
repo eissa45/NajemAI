@@ -128,6 +128,34 @@ class ChatApiTest extends TestCase
         Http::assertNotSent(fn (Request $r) => ! str_contains($r->url(), '127.0.0.1:11434'));
     }
 
+    public function test_legal_history_or_files_keep_a_plain_follow_up_off_the_cloud(): void
+    {
+        config(['najem_llm.providers.anthropic.key' => 'a', 'najem_llm.providers.openai.key' => 'o']);
+        Http::fake(['127.0.0.1:11434/*' => Http::response(['error' => 'model not found'], 404), '*' => Http::response([], 500)]);
+
+        $this->ask('اختصرها في ثلاث نقاط', ['messages' => [
+            ['role' => 'user', 'content' => 'اكتب صحيفة دعوى ضد المقاول'],
+            ['role' => 'assistant', 'content' => 'هذه مسودة الصحيفة…'],
+            ['role' => 'user', 'content' => 'اختصرها في ثلاث نقاط'],
+        ]])->assertOk()->assertJsonPath('legal_context', true);
+
+        $this->ask('لخص الملف المرفق', ['attachments' => [['name' => 'ملف القضية.docx', 'text' => 'مذكرة دفاع مقدمة من المدعى عليه']]])
+            ->assertOk()->assertJsonPath('legal_context', true);
+
+        $this->ask('أريد الطعن بالنقض في هذا الحكم')->assertOk()->assertJsonPath('legal_context', true);
+
+        Http::assertNotSent(fn (Request $r) => ! str_contains($r->url(), '127.0.0.1:11434'));
+    }
+
+    public function test_ordinary_words_near_legal_ones_stay_on_the_cloud(): void
+    {
+        Http::fake();
+
+        foreach (['كم يتقاضى المحاسب راتباً في دبي؟', 'ماذا يحدث بعد انقضاء مدة الضمان؟', 'اقترح تصميماً جذاباً للإعلان'] as $question) {
+            $this->ask($question)->assertOk()->assertJsonPath('legal_context', false);
+        }
+    }
+
     public function test_memory_files_ground_the_answer(): void
     {
         Storage::fake('local');

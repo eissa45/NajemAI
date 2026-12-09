@@ -107,7 +107,9 @@ class ChatController extends Controller
         $settings = config("najem_llm.depths.$depth");
         $attachments = $data['attachments'] ?? [];
 
-        $legal = $this->catalog->legalKeywords($question) !== [];
+        // Legal material anywhere in the conversation or its files keeps the whole request on the
+        // local model: a follow-up such as «اختصرها» resends everything said before it.
+        $legal = $this->catalog->legalKeywords($this->legalScope($messages, $attachments)) !== [];
         $limits = app(\App\Services\PlanLimits::class);
         if ($legal && ($refusal = $limits->legalRefusal($limits->userOf($request->input('user_id'))))) {
             return response()->json(['message' => $refusal, 'limit' => 'legal'], 403);
@@ -160,6 +162,18 @@ class ChatController extends Controller
             'sources' => array_map(fn (array $s) => ['name' => $s['name'], 'excerpt' => mb_substr($s['excerpt'], 0, 400)], $sources),
             'latency_ms' => $latency,
         ]);
+    }
+
+    /** Everything this request would send to a model: every message, and each file's name and text. */
+    private function legalScope(array $messages, array $attachments): string
+    {
+        $parts = array_column($messages, 'content');
+        foreach ($attachments as $file) {
+            $parts[] = $file['name'];
+            $parts[] = $file['text'];
+        }
+
+        return implode("\n", $parts);
     }
 
     /** @return list<string> */
