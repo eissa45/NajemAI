@@ -1,6 +1,5 @@
 import Link from 'next/link';
 import { NajemBrandMark } from '@/components/branding/NajemBrandMark';
-import { ThemeToggle } from '@/components/site/Theme';
 import { siteCopy, siteLocale } from '@/lib/landing/site';
 
 /** The website's floating glass bar. The app's own menu is inside the app, not here. */
@@ -29,13 +28,12 @@ export function SiteNav({ locale }: { locale: string }) {
             </li>
           ))}
         </ul>
-        <ThemeToggle className="ms-auto" />
         <a
           href={`/${t.other.lang}`}
           lang={t.other.lang}
           hrefLang={t.other.lang}
           title={t.other.title}
-          className="shrink-0 rounded-[12px] px-3 py-2 text-sm text-mist transition-colors hover:text-ink"
+          className="ms-auto shrink-0 rounded-[12px] px-3 py-2 text-sm text-mist transition-colors hover:text-ink"
         >
           {t.other.label}
         </a>

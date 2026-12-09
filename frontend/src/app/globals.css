@@ -393,3 +393,204 @@ html[data-theme='light'] body:not(:has(.journey)) .world::after {
   position: relative;
   z-index: 1;
 }
+
+/*
+ * The public site (components/landing/desert): one day in the desert behind every page.
+ * The pictures carry the light, so the site keeps one palette in both themes: ivory words on a
+ * tint taken from the hour of the day (--desert-tint, set per frame), with saffron for actions.
+ */
+.desert,
+html[data-theme='light'] .desert {
+  color-scheme: dark;
+  --desert-tint: 38 22 30;
+  --desert-deep: 0;
+  --c-night: var(--desert-tint);
+  --c-abyss: var(--desert-tint);
+  --c-ink: 251 244 230;
+  --c-mist: 228 212 186;
+  --c-gold: 233 211 171;
+  --c-tint: 255 255 255;
+  --c-accent: 242 179 82;
+  --c-accent-hover: 255 208 138;
+  --c-accent-press: 224 160 64;
+  --c-finance: 224 196 142;
+  --c-legal: 196 166 255;
+  --c-operations: 143 184 255;
+  --c-marketing: 242 156 196;
+  --c-real-estate: 126 214 192;
+  --glass: rgb(var(--desert-tint) / 0.68);
+  --shadow-raised: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 0 0 1px rgb(233 211 171 / 0.16), 0 18px 40px -18px rgb(0 0 0 / 0.7);
+  --shadow-raised-sm: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 0 0 1px rgb(233 211 171 / 0.14), 0 8px 20px -12px rgb(0 0 0 / 0.6);
+  --shadow-well: inset 0 2px 6px rgb(0 0 0 / 0.45), inset 0 0 0 1px rgb(233 211 171 / 0.1);
+  --shadow-glow: 0 0 0 1px rgb(242 179 82 / 0.55), 0 0 28px -6px rgb(242 179 82 / 0.6);
+  position: relative;
+  color: rgb(var(--c-ink));
+}
+.desert-stage,
+.desert-shade,
+.desert-air {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.desert-stage {
+  background: rgb(var(--desert-tint));
+}
+.desert-scene {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+.desert-scene:first-child {
+  visibility: visible;
+}
+.desert-scene img {
+  position: absolute;
+  inset: -4%;
+  width: 108%;
+  height: 108%;
+  max-width: none;
+  object-fit: cover;
+  object-position: 30% 50%;
+  will-change: transform;
+}
+/* The words sit on the open side of every picture; this keeps them readable from dawn to night. */
+.desert-shade {
+  --desert-side: to left;
+  background:
+    linear-gradient(rgb(var(--desert-tint) / 0.62), transparent 9rem),
+    linear-gradient(to top, rgb(var(--desert-tint) / 0.8), transparent 11rem),
+    linear-gradient(var(--desert-side), rgb(var(--desert-tint) / 0.84), rgb(var(--desert-tint) / 0.5) 38%, transparent 66%),
+    rgb(var(--desert-tint) / calc(var(--desert-deep) * 0.74));
+}
+[dir='ltr'] .desert-shade,
+.desert[dir='ltr'] .desert-shade {
+  --desert-side: to right;
+}
+/* Sand, lantern and sun are drawn over the page, so cards scrolling past never hide them. */
+.desert-air {
+  display: block;
+  z-index: 35;
+}
+.desert-above {
+  position: relative;
+  z-index: 1;
+}
+/* The day as a line along the bottom: one tick per page. The sun (drawn on the canvas) travels along it. */
+.desert-day {
+  position: fixed;
+  inset: auto 0 0 0;
+  z-index: 30;
+  padding-top: 3.2rem;
+  background: linear-gradient(to top, rgb(var(--desert-tint) / 0.96) 45%, rgb(var(--desert-tint) / 0));
+  pointer-events: none;
+}
+.desert-day a {
+  pointer-events: auto;
+}
+.desert-day > div {
+  display: flex;
+  width: min(72rem, calc(100% - 2rem));
+  margin-inline: auto;
+  padding-bottom: 0.7rem;
+}
+.desert-day a {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  padding-top: 1.1rem;
+  text-align: center;
+  font-size: 0.8rem;
+  white-space: nowrap;
+  opacity: 0.75;
+  transition: opacity 0.25s, color 0.25s;
+}
+.desert-day a::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 1px;
+  height: 0.55rem;
+  background: currentColor;
+}
+.desert-day a:hover {
+  opacity: 1;
+}
+.desert-day a[aria-current='true'] {
+  opacity: 1;
+  color: rgb(var(--c-accent));
+}
+/* One page of the day. Its words blow in from the side, one block after another, and out the other way. */
+.desert-page {
+  display: grid;
+  align-items: center;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: 7rem 0 6.5rem;
+  scroll-snap-align: start;
+  scroll-margin-top: 0;
+}
+.desert-in {
+  width: min(72rem, calc(100% - 2rem));
+  margin-inline: auto;
+  opacity: var(--desert-see, 1);
+  transform: translate3d(calc(var(--desert-mx, 0) * -8px), calc(var(--desert-my, 0) * -6px), 0);
+}
+.desert-in > * {
+  transform: translate3d(calc(var(--desert-slide, 0) * var(--desert-lag, 0.4) * 1px), 0, 0);
+}
+.desert-in > :nth-child(2) {
+  --desert-lag: 0.75;
+}
+.desert-in > :nth-child(n + 3) {
+  --desert-lag: 1.1;
+}
+.desert-side {
+  max-width: 31rem;
+}
+@media (min-width: 60rem) and (min-height: 40rem) {
+  html.desert-snap {
+    scroll-snap-type: y proximity;
+  }
+}
+/* Narrow screens: the picture's subject fills the top, the words sit at the bottom on the tint. */
+@media (max-width: 59.99rem) {
+  .desert-scene img {
+    object-position: 20% 50%;
+  }
+  .desert-shade {
+    background:
+      linear-gradient(rgb(var(--desert-tint) / 0.6), transparent 7rem),
+      linear-gradient(to top, rgb(var(--desert-tint) / 0.94) 30%, rgb(var(--desert-tint) / 0.6) 55%, transparent 78%),
+      rgb(var(--desert-tint) / calc(var(--desert-deep) * 0.74));
+  }
+  .desert-page {
+    align-items: end;
+    padding: 28svh 0 10.5rem;
+  }
+  .desert-day {
+    padding-top: 1.6rem;
+    background: linear-gradient(to top, rgb(var(--desert-tint) / 0.97) 55%, rgb(var(--desert-tint) / 0));
+  }
+  .desert-day a:not([aria-current='true']) {
+    color: transparent;
+  }
+  .desert-day a:not([aria-current='true'])::before {
+    background: rgb(var(--c-ink));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .desert-in,
+  .desert-in > * {
+    transform: none;
+    opacity: 1;
+  }
+  html.desert-snap {
+    scroll-snap-type: none;
+  }
+}

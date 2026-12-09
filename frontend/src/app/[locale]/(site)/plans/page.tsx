@@ -5,7 +5,7 @@ import { tr } from '@/lib/i18n';
 import { activePlans } from '@/lib/plans';
 import { planText } from '@/lib/plans-i18n';
 import { cn } from '@/lib/utils';
-import { WorldShot } from '@/components/landing/hero/World';
+import { SceneBackdrop } from '@/components/landing/desert/Scene';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
@@ -29,8 +29,8 @@ export default async function PlansPage({ params }: { params: Promise<{ locale: 
 
   return (
     <div dir={english ? 'ltr' : 'rtl'} lang={english ? 'en' : 'ar'} className="mx-auto w-[min(68rem,calc(100%-1.5rem))] pb-24 pt-16">
-      {/* Above the five towers, where the light paths meet. */}
-      <WorldShot at={0.86} />
+      {/* Dusk over the dunes, behind the whole page. */}
+      <SceneBackdrop scene="plans" />
       <header className="mx-auto max-w-2xl text-center">
         <h1 className="text-balance text-4xl font-semibold leading-snug sm:text-5xl sm:leading-snug">
           {tr(locale, 'باقة لكل حجم من الأعمال', 'A plan for every size of business')}

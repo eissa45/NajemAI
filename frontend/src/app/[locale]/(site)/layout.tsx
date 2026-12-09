@@ -1,20 +1,24 @@
 import type { ReactNode } from 'react';
-import { WorldProvider } from '@/components/landing/hero/World';
+import { DesertStage } from '@/components/landing/desert/DesertStage';
 import { SiteFooter } from '@/components/site/SiteFooter';
 import { SiteNav } from '@/components/site/SiteNav';
-import { COMPANIES } from '@/lib/agents/catalog';
+import { DIRECTION, tr } from '@/lib/i18n';
+import { siteLocale } from '@/lib/landing/site';
 
 /**
  * The public website: a top bar that leads into the app, and the footer. No side menu.
- * One 3D place sits behind every page here and stays mounted between them.
+ * One day in the desert sits behind every page here and stays mounted between them.
  */
 export default async function SiteLayout({ children, params }: { children: ReactNode; params: Promise<{ locale: string }> }) {
-  const { locale } = await params;
+  const locale = siteLocale((await params).locale);
   return (
-    <WorldProvider counts={COMPANIES.map(company => company.agent_count)} leftToRight={locale === 'en'}>
-      <SiteNav locale={locale} />
-      <main id="content">{children}</main>
-      <SiteFooter locale={locale} />
-    </WorldProvider>
+    <div className="desert" dir={DIRECTION[locale]}>
+      <DesertStage leftToRight={locale === 'en'} label={tr(locale, 'أقسام الصفحة', 'Sections of this page')} />
+      <div className="desert-above">
+        <SiteNav locale={locale} />
+        <main id="content">{children}</main>
+        <SiteFooter locale={locale} />
+      </div>
+    </div>
   );
 }

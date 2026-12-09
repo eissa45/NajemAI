@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
-import { WorldShot } from '@/components/landing/hero/World';
+import { SceneBackdrop } from '@/components/landing/desert/Scene';
 import { tr } from '@/lib/i18n';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
@@ -24,9 +24,9 @@ export default async function PrivacyPage({ params }: { params: Promise<{ locale
   const { locale } = await params;
   const english = locale === 'en';
   return (
-    <article dir={english ? 'ltr' : 'rtl'} lang={english ? 'en' : 'ar'} className="mx-auto w-[min(44rem,100%)] px-5 pb-8 pt-16 sm:pt-24">
-      {/* Inside the colonnade, between the star and the towers. */}
-      <WorldShot at={0.5} />
+    <article dir={english ? 'ltr' : 'rtl'} lang={english ? 'en' : 'ar'} className="mx-auto my-10 w-[min(46rem,calc(100%-1.5rem))] rounded-panel bg-night/80 px-5 py-10 shadow-raised backdrop-blur-md sm:my-16 sm:px-10 sm:py-14">
+      {/* Night over the dunes, behind a page made for reading. */}
+      <SceneBackdrop scene="privacy" />
       {english ? <English /> : <Arabic />}
     </article>
   );
