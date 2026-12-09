@@ -35,7 +35,6 @@ import {
   type Attachment,
   type ChatMessage,
   type ChatMode,
-  type ChatProvider,
   type ChatReply,
   type Conversation,
   type Depth,
@@ -92,8 +91,6 @@ export function NajemChat({ locale }: { locale: string }) {
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [reading, setReading] = useState<string[]>([]);
   const [depth, setDepth] = useState<Depth>('medium');
-  const [provider, setProvider] = useState<ChatProvider>('auto');
-  const [providers, setProviders] = useState<{ id: string; label: string }[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -107,10 +104,6 @@ export function NajemChat({ locale }: { locale: string }) {
 
   useEffect(() => {
     setConversations(loadConversations());
-    fetch('/api/chat/providers')
-      .then(r => (r.ok ? r.json() : null))
-      .then(data => setProviders(Array.isArray(data?.available) ? data.available : []))
-      .catch(() => setProviders([]));
   }, []);
 
   const persist = useCallback((next: Conversation[]) => {
@@ -209,7 +202,7 @@ export function NajemChat({ locale }: { locale: string }) {
           attachments: attachments.map(a => ({ name: a.name, text: a.text })),
           depth,
           mode,
-          provider,
+          provider: 'auto',
         }),
       });
       const data = await response.json().catch(() => null);
@@ -308,7 +301,7 @@ export function NajemChat({ locale }: { locale: string }) {
             <span className="sr-only">إرفاق ملف PDF أو Word أو Excel أو PowerPoint</span>
           </button>
 
-          <DepthPicker depth={depth} onDepth={setDepth} provider={provider} onProvider={setProvider} providers={providers} />
+          <DepthPicker depth={depth} onDepth={setDepth} />
 
           {busy ? (
             <button type="button" onClick={() => abortRef.current?.abort()} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/[0.08] text-ink hover:bg-white/[0.12]">
@@ -517,7 +510,6 @@ function AssistantAnswer({ message, mode }: { message: ChatMessage; mode: ChatMo
       <div className="flex flex-wrap items-center gap-1.5 text-xs text-mist">
         {meta && (
           <>
-            <span className="rounded-md bg-white/[0.04] px-2 py-0.5">{meta.provider_label}</span>
             <span className="rounded-md bg-white/[0.04] px-2 py-0.5">درجة البحث: {DEPTH_AR[meta.depth]}</span>
             {meta.masked && (
               <span className="inline-flex items-center gap-1 rounded-md bg-emerald-400/10 px-2 py-0.5 text-emerald-300">
