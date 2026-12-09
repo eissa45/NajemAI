@@ -572,7 +572,186 @@ export const SLIDE_DESIGNS: SlideDesign[] = [
       body: { x: 0.95, y: 1.15, w: W - 1.9, h: 5.8 },
     }),
   },
+  {
+    id: 'sadu', name: 'السدو', use: 'للهوية والتراث والفعاليات',
+    bg: '#FAF6EF', ink: '#241512', text: '#3B2A24', muted: '#7D6A5E', accent: '#8C1C24', rule: '#E2D6C6', surface: '#F2E9DC',
+    serif: true, stat: 'rule', statValue: '#8C1C24', column: 'topline', marker: 'square',
+    cover: c => {
+      const { d } = c;
+      const stack = coverStack(c, { x: 3.0, w: W - M - 3.0, kickerY: 0.85, titleY: 1.4, titleH: 2.4, max: 50 });
+      return [
+        ...saduBand(0, 2.1, d.accent),
+        ...stack.els,
+        ...statsRow(c, { x: 3.0, y: Math.max(stack.end + 0.5, 5.0), w: W - M - 3.0, h: 1.5 }),
+      ];
+    },
+    page: c => ({
+      els: [
+        ...saduStrip(0, W, 0.38, c.d.accent),
+        ...runningFoot(c, 6.95, c.d.muted),
+      ],
+      body: { x: M, y: 0.75, w: W - 2 * M, h: 5.95 },
+    }),
+  },
+  {
+    id: 'aqua', name: 'الفيروزي', use: 'للمبادرات والخدمات الصحية',
+    bg: '#F4FAF9', ink: '#0D3B3A', text: '#28504E', muted: '#5F7F7C', accent: '#0E8C86', rule: '#CFE6E3', surface: '#E3F3F1',
+    serif: false, stat: 'topline', statValue: '#0E8C86', column: 'card', marker: 'dot',
+    cover: c => {
+      const { d } = c;
+      const stack = coverStack(c, { x: 5.6, w: W - M - 5.6, kickerY: 0.85, titleY: 1.4, titleH: 2.4, max: 50 });
+      return [
+        { t: 'ellipse', x: -2.4, y: 1.6, w: 7.2, h: 7.2, fill: '#BFE6E2' },
+        { t: 'ellipse', x: 2.7, y: 0.75, w: 1.7, h: 1.7, fill: d.accent },
+        { t: 'ellipse', x: 0.9, y: 2.6, w: 2.6, h: 2.6, line: '#FFFFFF', lw: 2 },
+        ...range(20).map(i => ({ t: 'ellipse' as const, x: 0.55 + (i % 5) * 0.32, y: 0.55 + Math.floor(i / 5) * 0.32, w: 0.08, h: 0.08, fill: d.accent })),
+        ...stack.els,
+        ...statsRow(c, { x: 5.6, y: Math.max(stack.end + 0.5, 5.0), w: W - M - 5.6, h: 1.55 }),
+      ];
+    },
+    page: c => ({
+      els: [
+        { t: 'ellipse', x: -1.2, y: 6.2, w: 2.6, h: 2.6, fill: '#BFE6E2' },
+        { t: 'ellipse', x: W - M - 0.22, y: 0.42, w: 0.22, h: 0.22, fill: c.d.accent },
+        ...runningFoot(c, 6.95, c.d.muted, 1.7),
+      ],
+      body: { x: M, y: 0.75, w: W - 2 * M, h: 5.95 },
+    }),
+  },
+  {
+    id: 'blueprint', name: 'المخطط الهندسي', use: 'للمشاريع والبنية والتقنية',
+    bg: '#0C2D4F', ink: '#FFFFFF', text: '#CFE0F2', muted: '#86A3C2', accent: '#F5B83D', rule: '#21507E', surface: '#123A62',
+    serif: false, stat: 'topline', statValue: '#F5B83D', column: 'card', marker: 'square',
+    cover: c => {
+      const { d } = c;
+      const stack = coverStack(c, { x: 5.6, w: W - M - 5.6, kickerY: 0.85, titleY: 1.4, titleH: 2.4, max: 48 }, { sub: d.text });
+      const cx = 2.6, cy = 3.6;
+      return [
+        ...grid('#164270'),
+        { t: 'ellipse', x: cx - 1.9, y: cy - 1.9, w: 3.8, h: 3.8, line: '#E8F1FB', lw: 1.25 },
+        { t: 'ellipse', x: cx - 1.1, y: cy - 1.1, w: 2.2, h: 2.2, line: d.accent, lw: 1.5 },
+        { t: 'line', x1: cx - 2.4, y1: cy, x2: cx + 2.4, y2: cy, color: '#E8F1FB', lw: 0.75 },
+        { t: 'line', x1: cx, y1: cy - 2.4, x2: cx, y2: cy + 2.4, color: '#E8F1FB', lw: 0.75 },
+        { t: 'line', x1: 0.7, y1: 6.5, x2: 4.5, y2: 6.5, color: d.accent, lw: 1 },
+        ...range(9).map(i => ({ t: 'line' as const, x1: 0.7 + i * 0.475, y1: 6.38, x2: 0.7 + i * 0.475, y2: 6.62, color: d.accent, lw: 1 })),
+        ...stack.els,
+        ...statsRow(c, { x: 5.6, y: Math.max(stack.end + 0.5, 5.0), w: W - M - 5.6, h: 1.5 }),
+      ];
+    },
+    page: c => ({
+      els: [
+        ...grid('#11385F'),
+        { t: 'rect', x: W - M - 0.5, y: 0.42, w: 0.5, h: 0.06, fill: c.d.accent },
+        ...runningFoot(c, 6.95, c.d.muted),
+      ],
+      body: { x: M, y: 0.7, w: W - 2 * M, h: 6.0 },
+    }),
+  },
+  {
+    id: 'coral', name: 'المرجان', use: 'للعلامات التجارية وإطلاق المنتجات',
+    bg: '#FFF8F3', ink: '#2B1712', text: '#45302A', muted: '#8A7268', accent: '#E2553F', rule: '#F0DCD2', surface: '#FBEAE1',
+    serif: false, stat: 'slash', statValue: '#E2553F', column: 'rule', marker: 'dash',
+    cover: c => {
+      const { d } = c;
+      const stack = coverStack(c, { x: 5.6, w: W - M - 5.6, kickerY: 0.85, titleY: 1.4, titleH: 2.4, max: 50 });
+      return [
+        { t: 'rect', x: 0, y: 0, w: 4.8, h: H, fill: d.accent },
+        txt({ x: 0.5, y: 4.4, w: 4.0, h: 2.3, text: c.year, size: 110, color: '#FFFFFF', bold: true, align: 'left', valign: 'bottom', lh: 1 }),
+        { t: 'line', x1: 0.55, y1: 0.7, x2: 1.8, y2: 0.7, color: '#FFFFFF', lw: 2 },
+        { t: 'ellipse', x: 3.6, y: 0.5, w: 0.6, h: 0.6, line: '#FFFFFF', lw: 1.5 },
+        ...stack.els,
+        ...statsRow(c, { x: 5.6, y: Math.max(stack.end + 0.5, 5.0), w: W - M - 5.6, h: 1.5 }),
+      ];
+    },
+    page: c => ({
+      els: [
+        { t: 'rect', x: 0, y: 0, w: 0.22, h: H, fill: c.d.accent },
+        ...runningFoot(c, 6.95, c.d.muted, 0.7),
+      ],
+      body: { x: M, y: 0.7, w: W - 2 * M, h: 6.0 },
+    }),
+  },
+  {
+    id: 'ink', name: 'الحبر', use: 'للعروض الرسمية المختصرة',
+    bg: '#FFFFFF', ink: '#0A0A0A', text: '#262626', muted: '#6B6B6B', accent: '#0A0A0A', rule: '#DADADA', surface: '#F3F3F3',
+    serif: false, stat: 'rule', statValue: '#0A0A0A', column: 'topline', marker: 'square',
+    cover: c => {
+      const { d } = c;
+      const stack = coverStack(c, { x: 5.4, w: W - M - 5.4, kickerY: 0.95, titleY: 1.5, titleH: 2.4, max: 52 }, { kicker: d.muted });
+      return [
+        { t: 'rect', x: 0, y: 0, w: W, h: 0.28, fill: d.ink },
+        txt({ x: 0.4, y: 0.9, w: 4.8, h: 3.4, text: c.year.slice(2), size: 220, color: '#EFEFEF', bold: true, align: 'left', valign: 'top', lh: 1 }),
+        { t: 'line', x1: 0.7, y1: 6.7, x2: 4.6, y2: 6.7, color: d.ink, lw: 3 },
+        ...stack.els,
+        ...statsRow(c, { x: 5.4, y: Math.max(stack.end + 0.5, 5.0), w: W - M - 5.4, h: 1.5 }),
+      ];
+    },
+    page: c => ({
+      els: [
+        { t: 'rect', x: 0, y: 0, w: W, h: 0.12, fill: c.d.ink },
+        txt({ x: M, y: 0.45, w: 2.5, h: 1.1, text: pad2(c.index + 1), size: 54, color: '#E6E6E6', bold: true, align: 'left', valign: 'top', lh: 1 }),
+        ...runningFoot(c, 6.95, c.d.muted),
+      ],
+      body: { x: M + 2.2, y: 0.7, w: W - 2 * M - 2.2, h: 6.0 },
+    }),
+  },
+  {
+    id: 'lulu', name: 'اللؤلؤ', use: 'للشركات والعروض التعريفية',
+    bg: '#F6F3F9', ink: '#2A1F3D', text: '#3E3452', muted: '#776D88', accent: '#6B4FA0', rule: '#DCD3E8', surface: '#EDE7F4',
+    serif: true, stat: 'rule', statValue: '#6B4FA0', column: 'card', marker: 'dot',
+    cover: c => {
+      const { d } = c;
+      const stack = coverStack(c, { x: 5.4, w: W - M - 5.4, kickerY: 0.85, titleY: 1.4, titleH: 2.4, max: 50 });
+      return [
+        ...[1.4, 2.3, 3.2, 4.1, 5.0, 5.9].map((r, i) => ({ t: 'ellipse' as const, x: -r, y: H - r, w: r * 2, h: r * 2, line: i === 3 ? d.accent : d.rule, lw: i === 3 ? 1.5 : 1 })),
+        { t: 'ellipse', x: 2.6, y: 1.3, w: 0.95, h: 0.95, fill: '#FFFFFF', line: d.rule, lw: 1 },
+        { t: 'ellipse', x: 2.82, y: 1.48, w: 0.28, h: 0.2, fill: '#F0EAF7' },
+        ...stack.els,
+        ...statsRow(c, { x: 5.4, y: Math.max(stack.end + 0.5, 5.0), w: W - M - 5.4, h: 1.5 }),
+      ];
+    },
+    page: c => ({
+      els: [
+        ...[0.8, 1.4, 2.0].map(r => ({ t: 'ellipse' as const, x: -r, y: H - r, w: r * 2, h: r * 2, line: c.d.rule, lw: 1 })),
+        ...runningFoot(c, 6.95, c.d.muted, 2.3),
+      ],
+      body: { x: M, y: 0.7, w: W - 2 * M, h: 5.95 },
+    }),
+  },
 ];
+
+/** Al Sadu weaving: a vertical band of diamonds and teeth between two thread lines. */
+function saduBand(x: number, w: number, color: string): El[] {
+  const cx = x + w / 2;
+  const els: El[] = [{ t: 'rect', x, y: 0, w, h: H, fill: color }];
+  els.push({ t: 'line', x1: x + 0.18, y1: 0, x2: x + 0.18, y2: H, color: '#F3E6D2', lw: 1 });
+  els.push({ t: 'line', x1: x + w - 0.18, y1: 0, x2: x + w - 0.18, y2: H, color: '#F3E6D2', lw: 1 });
+  for (let y = 0.45; y < H; y += 1.0) {
+    els.push({ t: 'poly', pts: [[cx, y - 0.42], [cx + 0.55, y], [cx, y + 0.42], [cx - 0.55, y]], fill: '#F3E6D2' });
+    els.push({ t: 'poly', pts: [[cx, y - 0.2], [cx + 0.26, y], [cx, y + 0.2], [cx - 0.26, y]], fill: '#241512' });
+    els.push({ t: 'poly', pts: [[x + 0.18, y + 0.5], [x + 0.42, y + 0.3], [x + 0.42, y + 0.7]], fill: '#F3E6D2' });
+    els.push({ t: 'poly', pts: [[x + w - 0.18, y + 0.5], [x + w - 0.42, y + 0.3], [x + w - 0.42, y + 0.7]], fill: '#F3E6D2' });
+  }
+  return els;
+}
+
+/** The same weaving as a thin strip across the top of a page. */
+function saduStrip(x: number, w: number, h: number, color: string): El[] {
+  const els: El[] = [{ t: 'rect', x, y: 0, w, h, fill: color }];
+  const step = 0.36;
+  const teeth: Pt[] = [[x, h]];
+  for (let i = 0; x + i * step < x + w; i++) teeth.push([x + i * step + step / 2, h - 0.16], [x + (i + 1) * step, h]);
+  els.push({ t: 'poly', open: true, pts: teeth, line: '#F3E6D2', lw: 1 });
+  return els;
+}
+
+/** A drafting grid over the whole slide. */
+function grid(color: string): El[] {
+  const els: El[] = [];
+  for (let x = 0.5; x < W; x += 0.5) els.push({ t: 'line', x1: x, y1: 0, x2: x, y2: H, color, lw: 0.5 });
+  for (let y = 0.5; y < H; y += 0.5) els.push({ t: 'line', x1: 0, y1: y, x2: W, y2: y, color, lw: 0.5 });
+  return els;
+}
 
 /** Designs offered before 9 December 2026, kept so a saved choice still opens a close match. */
 const RENAMED: Record<string, string> = { night: 'navy', creek: 'wayfinding', oasis: 'moss', pearl: 'magazine' };

@@ -98,8 +98,8 @@ function RunsView({ value }: { value: Run[] }) {
 
 /** A document set on its page, in the chosen design. */
 export function DocPage({ theme, blocks, print = false }: { theme: DocTheme; blocks: Block[]; print?: boolean }) {
-  const l = theme.id;
-  const banded = l === 'modern' || l === 'oasis';
+  const { banded } = theme;
+  const titleRule = { double: `4px double ${theme.accent}`, thin: `1px solid ${theme.muted}`, thick: `5px solid ${theme.accent}`, none: 'none' }[theme.titleRule];
   const pad = print ? '0' : 'clamp(1.25rem, 5%, 2.75rem)';
   const out: ReactNode[] = [];
   let titled = false;
@@ -115,11 +115,11 @@ export function DocPage({ theme, blocks, print = false }: { theme: DocTheme; blo
             padding: banded ? `1.6em ${print ? '1.2em' : pad} 1.4em` : '0 0 0.7em',
             background: banded ? theme.band : 'transparent',
             color: banded ? theme.onBand : theme.title,
-            borderBottom: l === 'formal' ? `4px double ${theme.accent}` : l === 'minimal' ? `1px solid ${theme.muted}` : l === 'oasis' ? `5px solid ${theme.accent}` : 'none',
-            textAlign: l === 'formal' ? 'center' : 'start',
+            borderBottom: titleRule,
+            textAlign: theme.titleAlign,
           }}
         >
-          <h1 style={{ margin: 0, fontSize: l === 'minimal' ? '1.55em' : '1.85em', fontWeight: 700, lineHeight: 1.35, letterSpacing: 0 }}>
+          <h1 style={{ margin: 0, fontSize: theme.compact ? '1.55em' : '1.85em', fontWeight: 700, lineHeight: 1.35, letterSpacing: 0 }}>
             <RunsView value={b.runs} />
           </h1>
         </header>,
@@ -134,10 +134,13 @@ export function DocPage({ theme, blocks, print = false }: { theme: DocTheme; blo
             fontSize: big ? '1.18em' : '1.04em',
             fontWeight: 700,
             color: theme.heading,
-            paddingInlineStart: l === 'modern' && big ? '0.6em' : 0,
-            borderInlineStart: l === 'modern' && big ? `4px solid ${theme.accent}` : 'none',
-            borderBottom: l === 'oasis' && big ? `1px solid ${theme.accent}55` : 'none',
-            paddingBottom: l === 'oasis' && big ? '0.25em' : 0,
+            paddingInlineStart: big && (theme.headingStyle === 'bar' || theme.headingStyle === 'tint') ? '0.6em' : 0,
+            borderInlineStart: big && theme.headingStyle === 'bar' ? `4px solid ${theme.accent}` : 'none',
+            borderBottom: big && theme.headingStyle === 'underline' ? `1px solid ${theme.accent}55` : 'none',
+            paddingBottom: big && theme.headingStyle === 'underline' ? '0.25em' : 0,
+            background: big && theme.headingStyle === 'tint' ? theme.surface : 'transparent',
+            paddingBlock: big && theme.headingStyle === 'tint' ? '0.3em' : undefined,
+            borderRadius: big && theme.headingStyle === 'tint' ? 6 : 0,
           }}
         >
           <RunsView value={b.runs} />
@@ -163,12 +166,13 @@ export function DocPage({ theme, blocks, print = false }: { theme: DocTheme; blo
         color: theme.text,
         padding: pad,
         fontSize: print ? '11.5pt' : '0.92rem',
+        fontFamily: theme.serif ? '"Noto Naskh Arabic", "Amiri", "Times New Roman", serif' : undefined,
         borderRadius: print ? 0 : 14,
         overflow: 'hidden',
         boxShadow: print ? 'none' : '0 18px 40px -24px rgb(0 0 0 / 0.6)',
       }}
     >
-      {!titled && l !== 'minimal' && <div aria-hidden style={{ height: 6, background: banded ? theme.band : theme.accent, margin: print ? '0 0 1.2em' : `calc(-1 * ${pad}) calc(-1 * ${pad}) 1.4em` }} />}
+      {!titled && theme.strip && <div aria-hidden style={{ height: 6, background: banded ? theme.band : theme.accent, margin: print ? '0 0 1.2em' : `calc(-1 * ${pad}) calc(-1 * ${pad}) 1.4em` }} />}
       {out}
     </div>
   );

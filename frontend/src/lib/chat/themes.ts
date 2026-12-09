@@ -7,10 +7,9 @@
 export { SLIDE_DESIGNS as SLIDE_THEMES, slideDesign as slideTheme } from '@/lib/chat/slideScene';
 export type { SlideDesign as SlideTheme } from '@/lib/chat/slideScene';
 
-export type DocLayout = 'formal' | 'modern' | 'minimal' | 'oasis';
-
+/** How a document design dresses its title and headings; the screen, Word and PDF all read these. */
 export interface DocTheme {
-  id: DocLayout;
+  id: string;
   name: string;
   use: string;
   paper: string;
@@ -22,25 +21,71 @@ export interface DocTheme {
   /** The header band, where the layout has one. */
   band: string;
   onBand: string;
+  /** A soft fill behind headings, for `headingStyle: 'tint'`. */
+  surface: string;
+  /** The title sits on a full-width band of `band`. */
+  banded: boolean;
+  titleAlign: 'center' | 'start';
+  /** The line under the title: a double rule, a hairline, a thick accent bar, or none. */
+  titleRule: 'double' | 'thin' | 'thick' | 'none';
+  /** Smaller title, for short memos. */
+  compact: boolean;
+  /** Main headings: plain, an accent bar at the start, an accent underline, or a tinted strip. */
+  headingStyle: 'plain' | 'bar' | 'underline' | 'tint';
+  /** A thin accent strip across the top when the document has no title. */
+  strip: boolean;
+  serif: boolean;
 }
 
+type DocBase = Omit<DocTheme, 'surface' | 'banded' | 'titleAlign' | 'titleRule' | 'compact' | 'headingStyle' | 'strip' | 'serif'> & { surface?: string };
+const doc = (base: DocBase, style: Partial<DocTheme>): DocTheme => ({
+  banded: false, titleAlign: 'start', titleRule: 'none', compact: false, headingStyle: 'plain', strip: true, serif: false,
+  ...base, surface: base.surface ?? '#F4F4F5', ...style,
+});
+
 export const DOC_THEMES: DocTheme[] = [
-  {
+  doc({
     id: 'formal', name: 'رسمي', use: 'للعقود والخطابات',
     paper: '#FFFFFF', title: '#0B2545', heading: '#0B2545', text: '#1F2937', muted: '#6B7280', accent: '#B8922A', band: '#FFFFFF', onBand: '#0B2545',
-  },
-  {
+  }, { titleAlign: 'center', titleRule: 'double' }),
+  doc({
     id: 'modern', name: 'حديث', use: 'للعروض والمقترحات',
     paper: '#FFFFFF', title: '#3B1F8F', heading: '#5B2FD6', text: '#1F1B2E', muted: '#6B6680', accent: '#7C4DFF', band: '#5B2FD6', onBand: '#FFFFFF',
-  },
-  {
+  }, { banded: true, headingStyle: 'bar' }),
+  doc({
     id: 'minimal', name: 'مختصر', use: 'للسياسات والمذكرات',
     paper: '#FFFFFF', title: '#111827', heading: '#111827', text: '#262626', muted: '#737373', accent: '#111827', band: '#FFFFFF', onBand: '#111827',
-  },
-  {
+  }, { titleRule: 'thin', compact: true, strip: false }),
+  doc({
     id: 'oasis', name: 'الواحة', use: 'للتقارير والخطط',
     paper: '#FBFCF8', title: '#F5F7F2', heading: '#1F4D3A', text: '#26332B', muted: '#6E7D72', accent: '#B8922A', band: '#1F4D3A', onBand: '#F5F7F2',
-  },
+  }, { banded: true, titleRule: 'thick', headingStyle: 'underline' }),
+  doc({
+    id: 'royal', name: 'العنابي', use: 'للمراسلات الرسمية والشهادات',
+    paper: '#FFFDF9', title: '#5E1220', heading: '#7A1A2B', text: '#2E2124', muted: '#7D6B6E', accent: '#8E1B2E', band: '#FFFDF9', onBand: '#5E1220',
+  }, { titleAlign: 'center', titleRule: 'double', headingStyle: 'underline', serif: true }),
+  doc({
+    id: 'sea', name: 'البحر', use: 'للمقترحات الفنية والخدمات',
+    paper: '#FFFFFF', title: '#FFFFFF', heading: '#0E4D64', text: '#1E2F36', muted: '#5F7880', accent: '#1A9BB5', band: '#0E4D64', onBand: '#FFFFFF',
+  }, { banded: true, headingStyle: 'bar' }),
+  doc({
+    id: 'sand', name: 'الرمل', use: 'للدراسات والتقارير المطوّلة',
+    paper: '#FBF7EF', title: '#3D2B1F', heading: '#6B4526', text: '#33281F', muted: '#85715E', accent: '#C08A3E', band: '#FBF7EF', onBand: '#3D2B1F',
+    surface: '#F1E6D2',
+  }, { titleRule: 'thick', headingStyle: 'tint', serif: true }),
+  doc({
+    id: 'graphite', name: 'الجرافيت', use: 'للشركات والتقارير التنفيذية',
+    paper: '#FFFFFF', title: '#FFFFFF', heading: '#1F2328', text: '#24292F', muted: '#6E7781', accent: '#D4A017', band: '#1F2328', onBand: '#FFFFFF',
+  }, { banded: true, titleRule: 'thick', headingStyle: 'underline' }),
+  doc({
+    id: 'garden', name: 'الحديقة', use: 'للخطط والمبادرات',
+    paper: '#FFFFFF', title: '#1E5631', heading: '#2F7A4D', text: '#243328', muted: '#6B7D70', accent: '#3A8D5C', band: '#FFFFFF', onBand: '#1E5631',
+  }, { titleRule: 'thin', headingStyle: 'bar' }),
+  doc({
+    id: 'lavender', name: 'الخزامى', use: 'للأدلة والإجراءات الداخلية',
+    paper: '#FFFFFF', title: '#3E2A78', heading: '#5A3FA0', text: '#2A2438', muted: '#746C86', accent: '#6B4FA0', band: '#EFEAF8', onBand: '#3E2A78',
+    surface: '#F3EFFA',
+  }, { banded: true, headingStyle: 'tint', serif: true }),
 ];
 
 export const docTheme = (id: string | null | undefined) => DOC_THEMES.find(t => t.id === id) ?? DOC_THEMES[0];

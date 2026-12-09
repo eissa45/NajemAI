@@ -100,11 +100,12 @@ export async function downloadPptx(slides: Slide[], theme: SlideTheme, title: st
 export async function downloadDocx(blocks: Block[], theme: DocTheme, title: string) {
   const docx = await import('docx');
   const { AlignmentType, BorderStyle, Document, LevelFormat, Packer, Paragraph, ShadingType, TextRun } = docx;
-  const banded = theme.id === 'modern' || theme.id === 'oasis';
+  const { banded } = theme;
+  const face = theme.serif ? 'Times New Roman' : FONT;
 
   const text = (value: Run[], size: number, color: string, bold = false) =>
     value.map(r => new TextRun({
-      text: r.text, font: FONT, size, sizeComplexScript: size, color: hex(color),
+      text: r.text, font: face, size, sizeComplexScript: size, color: hex(color),
       bold: bold || r.bold, boldComplexScript: bold || r.bold, rightToLeft: true,
     }));
 
@@ -113,17 +114,17 @@ export async function downloadDocx(blocks: Block[], theme: DocTheme, title: stri
     if (b.kind === 'title') {
       return [new Paragraph({
         bidirectional: true,
-        alignment: theme.id === 'formal' ? AlignmentType.CENTER : AlignmentType.START,
+        alignment: theme.titleAlign === 'center' ? AlignmentType.CENTER : AlignmentType.START,
         spacing: { before: banded ? 120 : 0, after: 360 },
         shading: banded ? { type: ShadingType.CLEAR, color: 'auto', fill: hex(theme.band) } : undefined,
-        border: theme.id === 'formal'
+        border: theme.titleRule === 'double'
           ? { bottom: { style: BorderStyle.DOUBLE, size: 12, color: hex(theme.accent), space: 8 } }
-          : theme.id === 'minimal'
+          : theme.titleRule === 'thin'
             ? { bottom: { style: BorderStyle.SINGLE, size: 6, color: hex(theme.muted), space: 8 } }
-            : theme.id === 'oasis'
+            : theme.titleRule === 'thick'
               ? { bottom: { style: BorderStyle.SINGLE, size: 24, color: hex(theme.accent), space: 4 } }
               : undefined,
-        children: text(b.runs, theme.id === 'minimal' ? 34 : 40, banded ? theme.onBand : theme.title, true),
+        children: text(b.runs, theme.compact ? 34 : 40, banded ? theme.onBand : theme.title, true),
       })];
     }
     if (b.kind === 'heading' || b.kind === 'subheading') {
@@ -132,11 +133,12 @@ export async function downloadDocx(blocks: Block[], theme: DocTheme, title: stri
         bidirectional: true,
         spacing: { before: 280, after: 120 },
         keepNext: true,
-        border: theme.id === 'oasis' && big
+        border: big && theme.headingStyle === 'underline'
           ? { bottom: { style: BorderStyle.SINGLE, size: 4, color: hex(theme.accent), space: 2 } }
-          : theme.id === 'modern' && big
+          : big && theme.headingStyle === 'bar'
             ? { right: { style: BorderStyle.SINGLE, size: 24, color: hex(theme.accent), space: 8 } }
             : undefined,
+        shading: big && theme.headingStyle === 'tint' ? { type: ShadingType.CLEAR, color: 'auto', fill: hex(theme.surface) } : undefined,
         children: text(b.runs, big ? 26 : 23, theme.heading, true),
       })];
     }
@@ -161,7 +163,7 @@ export async function downloadDocx(blocks: Block[], theme: DocTheme, title: stri
   const document = new Document({
     title,
     creator: 'Najem AI',
-    styles: { default: { document: { run: { font: FONT, rightToLeft: true } } } },
+    styles: { default: { document: { run: { font: face, rightToLeft: true } } } },
     numbering: {
       config: [
         { reference: 'najem-bullets', levels: [level(LevelFormat.BULLET, '●')] },
