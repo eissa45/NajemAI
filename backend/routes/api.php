@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\V1\AccountController;
 use App\Http\Controllers\Api\V1\AdminController;
+use App\Http\Controllers\Api\V1\ChannelTestController;
 use App\Http\Controllers\Api\V1\WorkflowController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\ProviderKeyController;
@@ -96,6 +97,7 @@ Route::prefix('v1')
         Route::put('account', [AccountController::class, 'update'])->name('account.update');
         Route::delete('account', [AccountController::class, 'destroy'])->name('account.destroy');
         Route::put('account/plan-request', [AccountController::class, 'requestPlan'])->name('account.plan-request');
+        Route::post('account/channels/test', [ChannelTestController::class, 'test'])->name('account.channels.test');
 
         // The users a plan covers: its holder adds the others by email.
         Route::get('account/files', [MemoryController::class, 'index'])->name('account.files');

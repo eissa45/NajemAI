@@ -96,3 +96,16 @@ export interface PaymentRow {
   user_name?: string;
   user_email?: string | null;
 }
+
+/** One contact channel's result from POST /api/account/channels/test. */
+export interface ChannelTestRow {
+  channel: 'email' | 'whatsapp' | 'telegram';
+  /** sent: handed to the mail server; missing: nothing saved; unavailable: no sender yet; failed: refused. */
+  status: 'sent' | 'missing' | 'unavailable' | 'failed';
+  target: string | null;
+  message: string;
+}
+
+export interface ChannelTestReport {
+  channels: ChannelTestRow[];
+}
