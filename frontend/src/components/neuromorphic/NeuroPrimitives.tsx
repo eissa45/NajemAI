@@ -8,9 +8,9 @@ import { cn } from '@/lib/utils';
  * recessed (shadow-well) for pressed buttons and input wells.
  */
 
-/** Page canvas for app screens: right-to-left Arabic on the night background. */
+/** Page canvas for app screens. Direction and language come from <html> (Arabic RTL or English LTR). */
 export function NeuroSurface({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
-  return <div dir="rtl" lang="ar" className={cn('min-h-full text-ink', className)} {...props} />;
+  return <div className={cn('min-h-full text-ink', className)} {...props} />;
 }
 
 export function NeuroCard({ className, inset, ...props }: HTMLAttributes<HTMLDivElement> & { inset?: boolean }) {

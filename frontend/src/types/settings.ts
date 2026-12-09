@@ -27,6 +27,25 @@ export const EMIRATES_AR: Record<string, string> = {
   fujairah: 'الفجيرة',
 };
 
+// English beside the Arabic tables above; same keys and order.
+export const LINK_KIND_EN: Record<LinkKind, string> = { ...LINK_KIND_AR, shared_folder: 'Shared folder' };
+
+export const LINK_PLACEHOLDER_EN: Record<LinkKind, string> = {
+  ...LINK_PLACEHOLDER,
+  onedrive: 'https://onedrive.live.com/… or https://company-my.sharepoint.com/…',
+  shared_folder: '\\\\server\\folder or https://…',
+};
+
+export const EMIRATES_EN: Record<string, string> = {
+  abu_dhabi: 'Abu Dhabi',
+  dubai: 'Dubai',
+  sharjah: 'Sharjah',
+  ajman: 'Ajman',
+  umm_al_quwain: 'Umm Al Quwain',
+  ras_al_khaimah: 'Ras Al Khaimah',
+  fujairah: 'Fujairah',
+};
+
 export const MEMORY_EXTENSIONS = ['pdf', 'docx', 'xlsx', 'pptx', 'txt', 'csv', 'md'];
 export const MEMORY_MAX_BYTES = 20 * 1024 * 1024;
 

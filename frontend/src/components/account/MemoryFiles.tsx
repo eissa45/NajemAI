@@ -4,12 +4,16 @@ import { useEffect, useRef, useState } from 'react';
 import { Download, FileText, Loader2, Trash2, Upload } from 'lucide-react';
 import { NeuroButton, NeuroCard } from '@/components/neuromorphic/NeuroPrimitives';
 import { call, messageOf } from '@/lib/api/call';
+import { useLocale } from '@/lib/useT';
 import { cn } from '@/lib/utils';
 import type { MemoryFiles as Memory } from '@/types/account';
 import { MEMORY_EXTENSIONS, MEMORY_MAX_BYTES, type MemoryFileRow } from '@/types/settings';
 
-const COUNT = new Intl.NumberFormat('ar-AE-u-nu-latn');
-const size = (bytes: number) => (bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} م.ب` : `${Math.max(1, Math.round(bytes / 1024))} ك.ب`);
+const COUNTS = { ar: new Intl.NumberFormat('ar-AE-u-nu-latn'), en: new Intl.NumberFormat('en-AE') };
+const size = (bytes: number, en: boolean) =>
+  bytes >= 1024 * 1024
+    ? `${(bytes / 1024 / 1024).toFixed(1)} ${en ? 'MB' : 'م.ب'}`
+    : `${Math.max(1, Math.round(bytes / 1024))} ${en ? 'KB' : 'ك.ب'}`;
 
 /**
  * The files Najem may read when it answers this account: policies, price lists, templates.
@@ -17,6 +21,9 @@ const size = (bytes: number) => (bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024)
  * include them shows what it would take, and any files kept from an earlier plan.
  */
 export function MemoryFiles() {
+  const en = useLocale() === 'en';
+  const t = (ar: string, english: string) => (en ? english : ar);
+  const COUNT = en ? COUNTS.en : COUNTS.ar;
   const [memory, setMemory] = useState<Memory | null>(null);
   const [uploading, setUploading] = useState<string | null>(null);
   const [removing, setRemoving] = useState<number | null>(null);
@@ -32,11 +39,11 @@ export function MemoryFiles() {
     for (const file of Array.from(list ?? [])) {
       const extension = file.name.split('.').pop()?.toLowerCase() ?? '';
       if (!MEMORY_EXTENSIONS.includes(extension)) {
-        setNote({ ok: false, text: `«${file.name}»: الملفات المقبولة PDF وWord وExcel وPowerPoint والنصوص.` });
+        setNote({ ok: false, text: t(`«${file.name}»: الملفات المقبولة PDF وWord وExcel وPowerPoint والنصوص.`, `“${file.name}”: accepted files are PDF, Word, Excel, PowerPoint and text.`) });
         continue;
       }
       if (file.size > MEMORY_MAX_BYTES) {
-        setNote({ ok: false, text: `«${file.name}» أكبر من 20 ميغابايت.` });
+        setNote({ ok: false, text: t(`«${file.name}» أكبر من 20 ميغابايت.`, `“${file.name}” is larger than 20 MB.`) });
         continue;
       }
       setUploading(file.name);
@@ -48,9 +55,9 @@ export function MemoryFiles() {
         used += 1;
         const count = used;
         setMemory(previous => previous && { ...previous, used: count, files: [data as MemoryFileRow, ...previous.files] });
-        setNote({ ok: true, text: `أُضيف «${file.name}» إلى ملفات المنشأة.` });
+        setNote({ ok: true, text: t(`أُضيف «${file.name}» إلى ملفات المنشأة.`, `“${file.name}” added to your organisation files.`) });
       } else {
-        setNote({ ok: false, text: data?.error ?? `تعذر رفع «${file.name}».` });
+        setNote({ ok: false, text: data?.error ?? t(`تعذر رفع «${file.name}».`, `“${file.name}” couldn’t be uploaded.`) });
         if (data?.limit === 'files') break;
       }
     }
@@ -63,7 +70,7 @@ export function MemoryFiles() {
     try {
       await call(`/api/account/files/${file.id}`, 'DELETE');
       setMemory(previous => previous && { ...previous, used: Math.max(0, previous.used - 1), files: previous.files.filter(f => f.id !== file.id) });
-      setNote({ ok: true, text: `حُذف «${file.name}».` });
+      setNote({ ok: true, text: t(`حُذف «${file.name}».`, `“${file.name}” deleted.`) });
     } catch (failure) {
       setNote({ ok: false, text: messageOf(failure) });
     } finally {
@@ -78,23 +85,29 @@ export function MemoryFiles() {
   return (
     <NeuroCard id="files" className="flex scroll-mt-24 flex-col gap-4">
       <div className="flex items-baseline gap-3">
-        <h2 className="min-w-0 flex-1 text-lg font-semibold">ملفات المنشأة وذاكرتها</h2>
+        <h2 className="min-w-0 flex-1 text-lg font-semibold">{t('ملفات المنشأة وذاكرتها', 'Organisation files and memory')}</h2>
         {memory && included && (
           <span className={cn('shrink-0 whitespace-nowrap text-sm tabular-nums', full ? 'text-red-300' : 'text-mist')}>
-            {limit === null ? COUNT.format(memory.used) : `${COUNT.format(memory.used)} من ${COUNT.format(limit)}`}
+            {limit === null ? COUNT.format(memory.used) : t(`${COUNT.format(memory.used)} من ${COUNT.format(limit)}`, `${COUNT.format(memory.used)} of ${COUNT.format(limit)}`)}
           </span>
         )}
       </div>
 
       {memory && !included && (
         <p className="text-sm leading-7 text-mist">
-          ملفات المنشأة وذاكرتها متاحة من باقة الأعمال فأعلى: ترفع سياساتك وقوائم أسعارك ونماذجك، ويقرأ منها نجم عند الإجابة.
-          {memory.files.length > 0 && ' الملفات التي رفعتها من قبل محفوظة، لكن نجم لا يقرأ منها في باقتك الحالية.'}
+          {t(
+            'ملفات المنشأة وذاكرتها متاحة من باقة الأعمال فأعلى: ترفع سياساتك وقوائم أسعارك ونماذجك، ويقرأ منها نجم عند الإجابة.',
+            'Organisation files and memory come with the Business plan and above: upload your policies, price lists and templates, and Najem reads from them when it answers.',
+          )}
+          {memory.files.length > 0 && t(' الملفات التي رفعتها من قبل محفوظة، لكن نجم لا يقرأ منها في باقتك الحالية.', ' Files you uploaded before are kept, but Najem doesn’t read from them on your current plan.')}
         </p>
       )}
       {included && (
         <p className="text-sm leading-7 text-mist">
-          سياساتك وقوائم الأسعار والنماذج والعقود المعتمدة. يقرأ منها نجم عند إجابتك أنت وفريقك فقط، وتُحفظ على الخادم في مكان خاص.
+          {t(
+            'سياساتك وقوائم الأسعار والنماذج والعقود المعتمدة. يقرأ منها نجم عند إجابتك أنت وفريقك فقط، وتُحفظ على الخادم في مكان خاص.',
+            'Your policies, price lists, templates and approved contracts. Najem reads from them only when answering you and your team, and they are kept in a private place on the server.',
+          )}
         </p>
       )}
 
@@ -102,10 +115,12 @@ export function MemoryFiles() {
         <div className="flex flex-wrap items-center gap-3">
           <NeuroButton onClick={() => picker.current?.click()} disabled={Boolean(uploading) || full}>
             {uploading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Upload className="h-4 w-4" aria-hidden />}
-            {uploading ? 'جارٍ الرفع' : 'ارفع ملفات'}
+            {uploading ? t('جارٍ الرفع', 'Uploading') : t('ارفع ملفات', 'Upload files')}
           </NeuroButton>
           <span className="min-w-0 flex-1 text-xs leading-6 text-mist">
-            {full ? 'بلغت حد الملفات في باقتك. احذف ملفاً قديماً أو اختر باقة أعلى.' : 'PDF وWord وExcel وPowerPoint والنصوص، حتى 20 ميغابايت للملف.'}
+            {full
+              ? t('بلغت حد الملفات في باقتك. احذف ملفاً قديماً أو اختر باقة أعلى.', 'You’ve reached your plan’s file limit. Delete an old file or choose a higher plan.')
+              : t('PDF وWord وExcel وPowerPoint والنصوص، حتى 20 ميغابايت للملف.', 'PDF, Word, Excel, PowerPoint and text, up to 20 MB a file.')}
           </span>
           <input
             ref={picker}
@@ -129,11 +144,11 @@ export function MemoryFiles() {
             <li key={file.id} className="flex items-center gap-3 rounded-2xl px-4 py-2.5 text-sm shadow-raised-sm">
               <FileText className="h-4 w-4 shrink-0 text-accent" aria-hidden />
               <span className="min-w-0 flex-1 truncate" dir="auto">{file.name}</span>
-              <span className="hidden shrink-0 whitespace-nowrap text-xs tabular-nums text-mist sm:inline">{size(file.size)}</span>
+              <span className="hidden shrink-0 whitespace-nowrap text-xs tabular-nums text-mist sm:inline">{size(file.size, en)}</span>
               <a
                 href={`/api/account/files/${file.id}`}
                 className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-mist hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                aria-label={`تنزيل ${file.name}`}
+                aria-label={t(`تنزيل ${file.name}`, `Download ${file.name}`)}
               >
                 <Download className="h-4 w-4" aria-hidden />
               </a>
@@ -142,7 +157,7 @@ export function MemoryFiles() {
                 onClick={() => void remove(file)}
                 disabled={removing !== null}
                 className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-mist hover:text-red-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                aria-label={`حذف ${file.name}`}
+                aria-label={t(`حذف ${file.name}`, `Delete ${file.name}`)}
               >
                 {removing === file.id ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Trash2 className="h-4 w-4" aria-hidden />}
               </button>

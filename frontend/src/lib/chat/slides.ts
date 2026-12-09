@@ -5,7 +5,7 @@ export interface Slide {
 }
 
 const SLIDE_HEADING = /^#{1,3}\s*(?:الشريحة|شريحة|slide)\s*[\d٠-٩]+\s*[:：\-—–]?\s*(.*)$/i;
-const NOTES = /^(?:\*\*)?ملاحظات المتحدث(?:\*\*)?\s*[:：]\s*(.*)$/;
+const NOTES = /^(?:\*\*)?(?:ملاحظات المتحدث|speaker notes)(?:\*\*)?\s*[:：]\s*(.*)$/i;
 
 /** Slides written by the model as «## الشريحة N: العنوان» blocks. Empty when the text is not a deck. */
 export function parseSlides(text: string): Slide[] {

@@ -1,21 +1,40 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { WorldShot } from '@/components/landing/hero/World';
+import { tr } from '@/lib/i18n';
 
-export const metadata: Metadata = {
-  title: 'سياسة الخصوصية',
-  description: 'ما الذي يحفظه نجم للذكاء الاصطناعي من بياناتك، وأين يُحفظ، ومع من يُشارك، وكيف تطلب حذفه.',
-};
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  const { locale } = await params;
+  return {
+    title: tr(locale, 'سياسة الخصوصية', 'Privacy policy'),
+    description: tr(
+      locale,
+      'ما الذي يحفظه نجم للذكاء الاصطناعي من بياناتك، وأين يُحفظ، ومع من يُشارك، وكيف تطلب حذفه.',
+      'What Najem AI keeps of your data, where it is kept, who it is shared with, and how to ask for it to be deleted.',
+    ),
+  };
+}
 
 const UPDATED = '8 ديسمبر 2026';
+const UPDATED_EN = '8 December 2026';
 const CONTACT = 'admin@najemai.ae';
 
-/** Plain statement of what the app stores. Keep it in step with the code when storage changes. */
-export default function PrivacyPage() {
+/** Plain statement of what the app stores. Keep it in step with the code (and both languages) when storage changes. */
+export default async function PrivacyPage({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
+  const english = locale === 'en';
   return (
-    <article dir="rtl" lang="ar" className="mx-auto w-[min(44rem,100%)] px-5 pb-8 pt-16 sm:pt-24">
+    <article dir={english ? 'ltr' : 'rtl'} lang={english ? 'en' : 'ar'} className="mx-auto w-[min(44rem,100%)] px-5 pb-8 pt-16 sm:pt-24">
       {/* Inside the colonnade, between the star and the towers. */}
       <WorldShot at={0.5} />
+      {english ? <English /> : <Arabic />}
+    </article>
+  );
+}
+
+function Arabic() {
+  return (
+    <>
       <h1 className="text-balance text-3xl font-semibold leading-[1.4] tracking-tight sm:text-4xl">سياسة الخصوصية</h1>
       <p className="mt-3 text-sm text-mist">آخر تحديث: {UPDATED}</p>
       <p className="mt-8 text-pretty text-base leading-8 text-ink/90">
@@ -116,7 +135,121 @@ export default function PrivacyPage() {
           </a>
         </p>
       </Section>
-    </article>
+    </>
+  );
+}
+
+function English() {
+  return (
+    <>
+      <h1 className="text-balance text-3xl font-semibold leading-[1.4] tracking-tight sm:text-4xl">Privacy policy</h1>
+      <p className="mt-3 text-sm text-mist">Last updated: {UPDATED_EN}</p>
+      <p className="mt-8 text-pretty text-base leading-8 text-ink/90">
+        This page explains what Najem AI keeps on the najemai.ae website when you use it, where it is kept, who it is
+        shared with, and how to ask for it to be corrected or deleted.
+      </p>
+
+      <Section title="Your account details">
+        <p>When you create an account, we keep your name, your email address, your password in an encrypted form that cannot be read, and the time you last signed in.</p>
+        <p>
+          When you sign in with Google, we receive your name, your email address and your Google account ID from Google. We do not
+          receive your password, and we do not see your email, files or contacts.
+        </p>
+      </Section>
+
+      <Section title="Chats">
+        <p>
+          The text of your chats is kept in the browser on your device, not in our database. What we record on the server for each
+          message is operational data only: the type of request, the model that answered, the number of attachments and sources, the
+          agents involved, and the response time.
+        </p>
+        <p>
+          To produce an answer, the text of your message and its attachments are sent to the AI model provider that handles the
+          request: Anthropic, OpenAI or Google. Before sending, we mask any Emirates ID numbers and bank account numbers (IBAN) in
+          the text. These companies process the text on their servers outside the UAE under their own policies.
+        </p>
+      </Section>
+
+      <Section title="Your company’s details and files">
+        <p>
+          What you enter on the settings page is kept on our server: the company name, the contact person’s name, phone and
+          WhatsApp numbers, email, emirate, trade licence number, tax registration number, and the folder links you add.
+        </p>
+        <p>
+          What you enter in your account settings is also kept on our server: your phone number, your Telegram username, your
+          contact email, your organisation memory link, the plan you subscribed to and its end date, and the email of each user you
+          add to your plan. For workflows you save, we store the description after masking Emirates ID and bank account numbers in
+          it; you can edit or delete them in settings.
+        </p>
+        <p>
+          When you pay for a plan, you go to Ziina’s payment page, and Ziina processes your card details; they do not pass through
+          our servers and we do not keep them. What we keep about the payment is the plan, the amount, its date, its status and its
+          Ziina reference number.
+        </p>
+        <p>Files you upload for the agents to use are kept on our server, with their name and size, until you delete them or ask us to delete them.</p>
+      </Section>
+
+      <Section title="Purchase invoices">
+        <p>
+          When an invoice is checked, we keep the supplier’s name and tax registration number, the invoice number and date, its
+          line items and amounts, the approval decision, and the accounting entries. Notes are kept after masking Emirates ID and
+          bank account numbers in them.
+        </p>
+        <p>
+          If approval alerts on WhatsApp are turned on, the contact person’s number receives a message with only the invoice
+          reference, the supplier’s name partly masked, and the total, without the tax registration number, bank account or line
+          items.
+        </p>
+      </Section>
+
+      <Section title="Cookies">
+        <p>
+          We use one cookie to keep you signed in, which expires after eight hours, and a temporary cookie that lasts ten minutes
+          while you sign in with Google. We do not use advertising tracking cookies or third-party analytics tools.
+        </p>
+      </Section>
+
+      <Section title="Who we share your data with">
+        <p>We do not sell your data or share it for advertising. Your data reaches only the following parties, and only as far as needed to run the service:</p>
+        <ul className="list-disc space-y-2 pl-5">
+          <li>The AI model providers named above, to process the text of your request.</li>
+          <li>Google, when you choose to sign in with Google.</li>
+          <li>The hosting company whose servers run the website.</li>
+          <li>Government authorities, if the law requires us to.</li>
+        </ul>
+      </Section>
+
+      <Section title="How long we keep data, and deletion">
+        <p>
+          We keep your account and company details for as long as your account exists. You can delete your account yourself from
+          the settings page: it is deleted immediately and for good, along with your contact details, plan and saved workflows, and
+          your chats are cleared from the browser you deleted it from. Shared organisation records, such as purchase invoices and
+          their files, stay with the organisation, and records of your payments are kept for accounting purposes. To ask for a copy
+          of your data, to correct it, or to delete what remains of it, write to us at the address below from the email registered
+          to your account.
+        </p>
+      </Section>
+
+      <Section title="Your rights">
+        <p>
+          You can ask to see your personal data, correct it, delete it, and stop its processing, under the UAE Personal Data
+          Protection Law (Federal Decree-Law No. 45 of 2021).
+        </p>
+      </Section>
+
+      <Section title="Changes to this policy">
+        <p>If what we keep, or who we share it with, changes, we will update this page and change the date at the top.</p>
+      </Section>
+
+      <Section title="Contact us">
+        <p>
+          For any question or request about your data:{' '}
+          <a href={`mailto:${CONTACT}`} dir="ltr" className="text-accent underline underline-offset-4 hover:no-underline">
+            {CONTACT}
+          </a>
+        </p>
+      </Section>
+    </>
   );
 }
 

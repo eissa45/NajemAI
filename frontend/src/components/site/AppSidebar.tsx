@@ -22,7 +22,9 @@ import {
   X,
 } from 'lucide-react';
 import { NajemBrandMark } from '@/components/branding/NajemBrandMark';
+import { LanguageSwitch } from '@/components/site/LanguageSwitch';
 import { ThemeToggle } from '@/components/site/Theme';
+import { tr } from '@/lib/i18n';
 import { Pulse } from '@/components/ui/Pulse';
 import type { SessionUser } from '@/lib/admin/sessionToken';
 import { cn } from '@/lib/utils';
@@ -31,7 +33,8 @@ type Section = 'chat' | 'work';
 
 interface Item {
   href: string;
-  label: string;
+  /** Arabic, English. */
+  label: [string, string];
   icon: ComponentType<{ className?: string }>;
   /** Highlighted entry (the bot itself). */
   star?: boolean;
@@ -42,26 +45,26 @@ interface Item {
 }
 
 const CHAT: Item[] = [
-  { href: '/chat', label: 'نجم بوت', icon: Sparkles, star: true, mode: null },
-  { href: '/chat?new=1', label: 'محادثة جديدة', icon: Plus },
-  { href: '/chat?mode=slides', label: 'الشرائح', icon: Presentation, mode: 'slides' },
-  { href: '/chat?mode=documents', label: 'المستندات', icon: FileText, mode: 'documents' },
-  { href: '/chat?mode=search', label: 'البحث', icon: Search, mode: 'search' },
-  { href: '/performance', label: 'لوحة الأداء', icon: BarChart3, admin: true },
+  { href: '/chat', label: ['نجم بوت', 'Najem Bot'], icon: Sparkles, star: true, mode: null },
+  { href: '/chat?new=1', label: ['محادثة جديدة', 'New chat'], icon: Plus },
+  { href: '/chat?mode=slides', label: ['الشرائح', 'Slides'], icon: Presentation, mode: 'slides' },
+  { href: '/chat?mode=documents', label: ['المستندات', 'Documents'], icon: FileText, mode: 'documents' },
+  { href: '/chat?mode=search', label: ['البحث', 'Search'], icon: Search, mode: 'search' },
+  { href: '/performance', label: ['لوحة الأداء', 'Performance'], icon: BarChart3, admin: true },
 ];
 
 const WORK: Item[] = [
-  { href: '/chat', label: 'الرئيسية', icon: Home, mode: null },
-  { href: '/workflow', label: 'منشئ الأتمتة', icon: Workflow },
-  { href: '/invoices/audit', label: 'تدقيق الفواتير', icon: FileSearch },
-  { href: '/performance', label: 'لوحة الأداء', icon: BarChart3, admin: true },
-  { href: '/settings', label: 'إعدادات المنشأة', icon: Building2, admin: true },
+  { href: '/chat', label: ['الرئيسية', 'Home'], icon: Home, mode: null },
+  { href: '/workflow', label: ['منشئ الأتمتة', 'Automation builder'], icon: Workflow },
+  { href: '/invoices/audit', label: ['تدقيق الفواتير', 'Invoice audit'], icon: FileSearch },
+  { href: '/performance', label: ['لوحة الأداء', 'Performance'], icon: BarChart3, admin: true },
+  { href: '/settings', label: ['إعدادات المنشأة', 'Company settings'], icon: Building2, admin: true },
 ];
 
 /** Always under the menu, whichever section is open: account settings for everyone, the admin panel for administrators. */
 const ACCOUNT: Item[] = [
-  { href: '/account', label: 'الإعدادات', icon: Settings },
-  { href: '/admin', label: 'لوحة الإدارة', icon: ShieldCheck, admin: true },
+  { href: '/account', label: ['الإعدادات', 'Settings'], icon: Settings },
+  { href: '/admin', label: ['لوحة الإدارة', 'Admin panel'], icon: ShieldCheck, admin: true },
 ];
 
 const SECTION_LABEL: Record<Section, string> = { chat: 'Chat', work: 'Work' };
@@ -88,6 +91,7 @@ function SidebarView({ locale, user, mode }: { locale: string; user: SessionUser
   const inChat = pathname.startsWith(`/${locale}/chat`);
   const [section, setSection] = useState<Section>(inChat ? 'chat' : 'work');
   const [open, setOpen] = useState(false);
+  const t = (ar: string, en: string) => tr(locale, ar, en);
 
   useEffect(() => {
     if (inChat) setSection('chat');
@@ -118,7 +122,7 @@ function SidebarView({ locale, user, mode }: { locale: string; user: SessionUser
     const current = isCurrent(item);
     const Icon = item.icon;
     return (
-      <li key={item.href + item.label}>
+      <li key={item.href + item.label[1]}>
         <Link
           href={`/${locale}${item.href}`}
           aria-current={current ? 'page' : undefined}
@@ -129,7 +133,7 @@ function SidebarView({ locale, user, mode }: { locale: string; user: SessionUser
           )}
         >
           <Icon className={cn('h-[18px] w-[18px] shrink-0', item.star ? 'text-accent' : current ? 'text-ink' : 'text-mist')} />
-          <span className="min-w-0 flex-1 truncate">{item.label}</span>
+          <span className="min-w-0 flex-1 truncate">{t(...item.label)}</span>
           {current && <Pulse className="bg-accent text-accent" />}
         </Link>
       </li>
@@ -142,12 +146,12 @@ function SidebarView({ locale, user, mode }: { locale: string; user: SessionUser
   }
 
   const panel = (
-    <nav aria-label="التنقل الرئيسي" className="flex h-full flex-col gap-4 p-3">
-      <Link href={`/${locale}/chat`} className="self-start rounded-[14px] px-1 py-1" aria-label="نجم للذكاء الاصطناعي — الصفحة الرئيسية للتطبيق">
+    <nav aria-label={t('التنقل الرئيسي', 'Main navigation')} className="flex h-full flex-col gap-4 p-3">
+      <Link href={`/${locale}/chat`} className="self-start rounded-[14px] px-1 py-1" aria-label={t('نجم للذكاء الاصطناعي — الصفحة الرئيسية للتطبيق', 'Najem AI — app home')}>
         <NajemBrandMark height={30} priority />
       </Link>
 
-      <div role="tablist" aria-label="أقسام القائمة" className="grid grid-cols-2 gap-1 rounded-[14px] p-1 shadow-well">
+      <div role="tablist" aria-label={t('أقسام القائمة', 'Menu sections')} className="grid grid-cols-2 gap-1 rounded-[14px] p-1 shadow-well">
         {(['chat', 'work'] as Section[]).map(key => (
           <button
             key={key}
@@ -170,9 +174,14 @@ function SidebarView({ locale, user, mode }: { locale: string; user: SessionUser
         {items.map(renderItem)}
       </ul>
 
-      <ul aria-label="الحساب" className="mt-auto flex flex-col gap-1 border-t border-tint/10 pt-3">
+      <ul aria-label={t('الحساب', 'Account')} className="mt-auto flex flex-col gap-1 border-t border-tint/10 pt-3">
         {accountItems.map(renderItem)}
       </ul>
+
+      <div className="flex items-center justify-between gap-2 px-1">
+        <LanguageSwitch />
+        <ThemeToggle />
+      </div>
 
       <div className="flex items-center gap-3 rounded-[14px] p-2.5 shadow-well">
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-royal font-display text-sm text-[#D9BC86]" aria-hidden>
@@ -182,14 +191,13 @@ function SidebarView({ locale, user, mode }: { locale: string; user: SessionUser
           <span className="block truncate text-sm text-ink">{user.name}</span>
           <span className="block truncate text-[11px] text-mist" dir="ltr">{user.role === 'admin' ? 'Admin · ' : ''}{user.email}</span>
         </span>
-        <ThemeToggle />
-        <button type="button" onClick={signOut} className="shrink-0 rounded-[10px] p-2 text-mist transition-colors hover:bg-tint/[0.06] hover:text-ink" title="تسجيل الخروج">
+        <button type="button" onClick={signOut} className="shrink-0 rounded-[10px] p-2 text-mist transition-colors hover:bg-tint/[0.06] hover:text-ink" title={t('تسجيل الخروج', 'Sign out')}>
           <LogOut className="h-4 w-4" aria-hidden />
-          <span className="sr-only">تسجيل الخروج</span>
+          <span className="sr-only">{t('تسجيل الخروج', 'Sign out')}</span>
         </button>
       </div>
 
-      <p className="flex items-start gap-2 px-3 text-xs leading-6 text-mist"><span className="mt-2"><Pulse className="bg-company-real_estate text-company-real_estate" /></span>بياناتك تُخفى قبل أن تصل إلى أي نموذج خارجي.</p>
+      <p className="flex items-start gap-2 px-3 text-xs leading-6 text-mist"><span className="mt-2"><Pulse className="bg-company-real_estate text-company-real_estate" /></span>{t('بياناتك تُخفى قبل أن تصل إلى أي نموذج خارجي.', 'Your data is masked before it reaches any outside model.')}</p>
     </nav>
   );
 
@@ -197,7 +205,7 @@ function SidebarView({ locale, user, mode }: { locale: string; user: SessionUser
     <>
       {/* Phone bar */}
       <header className="sticky top-0 z-40 flex items-center justify-between gap-3 bg-night/80 px-3 py-2 backdrop-blur-xl lg:hidden">
-        <Link href={`/${locale}/chat`} className="rounded-[12px] px-1 py-1" aria-label="نجم للذكاء الاصطناعي — الصفحة الرئيسية للتطبيق">
+        <Link href={`/${locale}/chat`} className="rounded-[12px] px-1 py-1" aria-label={t('نجم للذكاء الاصطناعي — الصفحة الرئيسية للتطبيق', 'Najem AI — app home')}>
           <NajemBrandMark height={26} />
         </Link>
         <button
@@ -208,7 +216,7 @@ function SidebarView({ locale, user, mode }: { locale: string; user: SessionUser
           className="flex h-10 w-10 items-center justify-center rounded-[12px] text-ink shadow-raised-sm"
         >
           <Menu className="h-5 w-5" aria-hidden />
-          <span className="sr-only">القائمة</span>
+          <span className="sr-only">{t('القائمة', 'Menu')}</span>
         </button>
       </header>
 
@@ -220,7 +228,7 @@ function SidebarView({ locale, user, mode }: { locale: string; user: SessionUser
       {/* Phone drawer */}
       {open && (
         <div className="fixed inset-0 z-50 lg:hidden">
-          <button type="button" aria-label="إغلاق القائمة" className="absolute inset-0 bg-black/60" onClick={() => setOpen(false)} />
+          <button type="button" aria-label={t('إغلاق القائمة', 'Close menu')} className="absolute inset-0 bg-black/60" onClick={() => setOpen(false)} />
           <aside id="app-drawer" className="absolute inset-y-0 start-0 w-[min(18rem,85vw)] overflow-y-auto bg-night shadow-raised">
             <button
               type="button"
@@ -228,7 +236,7 @@ function SidebarView({ locale, user, mode }: { locale: string; user: SessionUser
               className="absolute end-3 top-3 flex h-9 w-9 items-center justify-center rounded-[10px] text-mist hover:text-ink"
             >
               <X className="h-5 w-5" aria-hidden />
-              <span className="sr-only">إغلاق</span>
+              <span className="sr-only">{t('إغلاق', 'Close')}</span>
             </button>
             {panel}
           </aside>

@@ -16,12 +16,17 @@ const readex = Readex_Pro({
 const montserrat = Montserrat({ subsets: ['latin'], variable: '--font-montserrat', display: 'swap' });
 const playfair = Playfair_Display({ subsets: ['latin'], variable: '--font-playfair', display: 'swap' });
 
-export const metadata: Metadata = {
-  title: { default: 'نجم للذكاء الاصطناعي', template: '%s · نجم' },
-  description: 'منصة إماراتية لتنسيق 189 وكيلاً ذكياً في المالية والقانون والعمليات والتسويق والعقارات: منشئ سير العمل وتدقيق فواتير المشتريات.',
-  icons: { icon: '/assets/branding/najem-mark.svg' },
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  const english = (await params).locale === 'en';
+  return {
+    title: english ? { default: 'Najem AI', template: '%s · Najem' } : { default: 'نجم للذكاء الاصطناعي', template: '%s · نجم' },
+    description: english
+      ? 'A UAE platform that coordinates 189 AI agents across finance, legal, operations, marketing and real estate: a workflow builder and purchase invoice audit.'
+      : 'منصة إماراتية لتنسيق 189 وكيلاً ذكياً في المالية والقانون والعمليات والتسويق والعقارات: منشئ سير العمل وتدقيق فواتير المشتريات.',
+    icons: { icon: '/assets/branding/najem-mark.svg' },
+    robots: { index: false, follow: false },
+  };
+}
 
 export const viewport: Viewport = { themeColor: '#0D0B0E', colorScheme: 'dark light' };
 

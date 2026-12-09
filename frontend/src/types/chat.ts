@@ -15,6 +15,30 @@ export const CHAT_MODE_HINT: Record<ChatMode, string> = {
   search: 'ابحث في ملفات منشأتك ومرفقاتك، مع ذكر المصدر',
 };
 
+export const CHAT_MODE_EN: Record<ChatMode, string> = {
+  chat: 'Najem Bot',
+  slides: 'Slides',
+  documents: 'Documents',
+  search: 'Search',
+};
+
+export const CHAT_MODE_HINT_EN: Record<ChatMode, string> = {
+  chat: 'Ask anything about your business',
+  slides: 'Describe the presentation you need, and Najem writes the slides and speaker notes',
+  documents: 'Ask for a contract, letter or policy, and Najem writes a ready draft',
+  search: "Search your company's files and attachments, with sources",
+};
+
+/** A mode's name in the page's language. */
+export function chatModeLabel(mode: ChatMode, locale: string): string {
+  return locale === 'en' ? CHAT_MODE_EN[mode] : CHAT_MODE_AR[mode];
+}
+
+/** A mode's one-line hint in the page's language. */
+export function chatModeHint(mode: ChatMode, locale: string): string {
+  return locale === 'en' ? CHAT_MODE_HINT_EN[mode] : CHAT_MODE_HINT[mode];
+}
+
 export const DEPTHS = ['low', 'medium', 'high', 'max'] as const;
 export type Depth = (typeof DEPTHS)[number];
 
@@ -26,6 +50,25 @@ export const DEPTH_HINT: Record<Depth, string> = {
   high: 'ثلاثة وكلاء وبحث أوسع',
   max: 'أربعة وكلاء وأعمق تفكير',
 };
+
+export const DEPTH_EN: Record<Depth, string> = { low: 'Light', medium: 'Medium', high: 'Deep', max: 'Very deep' };
+
+export const DEPTH_HINT_EN: Record<Depth, string> = {
+  low: 'Fastest answer, one agent',
+  medium: 'Two agents and some of your files',
+  high: 'Three agents and a wider search',
+  max: 'Four agents and the deepest thinking',
+};
+
+/** A search level's name in the page's language. */
+export function depthLabel(depth: Depth, locale: string): string {
+  return locale === 'en' ? DEPTH_EN[depth] : DEPTH_AR[depth];
+}
+
+/** A search level's one-line hint in the page's language. */
+export function depthHint(depth: Depth, locale: string): string {
+  return locale === 'en' ? DEPTH_HINT_EN[depth] : DEPTH_HINT[depth];
+}
 
 export const CHAT_PROVIDERS = ['auto', 'anthropic', 'openai', 'gemini', 'openrouter'] as const;
 export type ChatProvider = (typeof CHAT_PROVIDERS)[number];

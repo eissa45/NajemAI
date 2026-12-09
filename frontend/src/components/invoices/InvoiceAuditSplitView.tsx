@@ -13,6 +13,8 @@ import { formatAed, isValidTrn, MAX_QUANTITY, MAX_UNIT_PRICE } from '@/lib/invoi
 import { auditInvoice, invoiceKey, readInvoiceText, type AuditNote, type ReadInvoice } from '@/lib/invoices/invoiceReader';
 import { DEFAULT_STEPS, normalizeSteps, protectInvoice, type StepId } from '@/lib/invoices/invoiceSteps';
 import type { OcrProgress } from '@/lib/invoices/ocr';
+import type { Locale } from '@/lib/i18n';
+import { useLocale, useT } from '@/lib/useT';
 import type { InvoiceHeader, PostLedgerResult } from '@/types/automation';
 import { cn } from '@/lib/utils';
 
@@ -53,14 +55,31 @@ const SAMPLE_LINES: DraftLine[] = [
   { key: 2, description: 'مسح هندسي للموقع', quantity: '1', unit_price: '12857.14', taxable: true },
 ];
 
+/** The demonstration invoice with its words in the page's language. */
+const sampleHeader = (locale: Locale): InvoiceHeader =>
+  locale === 'en' ? { ...SAMPLE_HEADER, supplier_name: 'Gulf Construction Supplies Est.' } : SAMPLE_HEADER;
+const SAMPLE_LINES_EN = ['Steel beams, size 200', 'Site engineering survey'];
+const sampleLines = (locale: Locale): DraftLine[] =>
+  locale === 'en' ? SAMPLE_LINES.map((line, i) => ({ ...line, description: SAMPLE_LINES_EN[i] ?? line.description })) : SAMPLE_LINES;
+
+/** Names of the server's ledger accounts (it sends Arabic only), by account code. */
+const LEDGER_EN: Record<string, string> = {
+  '5100': 'Purchases and expenses',
+  '1410': 'Recoverable input VAT',
+  '2100': 'Accounts payable — suppliers',
+};
+
 const toNumber = (value: string) => {
   const n = Number(value);
   return Number.isFinite(n) && n >= 0 ? n : 0;
 };
 
 export function InvoiceAuditSplitView() {
-  const [header, setHeader] = useState<InvoiceHeader>(SAMPLE_HEADER);
-  const [lines, setLines] = useState<DraftLine[]>(SAMPLE_LINES);
+  const t = useT();
+  const locale = useLocale();
+  const english = locale === 'en';
+  const [header, setHeader] = useState<InvoiceHeader>(() => sampleHeader(locale));
+  const [lines, setLines] = useState<DraftLine[]>(() => sampleLines(locale));
   const [zoom, setZoom] = useState(100);
   const [posting, setPosting] = useState(false);
   const [posted, setPosted] = useState<PostLedgerResult | null>(null);
@@ -104,17 +123,17 @@ export function InvoiceAuditSplitView() {
       auditInvoice(
         header,
         lines.map(l => ({ description: l.description, quantity: toNumber(l.quantity), unit_price: toNumber(l.unit_price), taxable: l.taxable })),
-        { stated, seen, ocr: Boolean(source?.ocr) },
+        { stated, seen, ocr: Boolean(source?.ocr), locale },
       ),
-    [header, lines, stated, seen, source?.ocr],
+    [header, lines, stated, seen, source?.ocr, locale],
   );
 
   // What leaves the browser: masked by the privacy step when it is part of the procedure.
   const outgoing = useMemo(() => {
     const plainLines = totals.lines.map(({ description, quantity, unit_price, taxable }) => ({ description: description.trim(), quantity, unit_price, taxable }));
-    return has('privacy') ? protectInvoice(header, plainLines) : { header, lines: plainLines, masked: [] };
+    return has('privacy') ? protectInvoice(header, plainLines, locale) : { header, lines: plainLines, masked: [] };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- has() reads steps
-  }, [header, totals, steps]);
+  }, [header, totals, steps, locale]);
 
   async function upload(file: File) {
     const kind: Source['kind'] | null = /\.pdf$/i.test(file.name) || file.type === 'application/pdf'
@@ -124,8 +143,8 @@ export function InvoiceAuditSplitView() {
         : /\.(csv|txt)$/i.test(file.name)
           ? 'text'
           : null;
-    if (!kind) return toast.error('صيغة غير مدعومة. ارفع PDF أو CSV أو صورة.');
-    if (file.size > 10 * 1024 * 1024) return toast.error('الحد الأقصى لحجم الفاتورة 10 م.ب.');
+    if (!kind) return toast.error(t('صيغة غير مدعومة. ارفع PDF أو CSV أو صورة.', 'Unsupported format. Upload a PDF, CSV or image.'));
+    if (file.size > 10 * 1024 * 1024) return toast.error(t('الحد الأقصى لحجم الفاتورة 10 م.ب.', 'The invoice can be up to 10 MB.'));
 
     setReading(true);
     setPosted(null);
@@ -139,7 +158,7 @@ export function InvoiceAuditSplitView() {
         form.append('file', file);
         const response = await fetch('/api/invoices/read', { method: 'POST', body: form });
         const body = await response.json().catch(() => null);
-        if (!response.ok || !body) throw new Error(typeof body?.error === 'string' ? body.error : 'تعذرت قراءة الفاتورة.');
+        if (!response.ok || !body) throw new Error(typeof body?.error === 'string' ? body.error : t('تعذرت قراءة الفاتورة.', 'Could not read the invoice.'));
         text = body.text;
         scanned = Boolean(body.scanned);
       } else if (kind === 'text') {
@@ -148,14 +167,14 @@ export function InvoiceAuditSplitView() {
 
       if (scanned) {
         // Photos and scans: optical recognition in this browser; the file is not uploaded.
-        setOcr({ label: 'تحميل محرك التعرّف الضوئي', percent: 0 });
+        setOcr({ label: t('تحميل محرك التعرّف الضوئي', 'Loading the OCR engine'), percent: 0 });
         const { ocrImage, ocrPdf } = await import('@/lib/invoices/ocr');
         try {
-          text = kind === 'pdf' ? (await ocrPdf(file, setOcr)).text : await ocrImage(file, setOcr);
+          text = kind === 'pdf' ? (await ocrPdf(file, setOcr, locale)).text : await ocrImage(file, setOcr, locale);
         } catch {
-          throw new Error('تعذر التعرّف على نص الفاتورة الممسوحة؛ أدخل البيانات بجانب الأصل.');
+          throw new Error(t('تعذر التعرّف على نص الفاتورة الممسوحة؛ أدخل البيانات بجانب الأصل.', 'Could not recognise the text of the scanned invoice; enter the data beside the original.'));
         }
-        if (text.replace(/\s/g, '').length < 20) note = 'لم يُعثر على نص واضح في الصورة؛ جرّب صورة أوضح أو أدخل البيانات يدوياً.';
+        if (text.replace(/\s/g, '').length < 20) note = t('لم يُعثر على نص واضح في الصورة؛ جرّب صورة أوضح أو أدخل البيانات يدوياً.', 'No clear text found in the image; try a sharper image or enter the data by hand.');
       }
 
       const read = readInvoiceText(text, file.name);
@@ -169,9 +188,15 @@ export function InvoiceAuditSplitView() {
       );
       setStated(read.stated);
       if (note) toast.warning(note);
-      else toast.success(`قرأ مدقق استلام الفواتير${scanned ? ' بالتعرّف الضوئي' : ''} ${read.lines.length} ${read.lines.length === 1 ? 'بنداً' : 'بنود'} و${read.found.length} حقلاً من ${file.name}.`);
+      else
+        toast.success(
+          t(
+            `قرأ مدقق استلام الفواتير${scanned ? ' بالتعرّف الضوئي' : ''} ${read.lines.length} ${read.lines.length === 1 ? 'بنداً' : 'بنود'} و${read.found.length} حقلاً من ${file.name}.`,
+            `The invoice intake auditor read${scanned ? ' (by OCR)' : ''} ${read.lines.length} ${read.lines.length === 1 ? 'line' : 'lines'} and ${read.found.length} ${read.found.length === 1 ? 'field' : 'fields'} from ${file.name}.`,
+          ),
+        );
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'تعذرت قراءة الفاتورة.');
+      toast.error(error instanceof Error ? error.message : t('تعذرت قراءة الفاتورة.', 'Could not read the invoice.'));
     } finally {
       setReading(false);
       setOcr(null);
@@ -211,7 +236,7 @@ export function InvoiceAuditSplitView() {
       const body = await response.json().catch(() => null);
       if (!response.ok || !body) {
         const suffix = typeof body?.reference === 'string' ? ` (${body.reference})` : '';
-        throw new Error((typeof body?.error === 'string' ? body.error : 'تعذر ترحيل الفاتورة.') + suffix);
+        throw new Error((typeof body?.error === 'string' ? body.error : t('تعذر ترحيل الفاتورة.', 'Could not post the invoice.')) + suffix);
       }
       setPosted(body);
       setReviewing(false);
@@ -223,10 +248,16 @@ export function InvoiceAuditSplitView() {
           // Private mode: the duplicate check falls back to the server's unique reference.
         }
       }
-      if (body.status === 'posted') toast.success(`تم الترحيل إلى دفتر الأستاذ — المرجع ${body.reference}`);
-      else toast.warning(`بانتظار اعتماد الإدارة — المرجع ${body.reference}${body.escalation_status === 'sent' ? '، أُرسل طلب واتساب.' : '، يلزم إبلاغ الإدارة يدوياً.'}`);
+      if (body.status === 'posted') toast.success(t(`تم الترحيل إلى دفتر الأستاذ — المرجع ${body.reference}`, `Posted to the general ledger — reference ${body.reference}`));
+      else
+        toast.warning(
+          t(
+            `بانتظار اعتماد الإدارة — المرجع ${body.reference}${body.escalation_status === 'sent' ? '، أُرسل طلب واتساب.' : '، يلزم إبلاغ الإدارة يدوياً.'}`,
+            `Awaiting management approval — reference ${body.reference}${body.escalation_status === 'sent' ? '. A WhatsApp request was sent.' : '. Management must be told by hand.'}`,
+          ),
+        );
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'تعذر ترحيل الفاتورة.');
+      toast.error(error instanceof Error ? error.message : t('تعذر ترحيل الفاتورة.', 'Could not post the invoice.'));
     } finally {
       setPosting(false);
     }
@@ -244,7 +275,7 @@ export function InvoiceAuditSplitView() {
           <NeuroCard className="lg:col-span-2" aria-live="polite">
             <NeuroPill tone="info">
               <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
-              {ocr ? `${ocr.label} ${ocr.percent}%` : 'يقرأ مدقق استلام الفواتير الملف'}
+              {ocr ? `${ocr.label} ${ocr.percent}%` : t('يقرأ مدقق استلام الفواتير الملف', 'The invoice intake auditor is reading the file')}
             </NeuroPill>
           </NeuroCard>
         )
@@ -263,14 +294,14 @@ export function InvoiceAuditSplitView() {
         />
       )}
 
-      <NeuroCard className="flex min-w-0 flex-col gap-5" aria-label="محرر البنود">
-        <h2 className="text-base font-bold">بيانات الفاتورة والبنود</h2>
+      <NeuroCard className="flex min-w-0 flex-col gap-5" aria-label={t('محرر البنود', 'Line editor')}>
+        <h2 className="text-base font-bold">{t('بيانات الفاتورة والبنود', 'Invoice details and lines')}</h2>
 
         <div className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2">
-          <Field label="اسم المورد">
+          <Field label={t('اسم المورد', 'Supplier name')}>
             <NeuroInput value={header.supplier_name} onChange={e => editHeader({ supplier_name: e.target.value })} maxLength={255} />
           </Field>
-          <Field label="الرقم الضريبي (TRN)" error={!trnValid ? 'يجب أن يتكون من 15 رقماً' : undefined}>
+          <Field label={t('الرقم الضريبي (TRN)', 'Tax registration number (TRN)')} error={!trnValid ? t('يجب أن يتكون من 15 رقماً', 'Must be 15 digits') : undefined}>
             <NeuroInput
               dir="ltr"
               inputMode="numeric"
@@ -280,13 +311,13 @@ export function InvoiceAuditSplitView() {
               className="text-left font-mono tabular-nums"
             />
           </Field>
-          <Field label="رقم الفاتورة">
+          <Field label={t('رقم الفاتورة', 'Invoice number')}>
             <NeuroInput dir="ltr" value={header.invoice_number} onChange={e => editHeader({ invoice_number: e.target.value })} maxLength={64} className="text-left" />
           </Field>
-          <Field label="مرجع أمر الشراء">
+          <Field label={t('مرجع أمر الشراء', 'PO reference')}>
             <NeuroInput dir="ltr" value={header.po_reference} onChange={e => editHeader({ po_reference: e.target.value })} maxLength={64} className="text-left" />
           </Field>
-          <Field label="تاريخ الفاتورة">
+          <Field label={t('تاريخ الفاتورة', 'Invoice date')}>
             <NeuroInput type="date" dir="ltr" value={header.invoice_date} onChange={e => editHeader({ invoice_date: e.target.value })} className="text-left" />
           </Field>
         </div>
@@ -295,13 +326,13 @@ export function InvoiceAuditSplitView() {
           <table className="w-full min-w-[40rem] border-separate border-spacing-y-2 text-sm">
             <thead>
               <tr className="text-xs text-mist">
-                <th className="px-2 text-start font-semibold">الوصف</th>
-                <th className="w-20 px-2 text-start font-semibold">الكمية</th>
-                <th className="w-28 px-2 text-start font-semibold">سعر الوحدة</th>
-                <th className="w-16 px-2 text-center font-semibold">خاضع</th>
-                <th className="w-24 px-2 text-end font-semibold">الصافي</th>
-                <th className="w-20 px-2 text-end font-semibold">الضريبة 5%</th>
-                <th className="w-10 px-2"><span className="sr-only">حذف</span></th>
+                <th className="px-2 text-start font-semibold">{t('الوصف', 'Description')}</th>
+                <th className="w-20 px-2 text-start font-semibold">{t('الكمية', 'Qty')}</th>
+                <th className="w-28 px-2 text-start font-semibold">{t('سعر الوحدة', 'Unit price')}</th>
+                <th className="w-16 px-2 text-center font-semibold">{t('خاضع', 'Taxable')}</th>
+                <th className="w-24 px-2 text-end font-semibold">{t('الصافي', 'Net')}</th>
+                <th className="w-20 px-2 text-end font-semibold">{t('الضريبة 5%', 'VAT 5%')}</th>
+                <th className="w-10 px-2"><span className="sr-only">{t('حذف', 'Delete')}</span></th>
               </tr>
             </thead>
             <tbody>
@@ -310,14 +341,14 @@ export function InvoiceAuditSplitView() {
                 return (
                   <tr key={line.key}>
                     <td className="px-1">
-                      <NeuroInput value={line.description} onChange={e => update(line.key, { description: e.target.value })} aria-label={`وصف البند ${index + 1}`} maxLength={500} />
+                      <NeuroInput value={line.description} onChange={e => update(line.key, { description: e.target.value })} aria-label={t(`وصف البند ${index + 1}`, `Line ${index + 1} description`)} maxLength={500} />
                     </td>
                     <td className="px-1">
                       <NeuroInput
                         type="number" dir="ltr" min={0} max={MAX_QUANTITY} step="any"
                         value={line.quantity}
                         onChange={e => update(line.key, { quantity: e.target.value })}
-                        aria-label={`كمية البند ${index + 1}`}
+                        aria-label={t(`كمية البند ${index + 1}`, `Line ${index + 1} quantity`)}
                         className="text-left tabular-nums"
                       />
                     </td>
@@ -326,7 +357,7 @@ export function InvoiceAuditSplitView() {
                         type="number" dir="ltr" min={0} max={MAX_UNIT_PRICE} step="0.01"
                         value={line.unit_price}
                         onChange={e => update(line.key, { unit_price: e.target.value })}
-                        aria-label={`سعر وحدة البند ${index + 1}`}
+                        aria-label={t(`سعر وحدة البند ${index + 1}`, `Line ${index + 1} unit price`)}
                         className="text-left tabular-nums"
                       />
                     </td>
@@ -335,14 +366,14 @@ export function InvoiceAuditSplitView() {
                         type="checkbox"
                         checked={line.taxable}
                         onChange={e => update(line.key, { taxable: e.target.checked })}
-                        aria-label={`البند ${index + 1} خاضع للضريبة`}
+                        aria-label={t(`البند ${index + 1} خاضع للضريبة`, `Line ${index + 1} is taxable`)}
                         className="h-5 w-5 accent-accent"
                       />
                     </td>
                     <td className="whitespace-nowrap px-2 text-end tabular-nums" dir="ltr">{formatAed(computed.net)}</td>
                     <td className="whitespace-nowrap px-2 text-end tabular-nums" dir="ltr">{formatAed(computed.vat)}</td>
                     <td className="px-1">
-                      <NeuroButton onClick={() => removeLine(line.key)} aria-label={`حذف البند ${index + 1}`} className="h-9 w-9 px-0" disabled={lines.length === 1}>
+                      <NeuroButton onClick={() => removeLine(line.key)} aria-label={t(`حذف البند ${index + 1}`, `Delete line ${index + 1}`)} className="h-9 w-9 px-0" disabled={lines.length === 1}>
                         <Trash2 className="h-4 w-4" />
                       </NeuroButton>
                     </td>
@@ -355,37 +386,40 @@ export function InvoiceAuditSplitView() {
 
         <NeuroButton onClick={addLine} className="self-start">
           <Plus className="h-4 w-4" />
-          إضافة بند
+          {t('إضافة بند', 'Add line')}
         </NeuroButton>
 
         <NeuroCard inset className="flex flex-col gap-2 p-4 text-sm">
-          <TotalRow label="المجموع قبل الضريبة" value={totals.subtotal} />
-          <TotalRow label="ضريبة القيمة المضافة (5%)" value={totals.vat_total} />
-          <TotalRow label="الإجمالي المستحق" value={totals.grand_total} strong />
+          <TotalRow label={t('المجموع قبل الضريبة', 'Subtotal before VAT')} value={totals.subtotal} />
+          <TotalRow label={t('ضريبة القيمة المضافة (5%)', 'VAT (5%)')} value={totals.vat_total} />
+          <TotalRow label={t('الإجمالي المستحق', 'Total due')} value={totals.grand_total} strong />
         </NeuroCard>
 
         <div className="flex flex-wrap items-center gap-3">
           <DecisionGatePill decision={totals.decision} thresholdAed={totals.threshold_aed} />
           <NeuroButton tone="primary" onClick={() => (has('review') ? setReviewing(true) : post())} disabled={!canPost} className="ms-auto">
             {posting ? <Loader2 className="h-4 w-4 animate-spin" /> : has('review') ? <ClipboardCheck className="h-4 w-4" /> : <Send className="h-4 w-4" />}
-            {has('review') ? 'مراجعة قبل الترحيل' : 'ترحيل إلى دفتر الأستاذ'}
+            {has('review') ? t('مراجعة قبل الترحيل', 'Review before posting') : t('ترحيل إلى دفتر الأستاذ', 'Post to the general ledger')}
           </NeuroButton>
         </div>
 
         {has('privacy') && outgoing.masked.length > 0 && (
           <p className="flex items-start gap-2 text-xs text-mist">
             <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" aria-hidden />
-            سيُخفي حارس الخصوصية {outgoing.masked.length === 1 ? 'قيمة واحدة' : `${outgoing.masked.length} قيم`} (رقم هوية أو آيبان) قبل الإرسال: {outgoing.masked.map(m => m.field).join('، ')}.
+            {t(
+              `سيُخفي حارس الخصوصية ${outgoing.masked.length === 1 ? 'قيمة واحدة' : `${outgoing.masked.length} قيم`} (رقم هوية أو آيبان) قبل الإرسال: ${outgoing.masked.map(m => m.field).join('، ')}.`,
+              `The privacy guard will mask ${outgoing.masked.length === 1 ? 'one value' : `${outgoing.masked.length} values`} (Emirates ID or IBAN) before sending: ${outgoing.masked.map(m => m.field).join(', ')}.`,
+            )}
           </p>
         )}
 
         {posted && (
           <NeuroCard inset className="flex flex-col gap-2 p-4 text-sm" aria-live="polite">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-bold">المرجع</span>
+              <span className="font-bold">{t('المرجع', 'Reference')}</span>
               <span className="font-mono" dir="ltr">{posted.reference}</span>
               <NeuroPill tone={posted.status === 'posted' ? 'success' : 'warning'} className="ms-auto">
-                {posted.status === 'posted' ? 'مرحّلة' : 'بانتظار الاعتماد'}
+                {posted.status === 'posted' ? t('مرحّلة', 'Posted') : t('بانتظار الاعتماد', 'Awaiting approval')}
               </NeuroPill>
             </div>
             <table className="w-full text-xs">
@@ -393,9 +427,9 @@ export function InvoiceAuditSplitView() {
                 {posted.ledger_entries.map(entry => (
                   <tr key={entry.code}>
                     <td className="py-1 font-mono" dir="ltr">{entry.code}</td>
-                    <td className="py-1">{entry.name_ar}</td>
-                    <td className="py-1 text-end tabular-nums" dir="ltr">{entry.debit ? `${formatAed(entry.debit)} مدين` : ''}</td>
-                    <td className="py-1 text-end tabular-nums" dir="ltr">{entry.credit ? `${formatAed(entry.credit)} دائن` : ''}</td>
+                    <td className="py-1">{english ? LEDGER_EN[entry.code] ?? entry.name_ar : entry.name_ar}</td>
+                    <td className="py-1 text-end tabular-nums" dir="ltr">{entry.debit ? t(`${formatAed(entry.debit)} مدين`, `${formatAed(entry.debit)} Dr`) : ''}</td>
+                    <td className="py-1 text-end tabular-nums" dir="ltr">{entry.credit ? t(`${formatAed(entry.credit)} دائن`, `${formatAed(entry.credit)} Cr`) : ''}</td>
                   </tr>
                 ))}
               </tbody>
@@ -404,14 +438,14 @@ export function InvoiceAuditSplitView() {
         )}
       </NeuroCard>
 
-      <NeuroCard className="flex min-w-0 flex-col gap-4" aria-label="معاينة المستند">
+      <NeuroCard className="flex min-w-0 flex-col gap-4" aria-label={t('معاينة المستند', 'Document preview')}>
         <div className="flex flex-wrap items-center gap-2">
           <FileText className="h-4 w-4 shrink-0" aria-hidden />
-          <h2 className="me-auto truncate text-base font-bold">معاينة فاتورة المورد</h2>
+          <h2 className="me-auto truncate text-base font-bold">{t('معاينة فاتورة المورد', 'Supplier invoice preview')}</h2>
           {has('upload') && (
             <NeuroButton tone="primary" onClick={() => fileInput.current?.click()} disabled={reading}>
               {reading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
-              رفع فاتورة
+              {t('رفع فاتورة', 'Upload invoice')}
             </NeuroButton>
           )}
           <input
@@ -429,11 +463,11 @@ export function InvoiceAuditSplitView() {
           />
           {(!source || view === 'rebuilt') && (
             <>
-              <NeuroButton onClick={() => setZoom(z => Math.max(70, z - 10))} aria-label="تصغير" className="h-9 w-9 px-0" disabled={zoom <= 70}>
+              <NeuroButton onClick={() => setZoom(z => Math.max(70, z - 10))} aria-label={t('تصغير', 'Zoom out')} className="h-9 w-9 px-0" disabled={zoom <= 70}>
                 <Minus className="h-4 w-4" />
               </NeuroButton>
               <span className="w-12 text-center text-xs tabular-nums" dir="ltr">{zoom}%</span>
-              <NeuroButton onClick={() => setZoom(z => Math.min(140, z + 10))} aria-label="تكبير" className="h-9 w-9 px-0" disabled={zoom >= 140}>
+              <NeuroButton onClick={() => setZoom(z => Math.min(140, z + 10))} aria-label={t('تكبير', 'Zoom in')} className="h-9 w-9 px-0" disabled={zoom >= 140}>
                 <Plus className="h-4 w-4" />
               </NeuroButton>
             </>
@@ -442,7 +476,7 @@ export function InvoiceAuditSplitView() {
 
         {source ? (
           <div className="flex flex-wrap items-center gap-2">
-            <div className="flex gap-1 rounded-full bg-night/50 p-1 shadow-well" role="group" aria-label="طريقة العرض">
+            <div className="flex gap-1 rounded-full bg-night/50 p-1 shadow-well" role="group" aria-label={t('طريقة العرض', 'View')}>
               {(['original', 'rebuilt'] as const).map(v => (
                 <button
                   key={v}
@@ -454,7 +488,7 @@ export function InvoiceAuditSplitView() {
                     view === v ? 'bg-glass text-ink shadow-raised-sm' : 'text-mist hover:text-ink',
                   )}
                 >
-                  {v === 'original' ? 'الملف الأصلي' : 'كما قرأها الوكيل'}
+                  {v === 'original' ? t('الملف الأصلي', 'Original file') : t('كما قرأها الوكيل', 'As the agent read it')}
                 </button>
               ))}
             </div>
@@ -465,7 +499,7 @@ export function InvoiceAuditSplitView() {
                 setStated(null);
                 setView('rebuilt');
               }}
-              aria-label="إغلاق الملف المرفوع"
+              aria-label={t('إغلاق الملف المرفوع', 'Close the uploaded file')}
               className="h-8 w-8 px-0"
             >
               <X className="h-4 w-4" />
@@ -484,16 +518,21 @@ export function InvoiceAuditSplitView() {
             className="flex items-center gap-3 rounded-2xl border border-dashed border-tint/15 px-4 py-3 text-start text-xs text-mist transition-colors hover:border-accent/60 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
             <Upload className="h-5 w-5 shrink-0 text-accent" aria-hidden />
-            <span className="min-w-0 flex-1">اسحب فاتورة المورد هنا أو اضغط للرفع. يقرأ مدقق استلام الفواتير ملفات PDF وCSV والصور والفواتير الممسوحة ضوئياً ويملأ البنود، ثم يبدي الوكلاء ملاحظاتهم. تُقرأ الصور داخل متصفحك ولا تُرفع.</span>
+            <span className="min-w-0 flex-1">
+              {t(
+                'اسحب فاتورة المورد هنا أو اضغط للرفع. يقرأ مدقق استلام الفواتير ملفات PDF وCSV والصور والفواتير الممسوحة ضوئياً ويملأ البنود، ثم يبدي الوكلاء ملاحظاتهم. تُقرأ الصور داخل متصفحك ولا تُرفع.',
+                'Drop the supplier invoice here or click to upload. The invoice intake auditor reads PDF, CSV, images and scanned invoices and fills in the lines, then the agents add their notes. Images are read in your browser and are not uploaded.',
+              )}
+            </span>
           </button>
         )}
 
         {source && view === 'original' ? (
           <div className="relative overflow-hidden rounded-2xl shadow-well">
-            {source.kind === 'pdf' && <iframe src={source.url} title={`الفاتورة الأصلية: ${source.name}`} className="h-[calc(100dvh-16rem)] min-h-[28rem] w-full bg-white" />}
+            {source.kind === 'pdf' && <iframe src={source.url} title={t(`الفاتورة الأصلية: ${source.name}`, `Original invoice: ${source.name}`)} className="h-[calc(100dvh-16rem)] min-h-[28rem] w-full bg-white" />}
             {source.kind === 'image' && (
               // eslint-disable-next-line @next/next/no-img-element -- a local blob, not a remote image
-              <img src={source.url} alt={`الفاتورة الأصلية: ${source.name}`} className="mx-auto max-h-[calc(100dvh-16rem)] w-auto" />
+              <img src={source.url} alt={t(`الفاتورة الأصلية: ${source.name}`, `Original invoice: ${source.name}`)} className="mx-auto max-h-[calc(100dvh-16rem)] w-auto" />
             )}
             {source.kind === 'text' && (
               <pre className="scrollbar-thin relative max-h-[calc(100dvh-16rem)] overflow-auto whitespace-pre-wrap p-4 font-mono text-xs leading-6" dir="auto">{source.text}</pre>
@@ -508,32 +547,32 @@ export function InvoiceAuditSplitView() {
             <header className="flex items-start justify-between gap-4 border-b border-tint/10 pb-4">
               <div className="min-w-0">
                 <p className="truncate text-base font-bold">{header.supplier_name || '—'}</p>
-                <p>الرقم الضريبي: <span className={cn('font-mono', !trnValid && 'text-red-300')} dir="ltr">{header.supplier_trn || '—'}</span></p>
+                <p>{t('الرقم الضريبي:', 'TRN:')} <span className={cn('font-mono', !trnValid && 'text-red-300')} dir="ltr">{header.supplier_trn || '—'}</span></p>
               </div>
               <div className="shrink-0 text-end">
-                <p className="text-base font-bold">فاتورة ضريبية</p>
+                <p className="text-base font-bold">{t('فاتورة ضريبية', 'Tax invoice')}</p>
                 <p dir="ltr" className="font-mono">{header.invoice_number || '—'}</p>
                 <p dir="ltr">{header.invoice_date || '—'}</p>
               </div>
             </header>
             <dl className="grid grid-cols-2 gap-2 py-3">
-              <div><dt className="text-mist">إلى</dt><dd className="flex items-center gap-2"><span className="shrink-0 rounded-md"><NajemBrandMark variant="icon" height={18} /></span> نجم للذكاء الاصطناعي</dd></div>
-              <div><dt className="text-mist">مرجع أمر الشراء</dt><dd dir="ltr" className="text-end font-mono">{header.po_reference || '—'}</dd></div>
+              <div><dt className="text-mist">{t('إلى', 'To')}</dt><dd className="flex items-center gap-2"><span className="shrink-0 rounded-md"><NajemBrandMark variant="icon" height={18} /></span> {t('نجم للذكاء الاصطناعي', 'Najem AI')}</dd></div>
+              <div><dt className="text-mist">{t('مرجع أمر الشراء', 'PO reference')}</dt><dd dir="ltr" className="text-end font-mono">{header.po_reference || '—'}</dd></div>
             </dl>
             <table className="w-full border-collapse">
               <thead>
                 <tr className="border-b border-tint/15 text-mist">
-                  <th className="py-1 text-start font-medium">البيان</th>
-                  <th className="py-1 text-end font-medium">الكمية</th>
-                  <th className="py-1 text-end font-medium">السعر</th>
-                  <th className="py-1 text-end font-medium">الصافي</th>
-                  <th className="py-1 text-end font-medium">الضريبة</th>
+                  <th className="py-1 text-start font-medium">{t('البيان', 'Item')}</th>
+                  <th className="py-1 text-end font-medium">{t('الكمية', 'Qty')}</th>
+                  <th className="py-1 text-end font-medium">{t('السعر', 'Price')}</th>
+                  <th className="py-1 text-end font-medium">{t('الصافي', 'Net')}</th>
+                  <th className="py-1 text-end font-medium">{t('الضريبة', 'VAT')}</th>
                 </tr>
               </thead>
               <tbody>
                 {totals.lines.map((line, i) => (
                   <tr key={i} className="border-b border-tint/5">
-                    <td className="py-1">{line.description || '—'}{!line.taxable && <span className="text-mist"> (معفى)</span>}</td>
+                    <td className="py-1">{line.description || '—'}{!line.taxable && <span className="text-mist"> {t('(معفى)', '(exempt)')}</span>}</td>
                     <td className="py-1 text-end tabular-nums" dir="ltr">{line.quantity}</td>
                     <td className="py-1 text-end tabular-nums" dir="ltr">{formatAed(line.unit_price)}</td>
                     <td className="py-1 text-end tabular-nums" dir="ltr">{formatAed(line.net)}</td>
@@ -543,9 +582,9 @@ export function InvoiceAuditSplitView() {
               </tbody>
             </table>
             <div className="ms-auto mt-4 w-full max-w-[16rem] space-y-1">
-              <TotalRow label="المجموع" value={totals.subtotal} />
-              <TotalRow label="الضريبة 5%" value={totals.vat_total} />
-              <TotalRow label="الإجمالي (درهم)" value={totals.grand_total} strong />
+              <TotalRow label={t('المجموع', 'Subtotal')} value={totals.subtotal} />
+              <TotalRow label={t('الضريبة 5%', 'VAT 5%')} value={totals.vat_total} />
+              <TotalRow label={t('الإجمالي (درهم)', 'Total (AED)')} value={totals.grand_total} strong />
             </div>
           </article>
         </div>
@@ -556,13 +595,15 @@ export function InvoiceAuditSplitView() {
 }
 
 const SEVERITY = {
-  error: { icon: XCircle, tone: 'text-red-300', label: 'يحتاج تصحيحاً' },
-  warning: { icon: AlertTriangle, tone: 'text-amber-300', label: 'للمراجعة' },
-  ok: { icon: CheckCircle2, tone: 'text-emerald-300', label: 'سليم' },
+  error: { icon: XCircle, tone: 'text-red-300', label: 'يحتاج تصحيحاً', label_en: 'Needs fixing' },
+  warning: { icon: AlertTriangle, tone: 'text-amber-300', label: 'للمراجعة', label_en: 'To review' },
+  ok: { icon: CheckCircle2, tone: 'text-emerald-300', label: 'سليم', label_en: 'OK' },
 } as const;
 
 /** The audit notes, one row per finding, signed by the agent that made it. */
 function AgentNotes({ notes, reading, ocr }: { notes: AuditNote[]; reading: boolean; ocr: OcrProgress | null }) {
+  const t = useT();
+  const english = useLocale() === 'en';
   const order = { error: 0, warning: 1, ok: 2 };
   const sorted = [...notes].sort((a, b) => order[a.severity] - order[b.severity]);
   const errors = notes.filter(n => n.severity === 'error').length;
@@ -571,7 +612,7 @@ function AgentNotes({ notes, reading, ocr }: { notes: AuditNote[]; reading: bool
   return (
     <NeuroCard className="flex min-w-0 flex-col gap-4 lg:col-span-2" aria-live="polite" aria-busy={reading}>
       <div className="flex flex-wrap items-center gap-2">
-        <h2 className="me-auto text-base font-bold">ملاحظات الوكلاء المختصين</h2>
+        <h2 className="me-auto text-base font-bold">{t('ملاحظات الوكلاء المختصين', 'Specialist agent notes')}</h2>
         {reading ? (
           <NeuroPill tone="info">
             <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
@@ -580,20 +621,21 @@ function AgentNotes({ notes, reading, ocr }: { notes: AuditNote[]; reading: bool
                 {ocr.label} <span className="tabular-nums" dir="ltr">{ocr.percent}%</span>
               </span>
             ) : (
-              'يقرأ مدقق استلام الفواتير الملف'
+              t('يقرأ مدقق استلام الفواتير الملف', 'The invoice intake auditor is reading the file')
             )}
           </NeuroPill>
         ) : (
           <>
-            {errors > 0 && <NeuroPill tone="danger"><span className="tabular-nums">{errors}</span> تحتاج تصحيحاً</NeuroPill>}
-            {warnings > 0 && <NeuroPill tone="warning"><span className="tabular-nums">{warnings}</span> للمراجعة</NeuroPill>}
-            {!errors && !warnings && <NeuroPill tone="success">الفاتورة سليمة</NeuroPill>}
+            {errors > 0 && <NeuroPill tone="danger"><span className="tabular-nums">{errors}</span> {t('تحتاج تصحيحاً', 'need fixing')}</NeuroPill>}
+            {warnings > 0 && <NeuroPill tone="warning"><span className="tabular-nums">{warnings}</span> {t('للمراجعة', 'to review')}</NeuroPill>}
+            {!errors && !warnings && <NeuroPill tone="success">{t('الفاتورة سليمة', 'The invoice is in order')}</NeuroPill>}
           </>
         )}
       </div>
       <ul className="grid grid-cols-[minmax(0,1fr)] gap-2 md:grid-cols-2">
         {sorted.map((note, i) => {
-          const { icon: Icon, tone, label } = SEVERITY[note.severity];
+          const { icon: Icon, tone, label: labelAr, label_en } = SEVERITY[note.severity];
+          const label = english ? label_en : labelAr;
           const agent = findAgent(note.agent);
           return (
             <li key={`${note.agent}-${i}`} className="flex min-w-0 items-start gap-3 rounded-2xl p-3 shadow-raised-sm">
@@ -601,7 +643,7 @@ function AgentNotes({ notes, reading, ocr }: { notes: AuditNote[]; reading: bool
               <div className="min-w-0 flex-1">
                 <p className="text-sm leading-6">{note.text}</p>
                 <p className="mt-1 flex items-center gap-2 text-[11px] text-mist">
-                  <span className="min-w-0 truncate">{agent?.name_ar ?? note.agent}</span>
+                  <span className="min-w-0 truncate">{(english ? agent?.name_en : agent?.name_ar) ?? note.agent}</span>
                   <span className="shrink-0 font-mono" dir="ltr">{note.agent}</span>
                 </p>
               </div>

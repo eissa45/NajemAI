@@ -1,38 +1,49 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Check } from 'lucide-react';
+import { tr } from '@/lib/i18n';
 import { activePlans } from '@/lib/plans';
+import { planText } from '@/lib/plans-i18n';
 import { cn } from '@/lib/utils';
 import { WorldShot } from '@/components/landing/hero/World';
 
-export const metadata: Metadata = {
-  title: 'الباقات والأسعار',
-  description: 'باقات نجم للذكاء الاصطناعي الشهرية، تبدأ من 200 درهم.',
-};
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  const { locale } = await params;
+  return {
+    title: tr(locale, 'الباقات والأسعار', 'Plans and pricing'),
+    description: tr(locale, 'باقات نجم للذكاء الاصطناعي الشهرية، تبدأ من 200 درهم.', 'Najem AI monthly plans, from AED 200.'),
+  };
+}
 
 // Prices are set by the administrator and read on every visit.
 export const dynamic = 'force-dynamic';
 
-const PRICE = new Intl.NumberFormat('ar-AE-u-nu-latn');
+const PRICES = { ar: new Intl.NumberFormat('ar-AE-u-nu-latn'), en: new Intl.NumberFormat('en-AE') };
 
 export default async function PlansPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
+  const english = locale === 'en';
+  const PRICE = english ? PRICES.en : PRICES.ar;
   const plans = await activePlans();
   const from = plans.length ? Math.min(...plans.map(plan => plan.price_aed)) : null;
 
   return (
-    <div dir="rtl" lang="ar" className="mx-auto w-[min(68rem,calc(100%-1.5rem))] pb-24 pt-16">
+    <div dir={english ? 'ltr' : 'rtl'} lang={english ? 'en' : 'ar'} className="mx-auto w-[min(68rem,calc(100%-1.5rem))] pb-24 pt-16">
       {/* Above the five towers, where the light paths meet. */}
       <WorldShot at={0.86} />
       <header className="mx-auto max-w-2xl text-center">
-        <h1 className="text-balance text-4xl font-semibold leading-snug sm:text-5xl sm:leading-snug">باقة لكل حجم من الأعمال</h1>
+        <h1 className="text-balance text-4xl font-semibold leading-snug sm:text-5xl sm:leading-snug">
+          {tr(locale, 'باقة لكل حجم من الأعمال', 'A plan for every size of business')}
+        </h1>
         <p className="mt-5 text-pretty text-base leading-8 text-mist sm:text-lg">
-          اشتراك شهري بلا عقد سنوي{from === null ? '' : `، يبدأ من ${PRICE.format(from)} درهم`}. اختر الباقة من إعدادات حسابك، وتُفعّل بعد تأكيد الدفع.
+          {english
+            ? `A monthly subscription with no annual contract${from === null ? '' : `, from AED ${PRICE.format(from)}`}. Choose your plan in your account settings; it turns on once payment is confirmed.`
+            : `اشتراك شهري بلا عقد سنوي${from === null ? '' : `، يبدأ من ${PRICE.format(from)} درهم`}. اختر الباقة من إعدادات حسابك، وتُفعّل بعد تأكيد الدفع.`}
         </p>
       </header>
 
       {plans.length === 0 ? (
-        <p className="mt-16 text-center text-mist">تعذر تحميل الباقات الآن. حدّث الصفحة بعد قليل.</p>
+        <p className="mt-16 text-center text-mist">{tr(locale, 'تعذر تحميل الباقات الآن. حدّث الصفحة بعد قليل.', 'Plans couldn’t be loaded right now. Refresh the page shortly.')}</p>
       ) : (
         <ul className="mt-14 grid items-stretch gap-5 md:grid-cols-3">
           {plans.map(plan => (
@@ -44,19 +55,22 @@ export default async function PlansPage({ params }: { params: Promise<{ locale: 
               )}
             >
               <div>
-                <p className={cn('h-6 text-sm font-semibold text-accent', !plan.recommended && 'invisible')}>الأنسب لأغلب الشركات</p>
-                <h2 className="mt-1 text-2xl font-semibold">{plan.name_ar}</h2>
-                <p className="mt-2 text-sm leading-7 text-mist">{plan.audience_ar}</p>
+                <p className={cn('h-6 text-sm font-semibold text-accent', !plan.recommended && 'invisible')}>
+                  {tr(locale, 'الأنسب لأغلب الشركات', 'Best for most businesses')}
+                </p>
+                <h2 className="mt-1 text-2xl font-semibold">{planText(locale, plan.name_ar)}</h2>
+                <p className="mt-2 text-sm leading-7 text-mist">{planText(locale, plan.audience_ar)}</p>
               </div>
               <p className="flex items-baseline gap-2">
+                {english && <span className="text-sm text-mist">AED</span>}
                 <span className="text-5xl font-semibold tabular-nums tracking-tight">{PRICE.format(plan.price_aed)}</span>
-                <span className="text-sm text-mist">درهم في الشهر</span>
+                <span className="text-sm text-mist">{tr(locale, 'درهم في الشهر', 'a month')}</span>
               </p>
               <ul className="flex flex-1 flex-col gap-2.5 text-sm leading-7 text-ink/90">
                 {plan.features.map(feature => (
                   <li key={feature} className="flex gap-2">
                     <Check className="mt-1.5 h-4 w-4 shrink-0 text-accent" aria-hidden />
-                    <span>{feature}</span>
+                    <span>{planText(locale, feature)}</span>
                   </li>
                 ))}
               </ul>
@@ -69,17 +83,24 @@ export default async function PlansPage({ params }: { params: Promise<{ locale: 
                     : 'bg-glass text-ink shadow-raised-sm hover:bg-tint/[0.07]',
                 )}
               >
-                اطلب باقة {plan.name_ar}
+                {english ? `Get the ${planText(locale, plan.name_ar)} plan` : `اطلب باقة ${plan.name_ar}`}
               </Link>
             </li>
           ))}
         </ul>
       )}
 
-      <p className="mx-auto mt-12 max-w-2xl text-center text-sm leading-7 text-mist">
-        الأسعار بالدرهم الإماراتي ولا تشمل ضريبة القيمة المضافة (5%). لمنشأة أكبر من 20 مستخدماً راسلنا على{' '}
-        <a href="mailto:admin@najemai.ae" dir="ltr" className="text-accent underline underline-offset-4 hover:no-underline">admin@najemai.ae</a>.
-      </p>
+      {english ? (
+        <p className="mx-auto mt-12 max-w-2xl text-center text-sm leading-7 text-mist">
+          Prices are in UAE dirhams (AED) and exclude 5% VAT. For an organisation with more than 20 users, email us at{' '}
+          <a href="mailto:admin@najemai.ae" dir="ltr" className="text-accent underline underline-offset-4 hover:no-underline">admin@najemai.ae</a>.
+        </p>
+      ) : (
+        <p className="mx-auto mt-12 max-w-2xl text-center text-sm leading-7 text-mist">
+          الأسعار بالدرهم الإماراتي ولا تشمل ضريبة القيمة المضافة (5%). لمنشأة أكبر من 20 مستخدماً راسلنا على{' '}
+          <a href="mailto:admin@najemai.ae" dir="ltr" className="text-accent underline underline-offset-4 hover:no-underline">admin@najemai.ae</a>.
+        </p>
+      )}
     </div>
   );
 }

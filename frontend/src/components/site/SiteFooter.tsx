@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { NajemBrandMark } from '@/components/branding/NajemBrandMark';
 import { COMPANIES } from '@/lib/agents/catalog';
 import { COMPANY_SHORT, COMPANY_SHORT_EN } from '@/lib/agents/companyStyle';
-import { APP_LOCALE, siteCopy, siteLocale } from '@/lib/landing/site';
+import { siteCopy, siteLocale } from '@/lib/landing/site';
 
 /** Footer panel resting on the aurora horizon. */
 export function SiteFooter({ locale }: { locale: string }) {
@@ -25,10 +25,10 @@ export function SiteFooter({ locale }: { locale: string }) {
           <p className="max-w-xs text-sm leading-7 text-mist">{t.about}</p>
         </div>
         <FooterColumn title={t.platform}>
-          <FooterLink href={`/${APP_LOCALE}/workflow`}>{t.builder}</FooterLink>
-          <FooterLink href={`/${APP_LOCALE}/invoices/audit`}>{t.audit}</FooterLink>
+          <FooterLink href={`/${site}/workflow`}>{t.builder}</FooterLink>
+          <FooterLink href={`/${site}/invoices/audit`}>{t.audit}</FooterLink>
           <FooterLink href={`/${site}#how`}>{t.how}</FooterLink>
-          <FooterLink href={`/${APP_LOCALE}/chat`}>{t.chat}</FooterLink>
+          <FooterLink href={`/${site}/chat`}>{t.chat}</FooterLink>
         </FooterColumn>
         <FooterColumn title={t.companies}>
           {COMPANIES.map(company => (
@@ -45,10 +45,10 @@ export function SiteFooter({ locale }: { locale: string }) {
         </FooterColumn>
         <p className="border-t border-tint/10 pt-6 text-xs text-mist sm:col-span-2 lg:col-span-4">
           © {new Date().getFullYear()} {t.owner}
-          <Link href={`/${APP_LOCALE}/plans`} className="ms-4 underline underline-offset-4 transition-colors hover:text-accent">
+          <Link href={`/${site}/plans`} className="ms-4 underline underline-offset-4 transition-colors hover:text-accent">
             {t.plans}
           </Link>
-          <Link href={`/${APP_LOCALE}/privacy`} className="ms-4 underline underline-offset-4 transition-colors hover:text-accent">
+          <Link href={`/${site}/privacy`} className="ms-4 underline underline-offset-4 transition-colors hover:text-accent">
             {t.privacy}
           </Link>
         </p>

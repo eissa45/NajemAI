@@ -4,10 +4,11 @@ import { useEffect, useState } from 'react';
 import { Loader2, Trash2, UserPlus } from 'lucide-react';
 import { NeuroButton, NeuroCard, NeuroInput, NeuroPill } from '@/components/neuromorphic/NeuroPrimitives';
 import { call, messageOf } from '@/lib/api/call';
+import { useLocale } from '@/lib/useT';
 import { cn } from '@/lib/utils';
 import type { Team } from '@/types/account';
 
-const COUNT = new Intl.NumberFormat('ar-AE-u-nu-latn');
+const COUNTS = { ar: new Intl.NumberFormat('ar-AE-u-nu-latn'), en: new Intl.NumberFormat('en-AE') };
 
 /**
  * The users the account's plan covers. The plan's holder adds the others by email; each works
@@ -15,6 +16,9 @@ const COUNT = new Intl.NumberFormat('ar-AE-u-nu-latn');
  * whose plan it is and can leave.
  */
 export function TeamMembers() {
+  const en = useLocale() === 'en';
+  const t = (ar: string, english: string) => (en ? english : ar);
+  const COUNT = en ? COUNTS.en : COUNTS.ar;
   const [team, setTeam] = useState<Team | null>(null);
   const [email, setEmail] = useState('');
   const [busy, setBusy] = useState<number | 'add' | 'leave' | null>(null);
@@ -44,10 +48,10 @@ export function TeamMembers() {
   return (
     <NeuroCard id="team" className="flex scroll-mt-24 flex-col gap-4">
       <div className="flex items-baseline gap-3">
-        <h2 className="min-w-0 flex-1 text-lg font-semibold">المستخدمون</h2>
+        <h2 className="min-w-0 flex-1 text-lg font-semibold">{t('المستخدمون', 'Users')}</h2>
         {seats && seats.limit > 1 && (
           <span className={cn('shrink-0 whitespace-nowrap text-sm tabular-nums', seats.used >= seats.limit ? 'text-red-300' : 'text-mist')}>
-            {COUNT.format(seats.used)} من {COUNT.format(seats.limit)}
+            {t(`${COUNT.format(seats.used)} من ${COUNT.format(seats.limit)}`, `${COUNT.format(seats.used)} of ${COUNT.format(seats.limit)}`)}
           </span>
         )}
       </div>
@@ -56,28 +60,37 @@ export function TeamMembers() {
         <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-night/40 p-3 text-sm shadow-well">
           <span className="min-w-0 flex-1 text-ink">
             {team.member_of.covered
-              ? `حسابك يعمل ضمن باقة ${team.member_of.name}.`
-              : `أضافك ${team.member_of.name} إلى فريقه، لكن باقته لا تغطي حسابك الآن.`}
+              ? t(`حسابك يعمل ضمن باقة ${team.member_of.name}.`, `Your account works under ${team.member_of.name}’s plan.`)
+              : t(
+                  `أضافك ${team.member_of.name} إلى فريقه، لكن باقته لا تغطي حسابك الآن.`,
+                  `${team.member_of.name} added you to their team, but their plan doesn’t cover your account right now.`,
+                )}
           </span>
           <NeuroButton
-            onClick={() => run('leave', () => call<Team>('/api/account/team', 'DELETE'), 'غادرت الفريق.')}
+            onClick={() => run('leave', () => call<Team>('/api/account/team', 'DELETE'), t('غادرت الفريق.', 'You left the team.'))}
             disabled={busy !== null}
             className="min-h-8 px-3 py-1 text-xs"
           >
             {busy === 'leave' && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />}
-            غادر الفريق
+            {t('غادر الفريق', 'Leave team')}
           </NeuroButton>
         </div>
       )}
 
       {seats && seats.limit <= 1 && !team?.member_of?.covered && (
         <p className="text-sm leading-7 text-mist">
-          باقتك الحالية تشمل مستخدماً واحداً. باقة الأعمال تشمل 5 مستخدمين، وباقة المؤسسات 20، ويعمل الجميع تحت باقة واحدة.
+          {t(
+            'باقتك الحالية تشمل مستخدماً واحداً. باقة الأعمال تشمل 5 مستخدمين، وباقة المؤسسات 20، ويعمل الجميع تحت باقة واحدة.',
+            'Your current plan includes one user. The Business plan includes 5 users and Enterprise 20, all working under one plan.',
+          )}
         </p>
       )}
       {seats && seats.limit > 1 && (
         <p className="text-sm leading-7 text-mist">
-          أضف زملاءك ببريدهم الإلكتروني. من يدخل بالبريد نفسه يعمل تحت باقتك، وحدود الباقة محسوبة على الفريق كله.
+          {t(
+            'أضف زملاءك ببريدهم الإلكتروني. من يدخل بالبريد نفسه يعمل تحت باقتك، وحدود الباقة محسوبة على الفريق كله.',
+            'Add colleagues by email. Anyone who signs in with that email works under your plan, and plan limits count across the whole team.',
+          )}
         </p>
       )}
 
@@ -90,20 +103,20 @@ export function TeamMembers() {
                 {member.name && <p className="truncate text-xs text-mist">{member.name}</p>}
               </div>
               {!member.covered ? (
-                <NeuroPill tone="warning">خارج عدد الباقة</NeuroPill>
+                <NeuroPill tone="warning">{t('خارج عدد الباقة', 'Over plan limit')}</NeuroPill>
               ) : member.joined ? (
-                <NeuroPill tone="success">مفعّل</NeuroPill>
+                <NeuroPill tone="success">{t('مفعّل', 'Active')}</NeuroPill>
               ) : (
-                <NeuroPill tone="info">لم يسجّل بعد</NeuroPill>
+                <NeuroPill tone="info">{t('لم يسجّل بعد', 'Not signed up yet')}</NeuroPill>
               )}
               <NeuroButton
-                onClick={() => run(member.id, () => call<Team>(`/api/account/team/${member.id}`, 'DELETE'), 'حُذف المستخدم من الباقة.')}
+                onClick={() => run(member.id, () => call<Team>(`/api/account/team/${member.id}`, 'DELETE'), t('حُذف المستخدم من الباقة.', 'User removed from the plan.'))}
                 disabled={busy !== null}
-                aria-label={`احذف ${member.email}`}
+                aria-label={t(`احذف ${member.email}`, `Remove ${member.email}`)}
                 className="min-h-8 shrink-0 px-3 py-1 text-xs"
               >
                 {busy === member.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> : <Trash2 className="h-3.5 w-3.5" aria-hidden />}
-                احذف
+                {t('احذف', 'Remove')}
               </NeuroButton>
             </li>
           ))}
@@ -114,17 +127,17 @@ export function TeamMembers() {
         <form
           onSubmit={event => {
             event.preventDefault();
-            void run('add', () => call<Team>('/api/account/team', 'POST', { email }), 'أُضيف المستخدم إلى باقتك.');
+            void run('add', () => call<Team>('/api/account/team', 'POST', { email }), t('أُضيف المستخدم إلى باقتك.', 'User added to your plan.'));
           }}
           className="flex flex-wrap items-end gap-3"
         >
           <label className="flex min-w-0 flex-1 flex-col gap-1.5 text-sm">
-            <span className="font-semibold">بريد المستخدم</span>
+            <span className="font-semibold">{t('بريد المستخدم', 'User email')}</span>
             <NeuroInput type="email" dir="ltr" required maxLength={190} placeholder="name@company.ae" value={email} onChange={event => setEmail(event.target.value)} className="text-start" />
           </label>
           <NeuroButton type="submit" tone="primary" disabled={busy !== null}>
             {busy === 'add' ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <UserPlus className="h-4 w-4" aria-hidden />}
-            أضف المستخدم
+            {t('أضف المستخدم', 'Add user')}
           </NeuroButton>
         </form>
       )}

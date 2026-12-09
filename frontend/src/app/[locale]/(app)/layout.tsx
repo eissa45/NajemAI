@@ -4,6 +4,7 @@ import { SignInPanel } from '@/components/auth/SignInPanel';
 import { NeuroCard, NeuroSurface } from '@/components/neuromorphic/NeuroPrimitives';
 import { AppSidebar } from '@/components/site/AppSidebar';
 import { authConfigured, currentUser, googleConfigured } from '@/lib/admin/session';
+import { tr } from '@/lib/i18n';
 
 // Every app page reads the session cookie.
 export const dynamic = 'force-dynamic';
@@ -21,8 +22,8 @@ export default async function AppLayout({ children, params }: { children: ReactN
         <NeuroSurface className="mx-auto w-[min(32rem,calc(100%-1.5rem))] pt-24">
           <NeuroCard className="flex flex-col items-center gap-3 py-10 text-center">
             <ShieldOff className="h-8 w-8 text-mist" aria-hidden />
-            <h1 className="text-xl font-semibold">تسجيل الدخول غير مفعّل</h1>
-            <p className="max-w-sm text-sm leading-7 text-mist">يُفعَّل بعد ضبط مفتاح الجلسات على الخادم.</p>
+            <h1 className="text-xl font-semibold">{tr(locale, 'تسجيل الدخول غير مفعّل', 'Sign-in is not turned on')}</h1>
+            <p className="max-w-sm text-sm leading-7 text-mist">{tr(locale, 'يُفعَّل بعد ضبط مفتاح الجلسات على الخادم.', 'It turns on once the session key is set on the server.')}</p>
           </NeuroCard>
         </NeuroSurface>
       </main>

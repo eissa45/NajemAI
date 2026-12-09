@@ -9,6 +9,13 @@ export const INVOICE_STATUS_AR: Record<InvoiceStatus, string> = {
   rejected: 'مرفوضة',
 };
 
+/** Status labels in both languages; pick with the page's locale. */
+export const INVOICE_STATUS_LABEL: Record<InvoiceStatus, { ar: string; en: string }> = {
+  posted: { ar: INVOICE_STATUS_AR.posted, en: 'Posted' },
+  pending_approval: { ar: INVOICE_STATUS_AR.pending_approval, en: 'Awaiting approval' },
+  rejected: { ar: INVOICE_STATUS_AR.rejected, en: 'Rejected' },
+};
+
 export interface AdminInvoice {
   reference: string;
   supplier_name: string;

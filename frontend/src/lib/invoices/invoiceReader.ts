@@ -6,6 +6,7 @@
  * files are read in the browser. Nothing here guesses: a field that is not
  * found stays empty and the intake agent says so.
  */
+import { tr, type Locale } from '../i18n';
 import { calculateInvoice, DEFAULT_THRESHOLD_AED, formatAed, VAT_RATE_PERCENT } from './invoiceMath';
 import type { InvoiceHeader, InvoiceLine, InvoiceTotals } from '../../types/automation';
 
@@ -185,59 +186,71 @@ const off = (a: number, b: number) => Math.abs(a - b) > 0.05;
 export function auditInvoice(
   header: InvoiceHeader,
   lines: InvoiceLine[],
-  options: { stated?: ReadInvoice['stated'] | null; seen?: string[]; today?: string; thresholdAed?: number; ocr?: boolean } = {},
+  options: { stated?: ReadInvoice['stated'] | null; seen?: string[]; today?: string; thresholdAed?: number; ocr?: boolean; locale?: Locale } = {},
 ): { totals: InvoiceTotals; notes: AuditNote[] } {
   const totals = calculateInvoice(lines, options.thresholdAed ?? DEFAULT_THRESHOLD_AED);
   const notes: AuditNote[] = [];
   const add = (agent: string, severity: AuditSeverity, text: string) => notes.push({ agent, severity, text });
   const today = options.today ?? new Date().toISOString().slice(0, 10);
+  const locale = options.locale ?? 'ar';
+  const t = (ar: string, en: string) => tr(locale, ar, en);
 
   // FIN-001 intake
   const missing = [
-    !header.supplier_name.trim() && 'اسم المورد',
-    !header.invoice_number.trim() && 'رقم الفاتورة',
-    !header.invoice_date && 'تاريخ الفاتورة',
+    !header.supplier_name.trim() && t('اسم المورد', 'supplier name'),
+    !header.invoice_number.trim() && t('رقم الفاتورة', 'invoice number'),
+    !header.invoice_date && t('تاريخ الفاتورة', 'invoice date'),
   ].filter(Boolean);
-  if (missing.length) add('FIN-001', 'error', `بيانات ناقصة في الفاتورة: ${missing.join('، ')}.`);
-  if (!lines.length || lines.some(l => !l.description.trim())) add('FIN-001', 'error', 'يوجد بند بلا وصف أو لا توجد بنود.');
-  if (lines.some(l => l.quantity <= 0 || l.unit_price <= 0)) add('FIN-001', 'warning', 'يوجد بند بكمية أو سعر صفري؛ تأكد أنه ليس خطأ في القراءة.');
-  if (header.invoice_date && header.invoice_date > today) add('FIN-001', 'error', `تاريخ الفاتورة ${header.invoice_date} في المستقبل.`);
+  if (missing.length) add('FIN-001', 'error', t(`بيانات ناقصة في الفاتورة: ${missing.join('، ')}.`, `The invoice is missing: ${missing.join(', ')}.`));
+  if (!lines.length || lines.some(l => !l.description.trim())) add('FIN-001', 'error', t('يوجد بند بلا وصف أو لا توجد بنود.', 'A line has no description, or there are no lines.'));
+  if (lines.some(l => l.quantity <= 0 || l.unit_price <= 0)) add('FIN-001', 'warning', t('يوجد بند بكمية أو سعر صفري؛ تأكد أنه ليس خطأ في القراءة.', 'A line has a zero quantity or price; check it is not a reading error.'));
+  if (header.invoice_date && header.invoice_date > today) add('FIN-001', 'error', t(`تاريخ الفاتورة ${header.invoice_date} في المستقبل.`, `The invoice date ${header.invoice_date} is in the future.`));
   else if (header.invoice_date) {
     const days = (Date.parse(today) - Date.parse(header.invoice_date)) / 86_400_000;
-    if (days > 365) add('FIN-001', 'warning', `الفاتورة أقدم من سنة (${Math.floor(days)} يوماً)؛ راجع مدة استرداد ضريبة المدخلات.`);
+    if (days > 365) add('FIN-001', 'warning', t(`الفاتورة أقدم من سنة (${Math.floor(days)} يوماً)؛ راجع مدة استرداد ضريبة المدخلات.`, `The invoice is over a year old (${Math.floor(days)} days); check the input VAT recovery period.`));
   }
-  if (options.ocr) add('FIN-001', 'warning', 'قُرئت الفاتورة بالتعرّف الضوئي؛ طابق الأرقام والرقم الضريبي مع الأصل قبل الترحيل.');
-  if (!missing.length && lines.length && !notes.some(n => n.agent === 'FIN-001' && n.severity !== 'warning')) add('FIN-001', 'ok', `بيانات الفاتورة مكتملة، ${lines.length} ${lines.length === 1 ? 'بند' : 'بنود'}.`);
+  if (options.ocr) add('FIN-001', 'warning', t('قُرئت الفاتورة بالتعرّف الضوئي؛ طابق الأرقام والرقم الضريبي مع الأصل قبل الترحيل.', 'The invoice was read by OCR; check the amounts and TRN against the original before posting.'));
+  if (!missing.length && lines.length && !notes.some(n => n.agent === 'FIN-001' && n.severity !== 'warning'))
+    add('FIN-001', 'ok', t(`بيانات الفاتورة مكتملة، ${lines.length} ${lines.length === 1 ? 'بند' : 'بنود'}.`, `Invoice details are complete, ${lines.length} ${lines.length === 1 ? 'line' : 'lines'}.`));
 
   // FIN-004 TRN
-  if (!header.supplier_trn) add('FIN-004', 'error', 'لا يوجد رقم ضريبي للمورد؛ لا يمكن استرداد ضريبة المدخلات بدونه.');
-  else if (!/^\d{15}$/.test(header.supplier_trn)) add('FIN-004', 'error', `الرقم الضريبي ${header.supplier_trn} ليس 15 رقماً.`);
-  else if (!header.supplier_trn.startsWith('100')) add('FIN-004', 'warning', 'الرقم الضريبي لا يبدأ بـ 100 كما هي أرقام التسجيل في الدولة؛ تحقق منه في بوابة الهيئة الاتحادية للضرائب.');
-  else add('FIN-004', 'ok', 'صيغة الرقم الضريبي صحيحة (15 رقماً).');
+  if (!header.supplier_trn) add('FIN-004', 'error', t('لا يوجد رقم ضريبي للمورد؛ لا يمكن استرداد ضريبة المدخلات بدونه.', 'The supplier has no TRN; input VAT cannot be recovered without it.'));
+  else if (!/^\d{15}$/.test(header.supplier_trn)) add('FIN-004', 'error', t(`الرقم الضريبي ${header.supplier_trn} ليس 15 رقماً.`, `The TRN ${header.supplier_trn} is not 15 digits.`));
+  else if (!header.supplier_trn.startsWith('100'))
+    add('FIN-004', 'warning', t('الرقم الضريبي لا يبدأ بـ 100 كما هي أرقام التسجيل في الدولة؛ تحقق منه في بوابة الهيئة الاتحادية للضرائب.', 'The TRN does not start with 100 like UAE registration numbers; check it on the Federal Tax Authority portal.'));
+  else add('FIN-004', 'ok', t('صيغة الرقم الضريبي صحيحة (15 رقماً).', 'The TRN format is valid (15 digits).'));
 
   // FIN-002 VAT, against the amounts printed on the document
   const stated = options.stated;
   if (stated?.subtotal != null && off(stated.subtotal, totals.subtotal))
-    add('FIN-002', 'error', `المجموع المطبوع ${formatAed(stated.subtotal)} لا يساوي مجموع البنود ${formatAed(totals.subtotal)}.`);
+    add('FIN-002', 'error', t(`المجموع المطبوع ${formatAed(stated.subtotal)} لا يساوي مجموع البنود ${formatAed(totals.subtotal)}.`, `The printed subtotal ${formatAed(stated.subtotal)} does not match the line total ${formatAed(totals.subtotal)}.`));
   if (stated?.vat != null && off(stated.vat, totals.vat_total))
-    add('FIN-002', 'error', `الضريبة المطبوعة ${formatAed(stated.vat)} والصحيحة بنسبة ${VAT_RATE_PERCENT}% هي ${formatAed(totals.vat_total)} (الفرق ${formatAed(Math.abs(stated.vat - totals.vat_total))}).`);
+    add(
+      'FIN-002',
+      'error',
+      t(
+        `الضريبة المطبوعة ${formatAed(stated.vat)} والصحيحة بنسبة ${VAT_RATE_PERCENT}% هي ${formatAed(totals.vat_total)} (الفرق ${formatAed(Math.abs(stated.vat - totals.vat_total))}).`,
+        `The printed VAT is ${formatAed(stated.vat)}; the correct VAT at ${VAT_RATE_PERCENT}% is ${formatAed(totals.vat_total)} (difference ${formatAed(Math.abs(stated.vat - totals.vat_total))}).`,
+      ),
+    );
   if (stated?.total != null && off(stated.total, totals.grand_total))
-    add('FIN-002', 'error', `الإجمالي المطبوع ${formatAed(stated.total)} والصحيح ${formatAed(totals.grand_total)} درهم.`);
+    add('FIN-002', 'error', t(`الإجمالي المطبوع ${formatAed(stated.total)} والصحيح ${formatAed(totals.grand_total)} درهم.`, `The printed total is ${formatAed(stated.total)}; the correct total is AED ${formatAed(totals.grand_total)}.`));
   if (!notes.some(n => n.agent === 'FIN-002')) {
     add('FIN-002', 'ok', stated && (stated.vat != null || stated.total != null)
-      ? `الضريبة ${formatAed(totals.vat_total)} والإجمالي ${formatAed(totals.grand_total)} مطابقان للمطبوع على الفاتورة.`
-      : `الضريبة المحتسبة ${formatAed(totals.vat_total)} درهم بنسبة ${VAT_RATE_PERCENT}%.`);
+      ? t(`الضريبة ${formatAed(totals.vat_total)} والإجمالي ${formatAed(totals.grand_total)} مطابقان للمطبوع على الفاتورة.`, `VAT ${formatAed(totals.vat_total)} and total ${formatAed(totals.grand_total)} match the printed invoice.`)
+      : t(`الضريبة المحتسبة ${formatAed(totals.vat_total)} درهم بنسبة ${VAT_RATE_PERCENT}%.`, `VAT calculated: AED ${formatAed(totals.vat_total)} at ${VAT_RATE_PERCENT}%.`));
   }
-  if (lines.length && lines.every(l => !l.taxable)) add('FIN-002', 'warning', 'كل البنود معفاة؛ تأكد أن التوريد معفى أو بنسبة صفر فعلاً.');
+  if (lines.length && lines.every(l => !l.taxable)) add('FIN-002', 'warning', t('كل البنود معفاة؛ تأكد أن التوريد معفى أو بنسبة صفر فعلاً.', 'All lines are exempt; check the supply really is exempt or zero-rated.'));
 
   // FIN-025 duplicates
   const key = invoiceKey(header);
-  if (key && options.seen?.includes(key)) add('FIN-025', 'error', `الفاتورة ${header.invoice_number} من هذا المورد دُققت أو رُحّلت من قبل؛ احتمال دفع مكرر.`);
-  else if (key) add('FIN-025', 'ok', 'لم تُرحّل هذه الفاتورة من قبل.');
+  if (key && options.seen?.includes(key))
+    add('FIN-025', 'error', t(`الفاتورة ${header.invoice_number} من هذا المورد دُققت أو رُحّلت من قبل؛ احتمال دفع مكرر.`, `Invoice ${header.invoice_number} from this supplier was already audited or posted; possible duplicate payment.`));
+  else if (key) add('FIN-025', 'ok', t('لم تُرحّل هذه الفاتورة من قبل.', 'This invoice has not been posted before.'));
 
   // FIN-007 three-way match
-  if (!header.po_reference?.trim()) add('FIN-007', 'warning', 'لا يوجد مرجع أمر شراء؛ لا يمكن إجراء المطابقة الثلاثية.');
-  else add('FIN-007', 'ok', `جاهزة للمطابقة الثلاثية مع أمر الشراء ${header.po_reference}.`);
+  if (!header.po_reference?.trim()) add('FIN-007', 'warning', t('لا يوجد مرجع أمر شراء؛ لا يمكن إجراء المطابقة الثلاثية.', 'No PO reference; a three-way match is not possible.'));
+  else add('FIN-007', 'ok', t(`جاهزة للمطابقة الثلاثية مع أمر الشراء ${header.po_reference}.`, `Ready for a three-way match with PO ${header.po_reference}.`));
 
   // OPS-004 decision gate
   add(
@@ -245,9 +258,9 @@ export function auditInvoice(
     totals.decision === 'AUTO_PASS' ? 'ok' : 'warning',
     totals.decision === 'AUTO_PASS'
       ? totals.threshold_aed === 0
-        ? `الإجمالي ${formatAed(totals.grand_total)} يُعتمد تلقائياً؛ لا سقف للاعتماد.`
-        : `الإجمالي ${formatAed(totals.grand_total)} ضمن حد الاعتماد التلقائي (${formatAed(totals.threshold_aed)}).`
-      : `الإجمالي ${formatAed(totals.grand_total)} يتجاوز ${formatAed(totals.threshold_aed)}؛ تُصعّد للإدارة عبر واتساب قبل الترحيل.`,
+        ? t(`الإجمالي ${formatAed(totals.grand_total)} يُعتمد تلقائياً؛ لا سقف للاعتماد.`, `The total ${formatAed(totals.grand_total)} is approved automatically; there is no approval limit.`)
+        : t(`الإجمالي ${formatAed(totals.grand_total)} ضمن حد الاعتماد التلقائي (${formatAed(totals.threshold_aed)}).`, `The total ${formatAed(totals.grand_total)} is within the auto-approval limit (${formatAed(totals.threshold_aed)}).`)
+      : t(`الإجمالي ${formatAed(totals.grand_total)} يتجاوز ${formatAed(totals.threshold_aed)}؛ تُصعّد للإدارة عبر واتساب قبل الترحيل.`, `The total ${formatAed(totals.grand_total)} is over ${formatAed(totals.threshold_aed)}; it goes to management on WhatsApp before posting.`),
   );
 
   return { totals, notes };

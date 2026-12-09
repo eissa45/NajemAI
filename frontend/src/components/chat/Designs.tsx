@@ -7,6 +7,7 @@ import { documentTitle, parseBlocks } from '@/lib/chat/blocks';
 import { parseSlides, type Slide } from '@/lib/chat/slides';
 import { DOC_THEMES, SAMPLE_DECK, SAMPLE_DOCUMENT, SLIDE_THEMES, docTheme, slideTheme } from '@/lib/chat/themes';
 import { cn } from '@/lib/utils';
+import { useT } from '@/lib/useT';
 
 const STORAGE_KEY = 'najem-designs-v1';
 const CHANGED = 'najem-designs-changed';
@@ -50,6 +51,7 @@ const FORMAT_LABEL: Record<Format, string> = { pptx: 'PowerPoint', docx: 'Word',
 /** Download buttons for one deck or document, in the chosen design. */
 export function ExportButtons({ kind, content, className }: { kind: 'slides' | 'documents'; content: string; className?: string }) {
   const { choice } = useDesigns();
+  const t = useT();
   const [busy, setBusy] = useState<Format | null>(null);
   const [failed, setFailed] = useState(false);
   const formats: Format[] = kind === 'slides' ? ['pptx', 'pdf'] : ['docx', 'pdf'];
@@ -61,13 +63,13 @@ export function ExportButtons({ kind, content, className }: { kind: 'slides' | '
       const exporter = await import('@/lib/chat/export');
       if (kind === 'slides') {
         const slides = parseSlides(content);
-        const title = slides[0]?.title.replace(/\*\*/g, '') || 'عرض نجم';
+        const title = slides[0]?.title.replace(/\*\*/g, '') || t('عرض نجم', 'Najem deck');
         const theme = slideTheme(choice.slides);
         if (format === 'pptx') await exporter.downloadPptx(slides, theme, title);
         else await exporter.printSlides(slides, theme, title);
       } else {
         const blocks = parseBlocks(content);
-        const title = documentTitle(blocks, 'مستند نجم');
+        const title = documentTitle(blocks, t('مستند نجم', 'Najem document'));
         const theme = docTheme(choice.documents);
         if (format === 'docx') await exporter.downloadDocx(blocks, theme, title);
         else await exporter.printDocument(blocks, theme, title);
@@ -87,14 +89,14 @@ export function ExportButtons({ kind, content, className }: { kind: 'slides' | '
           type="button"
           onClick={() => void run(format)}
           disabled={busy !== null}
-          title={format === 'pdf' ? 'تُفتح نافذة الطباعة: اختر «حفظ بتنسيق PDF»' : undefined}
+          title={format === 'pdf' ? t('تُفتح نافذة الطباعة: اختر «حفظ بتنسيق PDF»', 'The print window opens: choose "Save as PDF"') : undefined}
           className="inline-flex items-center gap-1 rounded-md px-2 py-1 transition-colors hover:bg-tint/[0.06] hover:text-ink disabled:opacity-60"
         >
           {busy === format ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> : <FileDown className="h-3.5 w-3.5" aria-hidden />}
           {FORMAT_LABEL[format]}
         </button>
       ))}
-      {failed && <span role="status" className="text-red-300">تعذر تجهيز الملف. حاول مرة أخرى.</span>}
+      {failed && <span role="status" className="text-red-300">{t('تعذر تجهيز الملف. حاول مرة أخرى.', 'The file could not be prepared. Please try again.')}</span>}
     </span>
   );
 }
@@ -105,6 +107,7 @@ const SAMPLE_BLOCKS = parseBlocks(SAMPLE_DOCUMENT);
 /** The designs on offer before a conversation starts: pick one, or download it as a ready template. */
 export function DesignGallery({ kind }: { kind: 'slides' | 'documents' }) {
   const { choice, choose } = useDesigns();
+  const t = useT();
   const themes = kind === 'slides' ? SLIDE_THEMES : DOC_THEMES;
   const selected = kind === 'slides' ? choice.slides : choice.documents;
   const current = themes.find(t => t.id === selected) ?? themes[0];
@@ -113,11 +116,11 @@ export function DesignGallery({ kind }: { kind: 'slides' | 'documents' }) {
     <section aria-labelledby={`designs-${kind}`} className="w-full max-w-3xl text-start">
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h2 id={`designs-${kind}`} className="text-sm font-semibold text-ink">
-          {kind === 'slides' ? 'تصميم العرض' : 'تصميم المستند'}
+          {kind === 'slides' ? t('تصميم العرض', 'Deck design') : t('تصميم المستند', 'Document design')}
         </h2>
-        <p className="text-xs text-mist">يُطبَّق على ما يكتبه نجم وعلى الملفات التي تنزّلها</p>
+        <p className="text-xs text-mist">{t('يُطبَّق على ما يكتبه نجم وعلى الملفات التي تنزّلها', 'Used for what Najem writes and for the files you download')}</p>
       </div>
-      <div role="radiogroup" aria-label={kind === 'slides' ? 'تصميم العرض' : 'تصميم المستند'} className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div role="radiogroup" aria-label={kind === 'slides' ? t('تصميم العرض', 'Deck design') : t('تصميم المستند', 'Document design')} className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {themes.map(theme => {
           const on = theme.id === selected;
           return (
@@ -137,7 +140,7 @@ export function DesignGallery({ kind }: { kind: 'slides' | 'documents' }) {
                   <SlideView theme={SLIDE_THEMES.find(t => t.id === theme.id)!} slides={SAMPLE_SLIDES} index={0} />
                 ) : (
                   <span className="block aspect-[3/4] overflow-hidden" style={{ background: DOC_THEMES.find(t => t.id === theme.id)!.paper }}>
-                    <span className="block origin-top-right scale-[0.42]" style={{ width: '238%' }}>
+                    <span className="block origin-top-right ltr:origin-top-left scale-[0.42]" style={{ width: '238%' }}>
                       <DocPage theme={DOC_THEMES.find(t => t.id === theme.id)!} blocks={SAMPLE_BLOCKS.slice(0, 6)} />
                     </span>
                   </span>
@@ -153,7 +156,7 @@ export function DesignGallery({ kind }: { kind: 'slides' | 'documents' }) {
         })}
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-mist">
-        <span>نزّل «{current.name}» نموذجاً جاهزاً للتعديل:</span>
+        <span>{t(`نزّل «${current.name}» نموذجاً جاهزاً للتعديل:`, `Download "${current.name}" as a ready template to edit:`)}</span>
         <ExportButtons kind={kind} content={kind === 'slides' ? SAMPLE_DECK : SAMPLE_DOCUMENT} />
       </div>
     </section>
@@ -163,10 +166,11 @@ export function DesignGallery({ kind }: { kind: 'slides' | 'documents' }) {
 /** A compact design switcher next to an answer's downloads. */
 export function DesignSelect({ kind }: { kind: 'slides' | 'documents' }) {
   const { choice, choose } = useDesigns();
+  const t = useT();
   const themes = kind === 'slides' ? SLIDE_THEMES : DOC_THEMES;
   return (
     <label className="relative inline-flex items-center gap-1 rounded-md px-2 py-1 hover:text-ink">
-      <span>التصميم:</span>
+      <span>{t('التصميم:', 'Design:')}</span>
       <select
         value={kind === 'slides' ? choice.slides : choice.documents}
         onChange={event => choose(kind, event.target.value)}
@@ -181,11 +185,12 @@ export function DesignSelect({ kind }: { kind: 'slides' | 'documents' }) {
 /** A deck answer, slide by slide, in the chosen design. */
 export function DeckView({ slides }: { slides: Slide[] }) {
   const { choice } = useDesigns();
+  const t = useT();
   const theme = slideTheme(choice.slides);
   return (
     <ol className="grid gap-4">
       {slides.map((slide, i) => (
-        <li key={i} className="overflow-hidden rounded-[12px] shadow-raised-sm" title={slide.notes ? `ملاحظات المتحدث: ${slide.notes}` : undefined}>
+        <li key={i} className="overflow-hidden rounded-[12px] shadow-raised-sm" title={slide.notes ? t(`ملاحظات المتحدث: ${slide.notes}`, `Speaker notes: ${slide.notes}`) : undefined}>
           <SlideView theme={theme} slides={slides} index={i} />
         </li>
       ))}

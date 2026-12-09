@@ -34,10 +34,34 @@ export const TEMPLATE_AREA_LABELS: Record<TemplateArea, string> = {
   operations: 'العمليات',
 };
 
+export const TEMPLATE_AREA_LABELS_EN: Record<TemplateArea, string> = {
+  marketing: 'Ads and marketing',
+  real_estate: 'Real estate and property',
+  legal: 'Legal and contract review',
+  hr: 'HR',
+  finance: 'Finance and accounting',
+  email: 'Email',
+  operations: 'Operations',
+};
+
+/** The area's name in the page's language. */
+export function templateAreaLabel(area: TemplateArea, locale: string): string {
+  return locale === 'en' ? TEMPLATE_AREA_LABELS_EN[area] : TEMPLATE_AREA_LABELS[area];
+}
+
 export type AutomationTemplate = {
   id: string;
+  /** Arabic title. */
   title: string;
+  /**
+   * Arabic prompt. The router and the server receive this one in both languages: agents,
+   * the legal context and the approval policy are matched on its Arabic keywords.
+   */
   prompt: string;
+  /** English title, shown on /en. */
+  title_en: string;
+  /** English wording of the prompt, shown on /en only; never sent to the router. */
+  prompt_en: string;
   group: TemplateGroup;
   area: TemplateArea;
   agents: string[];
@@ -205,6 +229,148 @@ const FINANCE_MORE: Scenario[] = [
   ['fin-marketing-budget', 'ميزانية التسويق والعائد', 'مقارنة الموازنة التسويقية بعائد الإعلان لكل حملة إعلانية', ['FIN-012', 'MKT-005', 'MKT-001']],
 ];
 
+/** English title and prompt of each scenario, shown on /en. The Arabic prompt still drives routing. */
+const SCENARIO_EN: Record<string, [title: string, prompt: string]> = {
+  'fin-ap-cycle': ['Full accounts payable cycle', 'Receive the supplier invoice, run a three-way match against the purchase order and goods receipt, then schedule the payments'],
+  'fin-vat-return': ['Quarterly VAT return', "Collect the quarter's invoices, check suppliers' TRNs and prepare the VAT return"],
+  'fin-month-end': ['Month-end close', 'Monthly close with a bank reconciliation for every statement, journal posting to the general ledger and a review of the close checklist'],
+  'fin-cash-forecast': ['Weekly cash forecast', 'Forecast cash flow for the coming weeks, watch treasury liquidity and send a weekly report to the CFO'],
+  'fin-payroll': ['Monthly payroll and WPS', 'Run staff payroll and pay it through WPS, deduct unpaid leave and calculate end-of-service gratuity for leavers'],
+  'fin-duplicates': ['Duplicate payment and fraud check', 'Check for any duplicate payment or duplicate invoice and look for fraud patterns before paying out'],
+  'fin-corporate-tax': ['Corporate tax calculation', 'Calculate corporate tax for the year and review transfer pricing and intercompany transactions'],
+  'fin-statements': ['Annual financial statements', 'Prepare IFRS financial statements and the balance sheet, and get the file ready for the external auditor'],
+  'fin-collections': ['Overdue receivables collection', "Follow up overdue receivables, collect the amounts, review each customer's credit limit and escalate late payers on WhatsApp"],
+  'fin-fx': ['Currency revaluation', 'Revalue foreign currency balances at the month-end exchange rate'],
+  'fin-depreciation': ['Monthly asset depreciation', 'Update the fixed asset register, calculate monthly depreciation and post the entry to the general ledger'],
+  'fin-expenses': ['Expense claims and petty cash', 'Audit staff expense claims, reconcile petty cash and allocate it to cost centres'],
+  'fin-budget': ['Budget variances and profitability', 'Compare budget with actuals, explain each variance and analyse profit margin per product line in a management report'],
+  'fin-islamic': ['Murabaha financing and loan covenants', 'Structure Murabaha or Ijara financing and monitor loan covenants every quarter'],
+  'fin-einvoicing': ['E-invoicing readiness', 'Get ready for e-invoicing, issue credit notes for amended invoices and sync the ERP'],
+  'fin-revenue-lease': ['Revenue and leases', 'Apply revenue recognition to new contracts and account for leases under IFRS 16'],
+  'fin-inventory-cost': ['Imported inventory cost', 'Calculate inventory cost for imported shipments, settling customs duties and excise tax'],
+  'fin-valuation-grant': ['Company valuation and grants', 'Prepare a company valuation for a funding round and account for a government grant'],
+  'fin-internal-audit': ['Internal audit preparation', 'Sample journal entries for an internal audit and review the audit trail and retention balances'],
+  'fin-vendor-master': ['Supplier data update', 'Update supplier details and verify the IBAN before any payment'],
+  'fin-cfo-brief': ['Daily CFO briefing', "Morning briefing for the CFO with today's liquidity and the dashboard KPIs"],
+
+  'lgl-supply-claim': ['Supply contract to statement of claim', 'Review a commercial supply contract and prepare a statement of claim for court'],
+  'lgl-commercial-review': ['Commercial contract review', 'Review a new commercial contract, extract the obligations and late penalties, and assess the legal risk'],
+  'lgl-appeal': ['Appeal a first-instance judgment', 'Study the judgment and prepare an appeal with a defence memo and a review of case law'],
+  'lgl-cassation': ['Cassation appeal', 'Review the grounds for a cassation appeal and set the hearing date'],
+  'lgl-enforcement': ['Judgment enforcement and debt recovery', 'Open an enforcement file for the judgment and track debt recovery through a payment order'],
+  'lgl-arbitration': ['Arbitration case management', 'Manage a commercial arbitration case, prepare the evidence bundle and try mediation before the hearing'],
+  'lgl-labour': ['Labour complaint', "Respond to a labour complaint at MOHRE, review the employee's contract and calculate end-of-service gratuity"],
+  'lgl-rent': ['Rental dispute', 'Prepare a rental dispute file for the Rental Dispute Centre with a notarised notice to the tenant'],
+  'lgl-cheque': ['Bounced cheque case', 'Follow a bounced cheque case, file the claim in court, then enforce the judgment'],
+  'lgl-formation': ['New company formation', "Set up an LLC, issue the trade licence, draft a shareholders' agreement and file the UBO declaration"],
+  'lgl-due-diligence': ['Due diligence', 'Due diligence before an acquisition or merger, with a valuation of the target and a sanctions list check'],
+  'lgl-kyc-aml': ['KYC and anti-money laundering', 'Run KYC and identity checks on every new customer and match them against sanctions lists and money laundering red flags'],
+  'lgl-pdpl': ['Data protection compliance', 'Review personal data processing under the data protection law and write the compliance policy'],
+  'lgl-regulatory': ['Regulatory change watch', 'Track every regulatory change, new executive regulation and decree-law, and update the legislation register'],
+  'lgl-ip': ['Trademark protection', 'Register a trademark, protect intellectual property rights and draft an NDA with distributors'],
+  'lgl-poa': ['Power of attorney at the notary', 'Draft a general and a special power of attorney, prepare notarisation and a legal translation'],
+  'lgl-property': ['Property transfer and contractor claim', 'Transfer ownership of a commercial property and review a contractor claim for delayed works'],
+  'lgl-insurance': ['Insurance claim and consumer complaint', 'Prepare an insurance claim for damaged goods and respond to a consumer protection complaint'],
+  'lgl-tender': ['Government tender bid', 'Review the terms of a government tender and prepare the tender response with a quotation'],
+  'lgl-difc': ['DIFC Courts case', 'Prepare a case before the DIFC Courts with a legal translation of the documents'],
+  'lgl-adgm': ['ADGM Courts dispute', 'Follow a dispute before the ADGM Courts'],
+  'lgl-restructuring': ['Distressed restructuring', 'Weigh restructuring or bankruptcy and review loan covenants with the creditors'],
+  'lgl-board': ['Board meeting', 'Prepare the board meeting, review governance and write the minutes'],
+  'lgl-whistleblowing': ['Whistleblowing report', 'Receive a confidential whistleblowing report, assess the fraud risk and brief the general counsel'],
+  'lgl-litigation': ['Litigation plan', 'Set the defence plan and litigation strategy for a possible dispute'],
+  'lgl-sovereign': ['Analyse a confidential document locally', 'Analyse a confidential court document on the local uae-court model, without the data leaving'],
+
+  'ops-invoice-intake': ['Invoice intake from email', 'Receive invoices by email, extract the text with OCR and mask sensitive data'],
+  'ops-procurement': ['From purchase request to warehouse', 'A new purchase request goes through the approval chain, then the goods are received at the warehouse'],
+  'ops-replenish': ['Stock replenishment', 'Alert when stock runs out, create a reorder for the supplier and issue a purchase order'],
+  'ops-shipments': ['Shipment tracking and delays', 'Track every shipment and escalate on WhatsApp when one is late'],
+  'ops-fleet': ['Fleet maintenance', 'Schedule fleet maintenance and vehicle inspections in line with occupational safety'],
+  'ops-facility': ['Facility maintenance requests', 'Assign each maintenance request to a technician and track the SLA'],
+  'ops-tickets': ['Customer ticket triage', 'Sort every customer ticket or complaint by priority and post it to Slack'],
+  'ops-new-hire': ['New hire', 'Hire a new employee, issue the visa and residency, update Emiratisation ratios in Nafis and set a training plan'],
+  'ops-meetings': ['Minutes and appointments', 'Record the meeting minutes, book the follow-up in the calendar and notify the attendees'],
+  'ops-data-quality': ['Data quality', 'Check data entry and remove duplicate records before systems integration'],
+  'ops-incident': ['Incident response', 'When system uptime or service status drops, an incident is opened and the team is alerted on Slack'],
+  'ops-access': ['Access and device review', 'Quarterly review of user permissions and an inventory of staff devices'],
+  'ops-quality': ['Quality and safety inspection', 'Inspect quality on the production line and log occupational safety notes'],
+  'ops-esg': ['Sustainability report', 'Collect facility emissions data and prepare an ESG report'],
+  'ops-quote-to-order': ['From quotation to sales order', 'Prepare a quotation for the customer, turn it into a sales order and register the new customer'],
+  'ops-renewals': ['Renew contracts before they expire', 'Alert sixty days before a contract expires, start the renewal and archive a copy'],
+  'ops-kpi': ['KPI dashboard', 'Build a KPI dashboard and send a regular report to management'],
+  'ops-process-mining': ['Find bottlenecks', 'Analyse processes to find every bottleneck in the order cycle'],
+  'ops-sandbox': ['Test before launch', 'Run the automation in a test environment before launch, then ask for approval'],
+  'ops-webhook': ['File upload trigger', 'When a file is uploaded or a webhook arrives, the request passes the decision gate and updates the dashboard'],
+  'ops-project': ['Project delivery tracking', 'Track the project plan and delivery and handle contractor retentions'],
+  'ops-leave': ['Attendance and leave', 'Record staff attendance and approve annual leave'],
+  'ops-coo-brief': ['COO briefing', 'Weekly briefing for the COO on service levels and every incident'],
+  'ops-translation': ['Translate and archive correspondence', 'Translate incoming correspondence and keep the records in the archive'],
+  'ops-supplier-onboarding': ['New supplier registration', 'Register a new supplier with a sanctions list check and update the supplier details'],
+  'ops-rfp': ['Tender responses', 'Prepare a tender response and gather the bid attachments'],
+
+  'x-invoice-gate': ['Invoice with a decision gate', 'Audit a supplier invoice with VAT; if it is over the limit, escalate to management on WhatsApp'],
+  'x-supplier-breach': ['Supplier breached the contract', 'A supplier breached a supply contract: gather the evidence, send a notarised notice and calculate the late penalty'],
+  'x-employee-exit': ['Employee exit', "End an employee's service: calculate gratuity, cancel the residency and remove system access"],
+  'x-debt-to-court': ['From overdue debt to court', 'Unpaid receivables: a reminder, then a payment order through a debt collection lawyer, then filing the case'],
+  'x-import': ['Import a shipment', 'Imported shipment: track it, settle customs duties, then receive the goods at the warehouse'],
+  'x-new-customer': ['New customer, fully compliant', 'New customer: KYC, then a credit limit, then a signed commercial contract'],
+  'x-contract-renewal': ['Commercial contract renewal', 'A commercial contract is close to expiry: review the terms, then renew it after management approval'],
+  'x-sanctions-payment': ['Safe international payments', 'Before paying international suppliers: check sanctions lists and verify the IBAN'],
+  'x-leadership-brief': ['Senior management briefing', 'Weekly briefing that brings together the CFO, the general counsel and the COO'],
+  'x-construction': ['Construction project', 'Construction project: track the project plan, retentions, the performance bond and the contractor claim'],
+
+  'mkt-ramadan': ['Ramadan ad campaign', 'Launch an ad campaign for Ramadan seasonal offers, write the marketing content in Arabic and English and post it on social media'],
+  'mkt-national-day': ['National Day offers', 'Prepare National Day seasonal offers and check the advertiser permit before the posting schedule'],
+  'mkt-paid-ads': ['Paid ads report', 'Analyse paid ads performance on Google Ads, work out ROAS and cost per click and send a weekly marketing report'],
+  'mkt-leads': ['From lead to quotation', 'Follow up leads from the ads, score them by purchase readiness, then prepare a quotation'],
+  'mkt-influencers': ['Influencer campaign', 'Contract influencers for an ad campaign, draft an NDA and get the advertiser permit from the UAE Media Council'],
+  'mkt-newsletter': ['Monthly newsletter', 'Prepare a monthly customer newsletter with marketing content and measure the customer journey'],
+  'mkt-reputation': ['Brand reputation and Google reviews', 'Monitor reputation and Google reviews, reply to customer ratings and pass every complaint to the service team'],
+  'mkt-seo': ['Search visibility', "Improve the website's visibility in search engines, analyse competitors and write marketing content for the pages"],
+  'mkt-gitex': ['Exhibiting at GITEX', 'Prepare for GITEX with a stand design brief and follow up leads after the event'],
+  'mkt-loyalty': ['Customer loyalty programme', 'Launch a points-based loyalty programme and an email campaign to tell customers'],
+  'mkt-cmo': ['Marketing director briefing', 'Weekly briefing for the marketing director with the campaign report and ROAS'],
+  'mkt-calendar': ['Monthly content plan', "Prepare the month's content calendar and posting schedule for Instagram and TikTok"],
+  'mkt-dsf': ['Dubai Shopping Festival offers', 'Plan Dubai Shopping Festival offers with ad copy and a visual identity for the campaign'],
+
+  're-new-lease': ['Lease a unit to a new tenant', 'Screen the tenant, register the lease in Ejari and collect the rent cheques'],
+  're-renewal': ['Tenant lease renewals', 'Alert before the lease expires, then renew it with the rent increase worked out from the RERA rental index'],
+  're-arrears': ['Collect overdue rent', 'Follow up overdue rent, collect it, send a notarised notice, then prepare a rental dispute file'],
+  're-maintenance': ['Tenant maintenance requests', 'Receive a maintenance request from the tenant, assign it to a technician and track the service level'],
+  're-service-charge': ['Service charges and owners association', 'Audit the annual service charges for the owners association and prepare the owner statement'],
+  're-sale': ['Sell a unit and transfer ownership', 'Complete a property sale with a brokerage agreement, register the transfer at the Land Department and issue the title deed'],
+  're-offplan': ['Off-plan payments', "Track off-plan buyers' payments into the escrow account and send a notice before each instalment"],
+  're-listing': ['Market a vacant unit', 'Publish a property listing for the vacant unit and arrange viewings'],
+  're-owner-report': ['Monthly owner report', 'Prepare the monthly owner report with rental yield, occupancy and electricity and water bills'],
+  're-golden-visa': ['Investor golden visa', 'Prepare the golden visa file for a property investor with a valuation of the unit'],
+  're-eviction': ['Eviction for sale', 'Send the tenant an eviction notice through the notary twelve months ahead'],
+  're-portfolio': ['Property portfolio briefing', 'Monthly briefing on the property portfolio with occupancy and vacant units'],
+
+  'lgl-doc-review': ['Review a document before signing', 'Review a PDF before signing: extract the text, check the commercial contract and list the obligations'],
+  'lgl-nda-review': ['NDA review', 'Review an NDA with a new partner and get a legal translation of the English version'],
+  'lgl-lease-review': ['Office lease review', 'Review a commercial office lease and work out the lease accounting under IFRS 16'],
+  'lgl-file-case': ['File a lawsuit step by step', 'File a commercial lawsuit: prepare the statement of claim and evidence bundle, register the case and set the hearing date'],
+  'lgl-compliance-calendar': ['Regulatory compliance calendar', 'Track every regulatory change and keep the compliance policy and UBO declarations up to date'],
+
+  'hr-contract': ['Employment contract for a new hire', 'Draft an employment contract for a new hire under the labour law and issue the visa and residency'],
+  'hr-gratuity': ['End-of-service gratuity', 'Calculate end-of-service gratuity for a resigning employee and settle the leave balance'],
+  'hr-emiratisation': ['Emiratisation ratios and Nafis', 'Track Emiratisation ratios in Nafis every quarter and send a regular report to management'],
+  'hr-training': ['Annual training plan', 'Prepare an annual staff training plan and link it to the KPIs'],
+  'hr-visa-renewal': ['Staff residency renewals', "Track each employee's residency before it expires, renew the visa and notify the employee"],
+  'hr-attendance-payroll': ['From attendance to payroll', 'Link attendance to payroll and deduct unpaid leave before paying through WPS'],
+
+  'mail-triage': ['Daily inbox triage', 'Sort incoming email by priority, turn every customer complaint into a ticket and book a follow-up in the calendar'],
+  'mail-contracts': ['Contracts arriving by email', 'Receive contracts by email, keep the records in the archive and alert before each contract expires'],
+  'mail-translate': ['Translate incoming messages', 'Translate incoming English emails and draft the reply in Arabic'],
+  'mail-leads': ['Emails from leads', 'Turn emails from leads into a follow-up list with lead scoring'],
+  'mail-cv': ['CVs in the inbox', 'Sort CVs that arrive by email for hiring and book interviews in the calendar'],
+  'mail-suppliers': ['Supplier correspondence', 'Sort supplier emails and link each one to the open purchase orders'],
+  'mail-digest': ['Morning email digest', 'A daily summary of the most important emails, sent to the manager as a morning notification'],
+  'mail-legal-notices': ['Legal notices by email', 'Watch for any notarised notice that arrives by email and set the hearing date'],
+
+  'fin-rent-income': ['Monthly rental income', 'Collect the rent from each tenant and post the income to the general ledger'],
+  'fin-marketing-budget': ['Marketing budget and return', 'Compare the marketing budget with the ad return of each campaign'],
+};
+
 /** Scenarios whose area differs from the list they sit in. */
 const AREA_OF: Record<string, TemplateArea> = {
   'fin-payroll': 'hr',
@@ -226,7 +392,10 @@ const AREA_OF: Record<string, TemplateArea> = {
 };
 
 const scenarios = (group: TemplateGroup, area: TemplateArea, list: Scenario[]): AutomationTemplate[] =>
-  list.map(([id, title, prompt, agents]) => ({ id, title, prompt, group, area: AREA_OF[id] ?? area, agents, kind: 'scenario' }));
+  list.map(([id, title, prompt, agents]) => {
+    const [title_en, prompt_en] = SCENARIO_EN[id] ?? [title, prompt];
+    return { id, title, prompt, title_en, prompt_en, group, area: AREA_OF[id] ?? area, agents, kind: 'scenario' };
+  });
 
 /** Agents of the operations company that serve HR or the mailbox. */
 const AGENT_AREA: Record<string, TemplateArea> = {
@@ -249,6 +418,8 @@ const perAgent: AutomationTemplate[] = AGENTS_CATALOG.map(agent => {
     id: `agent-${agent.id.toLowerCase()}`,
     title: agent.name_ar,
     prompt: `أتمتة ${words.join(' و')} تلقائياً من البداية حتى التسليم`,
+    title_en: agent.name_en,
+    prompt_en: `Automate the ${agent.name_en}'s work from start to delivery`,
     group: agent.company,
     area: AGENT_AREA[agent.id] ?? COMPANY_AREA[agent.company],
     agents: [agent.id],
@@ -267,6 +438,20 @@ export const AUTOMATION_TEMPLATES: AutomationTemplate[] = [
   ...scenarios('cross', 'operations', CROSS),
   ...perAgent,
 ];
+
+/** The template's title and prompt as the page shows them (the router always gets the Arabic `prompt`). */
+export function templateText(template: AutomationTemplate, locale: string): { title: string; prompt: string } {
+  return locale === 'en' ? { title: template.title_en, prompt: template.prompt_en } : { title: template.title, prompt: template.prompt };
+}
+
+export const TEMPLATE_GROUP_LABELS_EN: Record<TemplateGroup, string> = {
+  cross: 'Cross-company',
+  finance: 'Finance',
+  legal: 'Legal',
+  operations: 'Operations',
+  marketing: 'Marketing',
+  real_estate: 'Real estate',
+};
 
 export const TEMPLATE_GROUP_LABELS: Record<TemplateGroup, string> = {
   cross: 'بين الشركات',

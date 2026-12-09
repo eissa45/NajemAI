@@ -15,6 +15,22 @@ export const LOCK_REASON_AR: Record<LockReason, string> = {
   publish: 'الأتمتة تنشر أو ترسل باسم منشأتك للعامة أو للعملاء، فلا بد من موافقتك.',
 };
 
+export const LOCK_REASON_EN: Record<LockReason, string> = {
+  start: 'Every automation needs a starting point.',
+  work: 'This is where the agents work; there is no automation without them.',
+  privacy: 'The personal data protection law requires masking ID and IBAN numbers before any processing.',
+  money: 'This automation moves money, so anything over the limit needs your approval.',
+  legal: 'Legal request: nothing goes out without your approval.',
+  commitment: 'This automation commits your business to a contract or obligation, so it needs your approval.',
+  people: 'A decision about an employee (hiring, ending service or a penalty) needs your approval.',
+  publish: "This automation publishes or sends in your business's name to the public or to customers, so it needs your approval.",
+};
+
+/** Why a step is locked, in the page's language. */
+export function lockReasonText(reason: LockReason, locale: string): string {
+  return locale === 'en' ? LOCK_REASON_EN[reason] : LOCK_REASON_AR[reason];
+}
+
 /** Steps every automation keeps. */
 export const ALWAYS_LOCKED: readonly StageKey[] = ['trigger', 'privacy_guard', 'agent_core'];
 

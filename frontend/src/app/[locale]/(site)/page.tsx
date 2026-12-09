@@ -9,7 +9,7 @@ import { buildDag, selectAgents } from '@/lib/agents/semanticRouter';
 import { DIRECTION } from '@/lib/i18n';
 import { calculateInvoice, formatAed } from '@/lib/invoices/invoiceMath';
 import type { LandingCopy } from '@/lib/landing/copy';
-import { APP_LOCALE, siteCopy, siteLocale } from '@/lib/landing/site';
+import { siteCopy, siteLocale } from '@/lib/landing/site';
 import { maskSensitive } from '@/lib/privacy/mask';
 import { cn } from '@/lib/utils';
 import type { CompanyId } from '@/types/automation';
@@ -32,7 +32,7 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
   const english = locale === 'en';
   const t = siteCopy(locale);
   // The app is Arabic, so links into it always go to its Arabic pages.
-  const app = `/${APP_LOCALE}`;
+  const app = `/${locale}`;
 
   const dag = buildDag(t.product.prompt, NAJEM_CATALOG);
   const financeAgents = selectAgents(t.what.routePrompt, NAJEM_CATALOG);

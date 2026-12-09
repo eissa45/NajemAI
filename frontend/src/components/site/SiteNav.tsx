@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { NajemBrandMark } from '@/components/branding/NajemBrandMark';
 import { ThemeToggle } from '@/components/site/Theme';
-import { APP_LOCALE, siteCopy, siteLocale } from '@/lib/landing/site';
+import { siteCopy, siteLocale } from '@/lib/landing/site';
 
 /** The website's floating glass bar. The app's own menu is inside the app, not here. */
 export function SiteNav({ locale }: { locale: string }) {
@@ -11,7 +11,7 @@ export function SiteNav({ locale }: { locale: string }) {
     { href: `/${site}#what`, label: t.what },
     { href: `/${site}#outputs`, label: t.outputs },
     { href: `/${site}#how`, label: t.how },
-    { href: `/${APP_LOCALE}/plans`, label: t.plans },
+    { href: `/${site}/plans`, label: t.plans },
   ];
 
   return (
@@ -40,7 +40,7 @@ export function SiteNav({ locale }: { locale: string }) {
           {t.other.label}
         </a>
         <Link
-          href={`/${APP_LOCALE}/chat`}
+          href={`/${site}/chat`}
           className="shrink-0 rounded-[14px] bg-accent px-4 py-2 text-sm font-semibold text-night shadow-glow transition-colors hover:bg-accent-hover active:bg-accent-press"
         >
           {t.enter}

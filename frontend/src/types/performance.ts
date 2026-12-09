@@ -26,3 +26,12 @@ export const PROVIDER_AR: Record<string, string> = {
   ollama: 'النموذج المحلي',
   extractive: 'من المصادر مباشرة',
 };
+
+export const PROVIDER_EN: Record<string, string> = {
+  anthropic: 'Claude',
+  openai: 'OpenAI',
+  gemini: 'Gemini',
+  openrouter: 'OpenRouter',
+  ollama: 'Local model',
+  extractive: 'Straight from sources',
+};

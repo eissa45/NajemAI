@@ -6,12 +6,13 @@ import { Loader2 } from 'lucide-react';
 import { NajemBrandMark } from '@/components/branding/NajemBrandMark';
 import { NeuroButton, NeuroInput } from '@/components/neuromorphic/NeuroPrimitives';
 import { cn } from '@/lib/utils';
+import { useT } from '@/lib/useT';
 
 type Mode = 'login' | 'register';
 
-const GOOGLE_MESSAGES: Record<string, string> = {
-  failed: 'لم يكتمل الدخول عبر Google. حاول مرة أخرى.',
-  off: 'الدخول عبر Google غير مفعّل على هذا الخادم بعد.',
+const GOOGLE_MESSAGES: Record<string, { ar: string; en: string }> = {
+  failed: { ar: 'لم يكتمل الدخول عبر Google. حاول مرة أخرى.', en: 'Signing in with Google didn’t finish. Please try again.' },
+  off: { ar: 'الدخول عبر Google غير مفعّل على هذا الخادم بعد.', en: 'Signing in with Google isn’t turned on for this server yet.' },
 };
 
 /**
@@ -27,6 +28,7 @@ export function SignInPanel(props: { google: boolean; adminOnly?: boolean }) {
 }
 
 function Panel({ google, adminOnly }: { google: boolean; adminOnly?: boolean }) {
+  const t = useT();
   const router = useRouter();
   const params = useSearchParams();
   // Come back to the page that asked for the sign-in, without the Google status flag.
@@ -37,7 +39,8 @@ function Panel({ google, adminOnly }: { google: boolean; adminOnly?: boolean }) 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState(GOOGLE_MESSAGES[params.get('google') ?? ''] ?? '');
+  const googleMessage = GOOGLE_MESSAGES[params.get('google') ?? ''];
+  const [error, setError] = useState(googleMessage ? t(googleMessage.ar, googleMessage.en) : '');
   const [busy, setBusy] = useState(false);
 
   async function submit(event: React.FormEvent) {
@@ -51,11 +54,11 @@ function Panel({ google, adminOnly }: { google: boolean; adminOnly?: boolean }) 
         body: JSON.stringify({ kind: mode, name, email, password }),
       });
       const body = await response.json().catch(() => null);
-      if (!response.ok) throw new Error(typeof body?.error === 'string' ? body.error : 'تعذر تسجيل الدخول.');
+      if (!response.ok) throw new Error(typeof body?.error === 'string' ? body.error : t('تعذر تسجيل الدخول.', 'Sign-in failed.'));
       setPassword('');
       router.refresh();
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : 'تعذر تسجيل الدخول.');
+      setError(failure instanceof Error ? failure.message : t('تعذر تسجيل الدخول.', 'Sign-in failed.'));
       setBusy(false);
     }
   }
@@ -65,9 +68,11 @@ function Panel({ google, adminOnly }: { google: boolean; adminOnly?: boolean }) 
       <div className="rounded-panel bg-abyss/85 p-7 shadow-raised backdrop-blur-xl">
         <div className="flex flex-col items-center gap-3 text-center">
           <NajemBrandMark height={44} />
-          <h1 className="mt-2 text-xl font-semibold">{adminOnly ? 'لوحة الإدارة' : mode === 'login' ? 'ادخل إلى نجم' : 'أنشئ حسابك'}</h1>
+          <h1 className="mt-2 text-xl font-semibold">{adminOnly ? t('لوحة الإدارة', 'Admin panel') : mode === 'login' ? t('ادخل إلى نجم', 'Sign in to Najem') : t('أنشئ حسابك', 'Create your account')}</h1>
           <p className="text-sm leading-7 text-mist">
-            {adminOnly ? 'للمسؤولين بحساب najemai.ae فقط.' : 'تابع بحساب Google، أو استخدم بريدك وكلمة المرور.'}
+            {adminOnly
+              ? t('للمسؤولين بحساب najemai.ae فقط.', 'For administrators with a najemai.ae account only.')
+              : t('تابع بحساب Google، أو استخدم بريدك وكلمة المرور.', 'Continue with Google, or use your email and password.')}
           </p>
         </div>
 
@@ -80,17 +85,17 @@ function Panel({ google, adminOnly }: { google: boolean; adminOnly?: boolean }) 
           )}
         >
           <GoogleG />
-          المتابعة بحساب Google
+          {t('المتابعة بحساب Google', 'Continue with Google')}
         </a>
-        {!google && <p className="mt-2 text-center text-xs text-mist">يُفعَّل بعد ضبط حساب Google على الخادم.</p>}
+        {!google && <p className="mt-2 text-center text-xs text-mist">{t('يُفعَّل بعد ضبط حساب Google على الخادم.', 'Available once Google sign-in is set up on the server.')}</p>}
 
         <div className="my-6 flex items-center gap-3 text-xs text-mist" aria-hidden>
           <span className="h-px flex-1 bg-tint/10" />
-          أو بالبريد
+          {t('أو بالبريد', 'or with email')}
           <span className="h-px flex-1 bg-tint/10" />
         </div>
 
-        <div role="tablist" aria-label="طريقة الدخول" className="relative grid grid-cols-2 gap-1 rounded-[14px] p-1 shadow-well">
+        <div role="tablist" aria-label={t('طريقة الدخول', 'Sign-in method')} className="relative grid grid-cols-2 gap-1 rounded-[14px] p-1 shadow-well">
           {(['login', 'register'] as Mode[]).map(key => (
             <button
               key={key}
@@ -106,7 +111,7 @@ function Panel({ google, adminOnly }: { google: boolean; adminOnly?: boolean }) 
                 mode === key ? 'bg-brand-royal/70 text-ink shadow-violet' : 'text-mist hover:text-ink',
               )}
             >
-              {key === 'login' ? 'تسجيل الدخول' : 'حساب جديد'}
+              {key === 'login' ? t('تسجيل الدخول', 'Sign in') : t('حساب جديد', 'New account')}
             </button>
           ))}
         </div>
@@ -114,13 +119,13 @@ function Panel({ google, adminOnly }: { google: boolean; adminOnly?: boolean }) 
         <form onSubmit={submit} className="mt-5 flex flex-col gap-3">
           {mode === 'register' && (
             <>
-              <label htmlFor="auth-name" className="text-sm font-medium">الاسم</label>
+              <label htmlFor="auth-name" className="text-sm font-medium">{t('الاسم', 'Name')}</label>
               <NeuroInput id="auth-name" autoComplete="name" value={name} onChange={event => setName(event.target.value)} required />
             </>
           )}
-          <label htmlFor="auth-email" className="text-sm font-medium">البريد الإلكتروني</label>
+          <label htmlFor="auth-email" className="text-sm font-medium">{t('البريد الإلكتروني', 'Email')}</label>
           <NeuroInput id="auth-email" type="email" autoComplete="email" dir="ltr" value={email} onChange={event => setEmail(event.target.value)} required />
-          <label htmlFor="auth-password" className="text-sm font-medium">كلمة المرور</label>
+          <label htmlFor="auth-password" className="text-sm font-medium">{t('كلمة المرور', 'Password')}</label>
           <NeuroInput
             id="auth-password"
             type="password"
@@ -132,11 +137,11 @@ function Panel({ google, adminOnly }: { google: boolean; adminOnly?: boolean }) 
             aria-describedby={mode === 'register' ? 'auth-hint' : undefined}
             required
           />
-          {mode === 'register' && <p id="auth-hint" className="text-xs text-mist">10 أحرف على الأقل.</p>}
+          {mode === 'register' && <p id="auth-hint" className="text-xs text-mist">{t('10 أحرف على الأقل.', 'At least 10 characters.')}</p>}
           {error && <p role="alert" className="text-sm text-red-300">{error}</p>}
           <NeuroButton type="submit" tone="primary" disabled={busy} className="mt-1">
             {busy && <Loader2 className="h-4 w-4 animate-spin" />}
-            {mode === 'login' ? 'تسجيل الدخول' : 'إنشاء الحساب'}
+            {mode === 'login' ? t('تسجيل الدخول', 'Sign in') : t('إنشاء الحساب', 'Create account')}
           </NeuroButton>
         </form>
       </div>

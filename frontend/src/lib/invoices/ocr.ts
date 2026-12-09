@@ -7,6 +7,7 @@
  * locally first. Everything is loaded on first use only.
  */
 import type { Worker } from 'tesseract.js';
+import { tr, type Locale } from '../i18n';
 import { ocrLines } from './ocrLines';
 
 export type OcrProgress = { label: string; percent: number };
@@ -14,16 +15,18 @@ type Listener = (progress: OcrProgress) => void;
 
 const MAX_PDF_PAGES = 5;
 
-const STAGES: Record<string, string> = {
-  'loading tesseract core': 'تحميل محرك التعرّف الضوئي',
-  'initializing tesseract': 'تهيئة المحرك',
-  'loading language traineddata': 'تحميل نموذج العربية والإنجليزية',
-  'loading language traineddata (from cache)': 'تحميل نموذج اللغة',
-  'initializing api': 'تهيئة المحرك',
-  'recognizing text': 'قراءة النص',
+/** Tesseract's progress stages → [Arabic, English] labels shown to the user. */
+const STAGES: Record<string, [string, string]> = {
+  'loading tesseract core': ['تحميل محرك التعرّف الضوئي', 'Loading the OCR engine'],
+  'initializing tesseract': ['تهيئة المحرك', 'Starting the engine'],
+  'loading language traineddata': ['تحميل نموذج العربية والإنجليزية', 'Loading the Arabic and English models'],
+  'loading language traineddata (from cache)': ['تحميل نموذج اللغة', 'Loading the language model'],
+  'initializing api': ['تهيئة المحرك', 'Starting the engine'],
+  'recognizing text': ['قراءة النص', 'Reading the text'],
 };
 
 let listener: Listener | null = null;
+let language: Locale = 'ar';
 let worker: Promise<Worker> | null = null;
 
 function getWorker(): Promise<Worker> {
@@ -37,7 +40,10 @@ function getWorker(): Promise<Worker> {
       gzip: true,
       workerBlobURL: false,
       logger: m => {
-        if (listener && typeof m.progress === 'number') listener({ label: STAGES[m.status] ?? 'قراءة النص', percent: Math.round(m.progress * 100) });
+        if (listener && typeof m.progress === 'number') {
+          const [ar, en] = STAGES[m.status] ?? STAGES['recognizing text'];
+          listener({ label: tr(language, ar, en), percent: Math.round(m.progress * 100) });
+        }
       },
     });
     // Keep the gaps between table columns, so "10   3,000.00" stays two numbers.
@@ -51,8 +57,9 @@ function getWorker(): Promise<Worker> {
 }
 
 /** Text of an invoice photo or scan (PNG, JPEG, WebP, or a canvas). */
-export async function ocrImage(image: Blob | HTMLCanvasElement, onProgress?: Listener): Promise<string> {
+export async function ocrImage(image: Blob | HTMLCanvasElement, onProgress?: Listener, locale: Locale = 'ar'): Promise<string> {
   listener = onProgress ?? null;
+  language = locale;
   try {
     const w = await getWorker();
     const { data } = await w.recognize(image, {}, { blocks: true, text: true });
@@ -64,7 +71,7 @@ export async function ocrImage(image: Blob | HTMLCanvasElement, onProgress?: Lis
 }
 
 /** Text of a scanned PDF: each page (up to 5) is drawn at 2× and read. */
-export async function ocrPdf(file: Blob, onProgress?: Listener): Promise<{ text: string; pages: number }> {
+export async function ocrPdf(file: Blob, onProgress?: Listener, locale: Locale = 'ar'): Promise<{ text: string; pages: number }> {
   const { getDocumentProxy } = await import('unpdf');
   const pdf = await getDocumentProxy(new Uint8Array(await file.arrayBuffer()));
   const pages = Math.min(pdf.numPages, MAX_PDF_PAGES);
@@ -81,7 +88,11 @@ export async function ocrPdf(file: Blob, onProgress?: Listener): Promise<{ text:
     context.fillRect(0, 0, canvas.width, canvas.height);
     await page.render({ canvas, canvasContext: context, viewport }).promise;
     texts.push(
-      await ocrImage(canvas, p => onProgress?.({ label: pages > 1 ? `${p.label} — صفحة ${n} من ${pages}` : p.label, percent: p.percent })),
+      await ocrImage(
+        canvas,
+        p => onProgress?.({ label: pages > 1 ? `${p.label} — ${tr(locale, `صفحة ${n} من ${pages}`, `page ${n} of ${pages}`)}` : p.label, percent: p.percent }),
+        locale,
+      ),
     );
   }
   return { text: texts.join('\n'), pages };

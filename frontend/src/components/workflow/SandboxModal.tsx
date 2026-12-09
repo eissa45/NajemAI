@@ -6,6 +6,7 @@ import { NeuroButton, NeuroCard, NeuroPill, NeuroTextarea } from '@/components/n
 import type { DagStage, WorkflowDag } from '@/types/automation';
 import { cn } from '@/lib/utils';
 import { maskSensitive } from '@/lib/privacy/mask';
+import { useLocale, useT } from '@/lib/useT';
 
 type StageState = 'idle' | 'running' | 'done' | 'skipped' | 'failed';
 
@@ -25,6 +26,16 @@ const mask = maskSensitive;
 
 const LOCAL_MODEL_OFF =
   'النموذج المحلي uae-court غير مشغّل على الخادم الآن، فجرت هذه الخطوة محاكاةً، ولم تُرسل البيانات إلى أي نموذج آخر.';
+const LOCAL_MODEL_OFF_EN =
+  'The local uae-court model is not running on the server right now, so this step was simulated. The data was not sent to any other model.';
+
+const STATE_LABELS: Record<StageState, { ar: string; en: string }> = {
+  idle: { ar: 'بانتظار التشغيل', en: 'Waiting' },
+  running: { ar: 'قيد التنفيذ', en: 'Running' },
+  done: { ar: 'تم', en: 'Done' },
+  skipped: { ar: 'محاكاة', en: 'Simulated' },
+  failed: { ar: 'تعذر', en: 'Failed' },
+};
 
 /**
  * Dry run of a synthesized DAG on a sample payload. Stages run one after another
@@ -39,6 +50,11 @@ export function SandboxModal({ dag, onClose }: { dag: WorkflowDag; onClose: () =
   const [running, setRunning] = useState(false);
   const dialogRef = useRef<HTMLDivElement>(null);
   const cancelled = useRef(false);
+  const t = useT();
+  const locale = useLocale();
+  const en = locale === 'en';
+  const localModelOff = en ? LOCAL_MODEL_OFF_EN : LOCAL_MODEL_OFF;
+  const amount = (total: number) => (en ? `AED ${total.toLocaleString('en-US')}` : `${total.toLocaleString('en-US')} درهم`);
 
   useEffect(() => {
     cancelled.current = false;
@@ -57,15 +73,21 @@ export function SandboxModal({ dag, onClose }: { dag: WorkflowDag; onClose: () =
   async function runStage(stage: DagStage, parsed: Record<string, unknown>): Promise<StageState> {
     switch (stage.key) {
       case 'trigger':
-        write(`استلام الحمولة من «${String(parsed.trigger ?? 'upload')}».`);
+        write(en
+          ? `Payload received from "${String(parsed.trigger ?? 'upload')}".`
+          : `استلام الحمولة من «${String(parsed.trigger ?? 'upload')}».`);
         return 'done';
       case 'privacy_guard': {
         const masked = mask(payload);
-        write(masked === payload ? 'لا توجد بيانات شخصية تحتاج إلى إخفاء.' : 'تم إخفاء رقم الهوية الإماراتية والآيبان.');
+        write(masked === payload
+          ? t('لا توجد بيانات شخصية تحتاج إلى إخفاء.', 'No personal data needs masking.')
+          : t('تم إخفاء رقم الهوية الإماراتية والآيبان.', 'Emirates ID and IBAN numbers masked.'));
         return 'done';
       }
       case 'agent_core': {
-        write(`الوكلاء: ${dag.agents.map(agent => agent.name_ar).join('، ')}.`);
+        write(en
+          ? `Agents: ${dag.agents.map(agent => agent.name_en).join(', ')}.`
+          : `الوكلاء: ${dag.agents.map(agent => agent.name_ar).join('، ')}.`);
         if (dag.engine.mode !== 'ollama_local') return 'done';
         // The sovereign model runs on the server only when its daemon is up. When it is not,
         // the test run carries on as a simulation: the data is not sent to any other model.
@@ -73,7 +95,7 @@ export function SandboxModal({ dag, onClose }: { dag: WorkflowDag; onClose: () =
           .then(r => (r.ok ? r.json() : null))
           .catch(() => null);
         if (!health?.daemon || !health?.model) {
-          write(LOCAL_MODEL_OFF);
+          write(localModelOff);
           return 'skipped';
         }
         const response = await fetch('/api/orchestrator', {
@@ -84,11 +106,11 @@ export function SandboxModal({ dag, onClose }: { dag: WorkflowDag; onClose: () =
         const body = await response.json().catch(() => null);
         if (response.status === 403 || response.status === 429) {
           // A plan limit or the rate limit: a real refusal the user has to act on.
-          write(typeof body?.error === 'string' ? body.error : 'تعذر تشغيل النموذج المحلي الآن.');
+          write(typeof body?.error === 'string' ? body.error : t('تعذر تشغيل النموذج المحلي الآن.', 'Could not run the local model right now.'));
           return 'failed';
         }
         if (!response.ok) {
-          write(LOCAL_MODEL_OFF);
+          write(localModelOff);
           return 'skipped';
         }
         write(`uae-court: ${String(body.response).slice(0, 400)}`);
@@ -98,6 +120,14 @@ export function SandboxModal({ dag, onClose }: { dag: WorkflowDag; onClose: () =
         const total = Number(parsed.grand_total_aed ?? 0);
         // A limit of 0 means no ceiling.
         const escalate = dag.threshold_aed > 0 && total > dag.threshold_aed;
+        if (en) {
+          write(escalate
+            ? `Total ${amount(total)} is over the limit: WhatsApp escalation to management (simulated, nothing sent).`
+            : dag.threshold_aed === 0
+              ? `Total ${amount(total)}: approved automatically, this workflow has no limit.`
+              : `Total ${amount(total)} is within the limit: approved automatically.`);
+          return 'done';
+        }
         write(escalate
           ? `الإجمالي ${total.toLocaleString('en-US')} درهم يتجاوز الحد: تصعيد واتساب للإدارة (محاكاة، لم يُرسل شيء).`
           : dag.threshold_aed === 0
@@ -106,10 +136,10 @@ export function SandboxModal({ dag, onClose }: { dag: WorkflowDag; onClose: () =
         return 'done';
       }
       case 'system_sync':
-        write('قيود متوازنة جاهزة للترحيل (لم تُرحّل في وضع الاختبار).');
+        write(t('قيود متوازنة جاهزة للترحيل (لم تُرحّل في وضع الاختبار).', 'Balanced entries ready to post (not posted in test mode).'));
         return 'skipped';
       case 'notification':
-        write('إشعار لوحة المتابعة جاهز (لم يُرسل في وضع الاختبار).');
+        write(t('إشعار لوحة المتابعة جاهز (لم يُرسل في وضع الاختبار).', 'Dashboard notification ready (not sent in test mode).'));
         return 'skipped';
     }
   }
@@ -119,7 +149,7 @@ export function SandboxModal({ dag, onClose }: { dag: WorkflowDag; onClose: () =
     try {
       parsed = JSON.parse(payload);
     } catch {
-      setLog(['الحمولة ليست JSON صالحاً.']);
+      setLog([t('الحمولة ليست JSON صالحاً.', 'The payload is not valid JSON.')]);
       return;
     }
     setRunning(true);
@@ -138,9 +168,13 @@ export function SandboxModal({ dag, onClose }: { dag: WorkflowDag; onClose: () =
       }
     }
     if (cancelled.current) return;
-    write(failedAt
-      ? `توقف التشغيل التجريبي عند المرحلة ${failedAt.order}: ${failedAt.title_ar}.`
-      : `اكتمل التشغيل التجريبي: ${dag.stages.length} مراحل.`);
+    write(en
+      ? failedAt
+        ? `Test run stopped at stage ${failedAt.order}: ${failedAt.title_en}.`
+        : `Test run complete: ${dag.stages.length} stages.`
+      : failedAt
+        ? `توقف التشغيل التجريبي عند المرحلة ${failedAt.order}: ${failedAt.title_ar}.`
+        : `اكتمل التشغيل التجريبي: ${dag.stages.length} مراحل.`);
     setRunning(false);
   }
 
@@ -152,21 +186,21 @@ export function SandboxModal({ dag, onClose }: { dag: WorkflowDag; onClose: () =
         role="dialog"
         aria-modal="true"
         aria-labelledby="sandbox-title"
-        dir="rtl"
-        lang="ar"
+        dir={en ? 'ltr' : 'rtl'}
+        lang={locale}
         onClick={event => event.stopPropagation()}
         className="flex max-h-[90dvh] w-full max-w-3xl flex-col gap-4 overflow-hidden rounded-3xl bg-glass p-6 text-ink shadow-raised focus:outline-none"
       >
         <div className="flex items-center justify-between gap-3">
-          <h2 id="sandbox-title" className="min-w-0 truncate text-lg font-bold">بيئة الاختبار — تشغيل تجريبي</h2>
-          <NeuroButton aria-label="إغلاق" onClick={onClose} className="h-10 w-10 shrink-0 px-0">
+          <h2 id="sandbox-title" className="min-w-0 truncate text-lg font-bold">{t('بيئة الاختبار — تشغيل تجريبي', 'Test environment — dry run')}</h2>
+          <NeuroButton aria-label={t('إغلاق', 'Close')} onClick={onClose} className="h-10 w-10 shrink-0 px-0">
             <X className="h-4 w-4" />
           </NeuroButton>
         </div>
 
         <div className="scrollbar-thin relative grid grid-cols-[minmax(0,1fr)] min-h-0 flex-1 gap-4 overflow-y-auto md:grid-cols-2">
           <label className="flex min-w-0 flex-col gap-2 text-sm font-semibold">
-            الحمولة (JSON)
+            {t('الحمولة (JSON)', 'Payload (JSON)')}
             <NeuroTextarea dir="ltr" rows={12} value={payload} onChange={event => setPayload(event.target.value)} className="font-mono text-xs" />
           </label>
 
@@ -176,29 +210,29 @@ export function SandboxModal({ dag, onClose }: { dag: WorkflowDag; onClose: () =
                 const state = states[stage.key] ?? 'idle';
                 return (
                   <li key={stage.key} className="flex items-center justify-between gap-2 rounded-2xl px-3 py-2 shadow-well">
-                    <span className="min-w-0 flex-1 truncate text-sm">{stage.order}. {stage.title_ar}</span>
+                    <span className="min-w-0 flex-1 truncate text-sm">{stage.order}. {en ? stage.title_en : stage.title_ar}</span>
                     <NeuroPill
                       tone={state === 'done' ? 'success' : state === 'failed' ? 'warning' : 'neutral'}
                       pulse={state === 'running'}
                       className="shrink-0"
                     >
-                      {{ idle: 'بانتظار التشغيل', running: 'قيد التنفيذ', done: 'تم', skipped: 'محاكاة', failed: 'تعذر' }[state]}
+                      {STATE_LABELS[state][locale]}
                     </NeuroPill>
                   </li>
                 );
               })}
             </ol>
             <NeuroCard inset className={cn('scrollbar-thin relative min-h-24 space-y-1 overflow-y-auto p-3 text-xs leading-6', !log.length && 'text-mist/80')}>
-              {log.length ? log.map((line, i) => <p key={i}>{line}</p>) : 'سجل التنفيذ يظهر هنا.'}
+              {log.length ? log.map((line, i) => <p key={i}>{line}</p>) : t('سجل التنفيذ يظهر هنا.', 'The run log appears here.')}
             </NeuroCard>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="min-w-0 flex-1 text-xs text-mist">لا يُرحَّل شيء إلى الدفاتر ولا تُرسل رسائل في وضع الاختبار.</p>
+          <p className="min-w-0 flex-1 text-xs text-mist">{t('لا يُرحَّل شيء إلى الدفاتر ولا تُرسل رسائل في وضع الاختبار.', 'In test mode nothing is posted to the books and no messages are sent.')}</p>
           <NeuroButton tone="primary" onClick={run} disabled={running}>
             {running ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />}
-            تشغيل المراحل
+            {t('تشغيل المراحل', 'Run the stages')}
           </NeuroButton>
         </div>
       </div>

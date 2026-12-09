@@ -24,14 +24,15 @@ import { DeckView, DesignGallery, DesignSelect, DocumentView, ExportButtons } fr
 import { Markdown } from '@/components/chat/Markdown';
 import { parseSlides } from '@/lib/chat/slides';
 import { cn } from '@/lib/utils';
+import { useLocale, useT } from '@/lib/useT';
 import {
   ATTACHMENT_EXTENSIONS,
   ATTACHMENT_MAX_BYTES,
   ATTACHMENT_MAX_COUNT,
   CHAT_MODES,
-  CHAT_MODE_AR,
-  CHAT_MODE_HINT,
-  DEPTH_AR,
+  chatModeHint,
+  chatModeLabel,
+  depthLabel,
   type Attachment,
   type ChatMessage,
   type ChatMode,
@@ -68,6 +69,30 @@ const SUGGESTIONS: Record<ChatMode, string[]> = {
   ],
 };
 
+// Suggestions on /en: the bot answers in the language it is asked in.
+const SUGGESTIONS_EN: Record<ChatMode, string[]> = {
+  chat: [
+    'What is the difference between a tax invoice and a simplified tax invoice in the UAE?',
+    'Write a polite follow-up to a client who is late paying an invoice',
+    'How is end-of-service gratuity calculated for an employee with four years of service?',
+  ],
+  slides: [
+    'A marketing plan for next quarter for a restaurant in Dubai',
+    'A company profile for a property management firm in Abu Dhabi',
+    'Annual sales results for the board of directors',
+  ],
+  documents: [
+    'A one-year residential lease draft in Dubai',
+    'A job offer letter for an accountant on a monthly salary',
+    'A remote work policy for employees',
+  ],
+  search: [
+    'What are the payment terms in our supplier contracts?',
+    'How much annual leave does the HR policy allow?',
+    'Which licences and contracts are due for renewal, and when?',
+  ],
+};
+
 const newId = () => (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : String(Date.now()));
 
 function loadConversations(): Conversation[] {
@@ -82,6 +107,8 @@ function loadConversations(): Conversation[] {
 export function NajemChat({ locale }: { locale: string }) {
   const router = useRouter();
   const params = useSearchParams();
+  const t = useT();
+  const suggestions = locale === 'en' ? SUGGESTIONS_EN : SUGGESTIONS;
   const modeParam = params.get('mode');
   const mode: ChatMode = (CHAT_MODES as readonly string[]).includes(modeParam ?? '') ? (modeParam as ChatMode) : 'chat';
 
@@ -148,15 +175,18 @@ export function NajemChat({ locale }: { locale: string }) {
     for (const file of Array.from(files)) {
       const extension = file.name.split('.').pop()?.toLowerCase() ?? '';
       if (!ATTACHMENT_EXTENSIONS.includes(extension)) {
-        setError(`«${file.name}»: الملفات المقبولة PDF وWord وExcel وPowerPoint والنصوص.`);
+        setError(t(
+          `«${file.name}»: الملفات المقبولة PDF وWord وExcel وPowerPoint والنصوص.`,
+          `"${file.name}": accepted files are PDF, Word, Excel, PowerPoint and text.`,
+        ));
         continue;
       }
       if (file.size > ATTACHMENT_MAX_BYTES) {
-        setError(`«${file.name}» أكبر من 20 ميغابايت.`);
+        setError(t(`«${file.name}» أكبر من 20 ميغابايت.`, `"${file.name}" is larger than 20 MB.`));
         continue;
       }
       if (attachments.length + reading.length >= ATTACHMENT_MAX_COUNT) {
-        setError('يمكن إرفاق خمسة ملفات في المحادثة.');
+        setError(t('يمكن إرفاق خمسة ملفات في المحادثة.', 'You can attach up to five files to a conversation.'));
         break;
       }
       setReading(list => [...list, file.name]);
@@ -165,10 +195,11 @@ export function NajemChat({ locale }: { locale: string }) {
         body.set('file', file);
         const response = await fetch('/api/chat/extract', { method: 'POST', body });
         const data = await response.json().catch(() => null);
-        if (!response.ok) throw new Error(typeof data?.error === 'string' ? data.error : 'تعذرت قراءة الملف.');
+        if (!response.ok) throw new Error(typeof data?.error === 'string' ? data.error : t('تعذرت قراءة الملف.', 'The file could not be read.'));
         setAttachments(list => [...list.filter(a => a.name !== data.name), data as Attachment]);
       } catch (failure) {
-        setError(`«${file.name}»: ${failure instanceof Error ? failure.message : 'تعذرت قراءة الملف.'}`);
+        const reason = failure instanceof Error ? failure.message : t('تعذرت قراءة الملف.', 'The file could not be read.');
+        setError(t(`«${file.name}»: ${reason}`, `"${file.name}": ${reason}`));
       } finally {
         setReading(list => list.filter(name => name !== file.name));
       }
@@ -206,7 +237,7 @@ export function NajemChat({ locale }: { locale: string }) {
         }),
       });
       const data = await response.json().catch(() => null);
-      if (!response.ok) throw new Error(typeof data?.error === 'string' ? data.error : 'تعذر الحصول على إجابة.');
+      if (!response.ok) throw new Error(typeof data?.error === 'string' ? data.error : t('تعذر الحصول على إجابة.', 'Could not get an answer.'));
       const { answer, ...meta } = data as ChatReply;
       persist([{ ...pending, updated: Date.now(), messages: [...pending.messages, { role: 'assistant', content: answer, meta }] }, ...others]);
     } catch (failure) {
@@ -215,7 +246,7 @@ export function NajemChat({ locale }: { locale: string }) {
       if (base.messages.length === 0) setActiveId(null);
       setInput(content);
       if (!(failure instanceof DOMException && failure.name === 'AbortError')) {
-        setError(failure instanceof Error ? failure.message : 'تعذر الحصول على إجابة.');
+        setError(failure instanceof Error ? failure.message : t('تعذر الحصول على إجابة.', 'Could not get an answer.'));
       }
     } finally {
       abortRef.current = null;
@@ -239,14 +270,14 @@ export function NajemChat({ locale }: { locale: string }) {
       className="mx-auto flex w-full max-w-3xl flex-col gap-2"
     >
       {(attachments.length > 0 || reading.length > 0) && (
-        <ul className="flex flex-wrap gap-2" aria-label="الملفات المرفقة">
+        <ul className="flex flex-wrap gap-2" aria-label={t('الملفات المرفقة', 'Attached files')}>
           {attachments.map(a => (
             <li key={a.name} className="flex max-w-[16rem] items-center gap-2 rounded-[10px] bg-tint/[0.05] py-1 pe-1 ps-3 text-xs text-ink/85">
               <FileText className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden />
-              <span className="min-w-0 flex-1 truncate" dir="auto" title={a.truncated ? 'الملف طويل، أُخذ أوله فقط' : undefined}>{a.name}</span>
+              <span className="min-w-0 flex-1 truncate" dir="auto" title={a.truncated ? t('الملف طويل، أُخذ أوله فقط', 'Long file: only the first part was used') : undefined}>{a.name}</span>
               <button type="button" onClick={() => setAttachments(list => list.filter(x => x.name !== a.name))} className="rounded-md p-1 text-mist hover:text-ink">
                 <X className="h-3.5 w-3.5" aria-hidden />
-                <span className="sr-only">إزالة {a.name}</span>
+                <span className="sr-only">{t(`إزالة ${a.name}`, `Remove ${a.name}`)}</span>
               </button>
             </li>
           ))}
@@ -272,7 +303,7 @@ export function NajemChat({ locale }: { locale: string }) {
           accept=".pdf,.docx,.xlsx,.pptx,.txt,.csv,.md"
           onChange={event => void attach(event.target.files)}
         />
-        <label htmlFor="chat-input" className="sr-only">رسالتك</label>
+        <label htmlFor="chat-input" className="sr-only">{t('رسالتك', 'Your message')}</label>
         <textarea
           id="chat-input"
           ref={inputRef}
@@ -286,7 +317,7 @@ export function NajemChat({ locale }: { locale: string }) {
               void send();
             }
           }}
-          placeholder={CHAT_MODE_HINT[mode]}
+          placeholder={chatModeHint(mode, locale)}
           className="max-h-48 min-h-[3.25rem] w-full resize-none bg-transparent px-2 pt-1 text-base leading-7 text-ink placeholder:text-mist/70 focus:outline-none [field-sizing:content]"
         />
 
@@ -298,7 +329,7 @@ export function NajemChat({ locale }: { locale: string }) {
             className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-mist transition-colors hover:bg-tint/[0.06] hover:text-ink disabled:opacity-45"
           >
             <Paperclip className="h-5 w-5" aria-hidden />
-            <span className="sr-only">إرفاق ملف PDF أو Word أو Excel أو PowerPoint</span>
+            <span className="sr-only">{t('إرفاق ملف PDF أو Word أو Excel أو PowerPoint', 'Attach a PDF, Word, Excel or PowerPoint file')}</span>
           </button>
 
           <DepthPicker depth={depth} onDepth={setDepth} />
@@ -306,12 +337,12 @@ export function NajemChat({ locale }: { locale: string }) {
           {busy ? (
             <button type="button" onClick={() => abortRef.current?.abort()} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-tint/[0.08] text-ink hover:bg-tint/[0.12]">
               <Square className="h-4 w-4" aria-hidden />
-              <span className="sr-only">إيقاف</span>
+              <span className="sr-only">{t('إيقاف', 'Stop')}</span>
             </button>
           ) : (
             <button type="submit" disabled={!input.trim() || reading.length > 0} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent text-night shadow-glow transition-colors hover:bg-accent-hover disabled:opacity-40 disabled:shadow-none">
               <ArrowUp className="h-5 w-5" aria-hidden />
-              <span className="sr-only">إرسال</span>
+              <span className="sr-only">{t('إرسال', 'Send')}</span>
             </button>
           )}
         </div>
@@ -324,7 +355,7 @@ export function NajemChat({ locale }: { locale: string }) {
       <section className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-panel bg-night/60 shadow-raised">
         {/* Modes */}
         <header className="flex items-center gap-2 border-b border-tint/[0.06] p-2">
-          <div role="tablist" aria-label="نوع العمل" className="relative flex min-w-0 flex-1 gap-1 overflow-x-auto [scrollbar-width:none]">
+          <div role="tablist" aria-label={t('نوع العمل', 'Type of work')} className="relative flex min-w-0 flex-1 gap-1 overflow-x-auto [scrollbar-width:none]">
             {CHAT_MODES.map(m => {
               const Icon = MODE_ICON[m];
               return (
@@ -340,18 +371,18 @@ export function NajemChat({ locale }: { locale: string }) {
                   )}
                 >
                   <Icon className={cn('h-4 w-4', m === 'chat' && 'text-accent')} aria-hidden />
-                  {CHAT_MODE_AR[m]}
+                  {chatModeLabel(m, locale)}
                 </button>
               );
             })}
           </div>
           <button type="button" onClick={() => setHistoryOpen(o => !o)} aria-expanded={historyOpen} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] text-mist hover:text-ink lg:hidden">
             <History className="h-[18px] w-[18px]" aria-hidden />
-            <span className="sr-only">المحادثات السابقة</span>
+            <span className="sr-only">{t('المحادثات السابقة', 'Previous conversations')}</span>
           </button>
           <button type="button" onClick={startNew} className="flex shrink-0 items-center gap-1.5 rounded-[10px] px-3 py-2 text-sm text-mist hover:text-ink">
             <Plus className="h-4 w-4" aria-hidden />
-            <span className="hidden sm:inline">محادثة جديدة</span>
+            <span className="hidden sm:inline">{t('محادثة جديدة', 'New chat')}</span>
           </button>
         </header>
 
@@ -363,12 +394,12 @@ export function NajemChat({ locale }: { locale: string }) {
                 <ModeIcon className="h-6 w-6" aria-hidden />
               </span>
               <div>
-                <h1 className="text-2xl font-semibold">{mode === 'chat' ? 'كيف أساعدك اليوم؟' : CHAT_MODE_AR[mode]}</h1>
-                <p className="mt-2 text-sm leading-7 text-mist">{CHAT_MODE_HINT[mode]}</p>
+                <h1 className="text-2xl font-semibold">{mode === 'chat' ? t('كيف أساعدك اليوم؟', 'How can I help today?') : chatModeLabel(mode, locale)}</h1>
+                <p className="mt-2 text-sm leading-7 text-mist">{chatModeHint(mode, locale)}</p>
               </div>
               <div className="w-full text-start">{composer}</div>
-              <ul aria-label="اقتراحات للبدء" className="-mt-2 flex w-full flex-wrap justify-center gap-2">
-                {SUGGESTIONS[mode].map(s => (
+              <ul aria-label={t('اقتراحات للبدء', 'Suggestions to get started')} className="-mt-2 flex w-full flex-wrap justify-center gap-2">
+                {suggestions[mode].map(s => (
                   <li key={s}>
                     <button type="button" onClick={() => send(s)} disabled={busy} className="rounded-full bg-glass px-3.5 py-1.5 text-start text-[13px] text-ink/80 shadow-raised-sm transition-colors hover:bg-tint/[0.07] hover:text-ink">
                       {s}
@@ -388,7 +419,9 @@ export function NajemChat({ locale }: { locale: string }) {
               {busy && (
                 <li className="flex items-center gap-3 text-sm text-mist">
                   <Loader2 className="h-4 w-4 animate-spin text-accent" aria-hidden />
-                  {depth === 'max' ? 'نجم يفكر بعمق، قد يستغرق ذلك دقيقة أو أكثر…' : 'نجم يكتب الإجابة…'}
+                  {depth === 'max'
+                    ? t('نجم يفكر بعمق، قد يستغرق ذلك دقيقة أو أكثر…', 'Najem is thinking deeply. This may take a minute or more…')
+                    : t('نجم يكتب الإجابة…', 'Najem is writing the answer…')}
                 </li>
               )}
             </ol>
@@ -406,18 +439,18 @@ export function NajemChat({ locale }: { locale: string }) {
           'w-64 shrink-0 flex-col overflow-hidden rounded-panel bg-night/60 shadow-raised',
           historyOpen ? 'fixed inset-x-3 bottom-3 top-16 z-30 flex w-auto lg:static lg:w-64' : 'hidden lg:flex',
         )}
-        aria-label="المحادثات السابقة"
+        aria-label={t('المحادثات السابقة', 'Previous conversations')}
       >
         <div className="flex items-center justify-between gap-2 px-4 pb-2 pt-4">
-          <h2 className="text-sm font-semibold">المحادثات</h2>
+          <h2 className="text-sm font-semibold">{t('المحادثات', 'Conversations')}</h2>
           <button type="button" onClick={() => setHistoryOpen(false)} className="rounded-md p-1 text-mist hover:text-ink lg:hidden">
             <X className="h-4 w-4" aria-hidden />
-            <span className="sr-only">إغلاق</span>
+            <span className="sr-only">{t('إغلاق', 'Close')}</span>
           </button>
         </div>
         <div className="relative min-h-0 flex-1 overflow-y-auto px-2 pb-3">
           {conversations.length === 0 ? (
-            <p className="px-2 py-3 text-xs leading-6 text-mist">تُحفظ محادثاتك في هذا المتصفح فقط.</p>
+            <p className="px-2 py-3 text-xs leading-6 text-mist">{t('تُحفظ محادثاتك في هذا المتصفح فقط.', 'Your conversations are saved in this browser only.')}</p>
           ) : (
             <ul className="flex flex-col gap-0.5">
               {conversations.map(c => {
@@ -439,7 +472,7 @@ export function NajemChat({ locale }: { locale: string }) {
                     </button>
                     <button type="button" onClick={() => remove(c.id)} className="shrink-0 rounded-md p-1.5 text-mist opacity-0 hover:text-red-300 focus:opacity-100 group-hover:opacity-100">
                       <Trash2 className="h-3.5 w-3.5" aria-hidden />
-                      <span className="sr-only">حذف «{c.title}»</span>
+                      <span className="sr-only">{t(`حذف «${c.title}»`, `Delete "${c.title}"`)}</span>
                     </button>
                   </li>
                 );
@@ -474,6 +507,8 @@ function UserBubble({ message }: { message: ChatMessage }) {
 
 function AssistantAnswer({ message, mode }: { message: ChatMessage; mode: ChatMode }) {
   const [copied, setCopied] = useState(false);
+  const locale = useLocale();
+  const t = useT();
   const meta = message.meta;
   const slides = mode === 'slides' ? parseSlides(message.content) : [];
 
@@ -492,14 +527,14 @@ function AssistantAnswer({ message, mode }: { message: ChatMessage; mode: ChatMo
       <div className="flex flex-wrap items-center gap-1.5 text-xs text-mist">
         {meta && (
           <>
-            <span className="rounded-md bg-tint/[0.04] px-2 py-0.5">درجة البحث: {DEPTH_AR[meta.depth]}</span>
+            <span className="rounded-md bg-tint/[0.04] px-2 py-0.5">{t('درجة البحث:', 'Search level:')} {depthLabel(meta.depth, locale)}</span>
             {meta.masked && (
               <span className="inline-flex items-center gap-1 rounded-md bg-emerald-400/10 px-2 py-0.5 text-emerald-300">
                 <ShieldCheck className="h-3 w-3" aria-hidden />
-                أُخفيت بيانات شخصية
+                {t('أُخفيت بيانات شخصية', 'Personal data hidden')}
               </span>
             )}
-            {meta.legal_context && <span className="rounded-md bg-gold/10 px-2 py-0.5 text-gold">سؤال قانوني: بقي على خادم نجم</span>}
+            {meta.legal_context && <span className="rounded-md bg-gold/10 px-2 py-0.5 text-gold">{t('سؤال قانوني: بقي على خادم نجم', "Legal question: kept on Najem's server")}</span>}
           </>
         )}
         <span className="flex-1" />
@@ -514,7 +549,7 @@ function AssistantAnswer({ message, mode }: { message: ChatMessage; mode: ChatMo
           className="inline-flex items-center gap-1 rounded-md px-2 py-1 hover:text-ink"
         >
           {copied ? <Check className="h-3.5 w-3.5" aria-hidden /> : <Copy className="h-3.5 w-3.5" aria-hidden />}
-          {copied ? 'نُسخ' : 'نسخ'}
+          {copied ? t('نُسخ', 'Copied') : t('نسخ', 'Copy')}
         </button>
         {designed && (
           <>
@@ -526,14 +561,14 @@ function AssistantAnswer({ message, mode }: { message: ChatMessage; mode: ChatMo
 
       {meta && meta.agents.length > 0 && (
         <p className="flex flex-wrap items-center gap-1.5 text-xs text-mist">
-          <span>الوكلاء:</span>
+          <span>{t('الوكلاء:', 'Agents:')}</span>
           {meta.agents.map(a => <span key={a.id} className="rounded-md bg-accent/10 px-2 py-0.5 text-accent">{a.name}</span>)}
         </p>
       )}
 
       {meta && meta.sources.length > 0 && (
         <details className="rounded-[12px] bg-tint/[0.03] px-3 py-2 text-xs text-mist">
-          <summary className="cursor-pointer select-none">المصادر ({meta.sources.length})</summary>
+          <summary className="cursor-pointer select-none">{t('المصادر', 'Sources')} ({meta.sources.length})</summary>
           <ol className="mt-2 flex flex-col gap-2">
             {meta.sources.map((s, i) => (
               <li key={i} className="leading-6">
