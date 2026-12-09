@@ -145,7 +145,7 @@ function Kpi({ label, value, note }: { label: string; value: number | string; no
 
 function Stat({ label, value }: { label: string; value: number }) {
   return (
-    <div className="flex flex-col gap-0.5 rounded-[12px] bg-white/[0.03] px-3 py-2">
+    <div className="flex flex-col gap-0.5 rounded-[12px] bg-tint/[0.03] px-3 py-2">
       <dt className="text-xs text-mist">{label}</dt>
       <dd className="text-xl font-semibold tabular-nums">{value.toLocaleString('en-US')}</dd>
     </div>
@@ -167,7 +167,7 @@ function Breakdown({ title, rows }: { title: string; rows: [string, number][] })
                 <span className="min-w-0 flex-1 truncate">{label}</span>
                 <span className="shrink-0 tabular-nums text-mist">{value}</span>
               </div>
-              <div className="h-1.5 overflow-hidden rounded-full bg-white/[0.05]">
+              <div className="h-1.5 overflow-hidden rounded-full bg-tint/[0.05]">
                 <div className="h-full rounded-full bg-accent" style={{ width: `${(value / total) * 100}%` }} />
               </div>
             </li>
@@ -190,7 +190,7 @@ function DailyChart({ series }: { series: Performance['series'] }) {
   return (
     <>
       <svg viewBox={`0 0 ${width} ${height + 20}`} className="h-auto w-full" role="img" aria-label="النشاط اليومي" direction="ltr">
-        <line x1={0} x2={width} y1={height} y2={height} stroke="rgb(255 255 255 / 0.1)" />
+        <line x1={0} x2={width} y1={height} y2={height} className="stroke-tint/10" />
         {series.map((d, i) => {
           let y = height;
           const x = i * (bar + gap);
@@ -206,9 +206,9 @@ function DailyChart({ series }: { series: Performance['series'] }) {
             </g>
           );
         })}
-        <text x={0} y={height + 15} fill="#B7A9CF" fontSize={11}>{label(series[0]?.day ?? '')}</text>
-        <text x={width} y={height + 15} fill="#B7A9CF" fontSize={11} textAnchor="end">{label(series[series.length - 1]?.day ?? '')}</text>
-        <text x={width} y={10} fill="#B7A9CF" fontSize={11} textAnchor="end">{max}</text>
+        <text x={0} y={height + 15} className="fill-mist" fontSize={11}>{label(series[0]?.day ?? '')}</text>
+        <text x={width} y={height + 15} className="fill-mist" fontSize={11} textAnchor="end">{label(series[series.length - 1]?.day ?? '')}</text>
+        <text x={width} y={10} className="fill-mist" fontSize={11} textAnchor="end">{max}</text>
       </svg>
       <table className="sr-only">
         <caption>النشاط اليومي</caption>

@@ -481,7 +481,7 @@ export function InvoiceAuditSplitView() {
               const file = event.dataTransfer.files?.[0];
               if (file) upload(file);
             }}
-            className="flex items-center gap-3 rounded-2xl border border-dashed border-white/15 px-4 py-3 text-start text-xs text-mist transition-colors hover:border-accent/60 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            className="flex items-center gap-3 rounded-2xl border border-dashed border-tint/15 px-4 py-3 text-start text-xs text-mist transition-colors hover:border-accent/60 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
             <Upload className="h-5 w-5 shrink-0 text-accent" aria-hidden />
             <span className="min-w-0 flex-1">اسحب فاتورة المورد هنا أو اضغط للرفع. يقرأ مدقق استلام الفواتير ملفات PDF وCSV والصور والفواتير الممسوحة ضوئياً ويملأ البنود، ثم يبدي الوكلاء ملاحظاتهم. تُقرأ الصور داخل متصفحك ولا تُرفع.</span>
@@ -505,7 +505,7 @@ export function InvoiceAuditSplitView() {
             className="mx-auto w-full max-w-[42rem] origin-top rounded-lg bg-abyss p-6 text-xs leading-6 text-ink shadow-raised"
             style={{ zoom: zoom / 100 }}
           >
-            <header className="flex items-start justify-between gap-4 border-b border-white/10 pb-4">
+            <header className="flex items-start justify-between gap-4 border-b border-tint/10 pb-4">
               <div className="min-w-0">
                 <p className="truncate text-base font-bold">{header.supplier_name || '—'}</p>
                 <p>الرقم الضريبي: <span className={cn('font-mono', !trnValid && 'text-red-300')} dir="ltr">{header.supplier_trn || '—'}</span></p>
@@ -522,7 +522,7 @@ export function InvoiceAuditSplitView() {
             </dl>
             <table className="w-full border-collapse">
               <thead>
-                <tr className="border-b border-white/15 text-mist">
+                <tr className="border-b border-tint/15 text-mist">
                   <th className="py-1 text-start font-medium">البيان</th>
                   <th className="py-1 text-end font-medium">الكمية</th>
                   <th className="py-1 text-end font-medium">السعر</th>
@@ -532,7 +532,7 @@ export function InvoiceAuditSplitView() {
               </thead>
               <tbody>
                 {totals.lines.map((line, i) => (
-                  <tr key={i} className="border-b border-white/5">
+                  <tr key={i} className="border-b border-tint/5">
                     <td className="py-1">{line.description || '—'}{!line.taxable && <span className="text-mist"> (معفى)</span>}</td>
                     <td className="py-1 text-end tabular-nums" dir="ltr">{line.quantity}</td>
                     <td className="py-1 text-end tabular-nums" dir="ltr">{formatAed(line.unit_price)}</td>

@@ -43,7 +43,7 @@ export function SiteFooter({ locale }: { locale: string }) {
             <li key={line} className="text-sm text-ink/85">{line}</li>
           ))}
         </FooterColumn>
-        <p className="border-t border-white/10 pt-6 text-xs text-mist sm:col-span-2 lg:col-span-4">
+        <p className="border-t border-tint/10 pt-6 text-xs text-mist sm:col-span-2 lg:col-span-4">
           © {new Date().getFullYear()} {t.owner}
           <Link href={`/${APP_LOCALE}/plans`} className="ms-4 underline underline-offset-4 transition-colors hover:text-accent">
             {t.plans}

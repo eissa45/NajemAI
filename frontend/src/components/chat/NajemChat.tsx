@@ -241,7 +241,7 @@ export function NajemChat({ locale }: { locale: string }) {
       {(attachments.length > 0 || reading.length > 0) && (
         <ul className="flex flex-wrap gap-2" aria-label="الملفات المرفقة">
           {attachments.map(a => (
-            <li key={a.name} className="flex max-w-[16rem] items-center gap-2 rounded-[10px] bg-white/[0.05] py-1 pe-1 ps-3 text-xs text-ink/85">
+            <li key={a.name} className="flex max-w-[16rem] items-center gap-2 rounded-[10px] bg-tint/[0.05] py-1 pe-1 ps-3 text-xs text-ink/85">
               <FileText className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden />
               <span className="min-w-0 flex-1 truncate" dir="auto" title={a.truncated ? 'الملف طويل، أُخذ أوله فقط' : undefined}>{a.name}</span>
               <button type="button" onClick={() => setAttachments(list => list.filter(x => x.name !== a.name))} className="rounded-md p-1 text-mist hover:text-ink">
@@ -251,7 +251,7 @@ export function NajemChat({ locale }: { locale: string }) {
             </li>
           ))}
           {reading.map(name => (
-            <li key={name} className="flex max-w-[16rem] items-center gap-2 rounded-[10px] bg-white/[0.03] px-3 py-1.5 text-xs text-mist">
+            <li key={name} className="flex max-w-[16rem] items-center gap-2 rounded-[10px] bg-tint/[0.03] px-3 py-1.5 text-xs text-mist">
               <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" aria-hidden />
               <span className="min-w-0 flex-1 truncate" dir="auto">{name}</span>
             </li>
@@ -295,7 +295,7 @@ export function NajemChat({ locale }: { locale: string }) {
             type="button"
             onClick={() => fileRef.current?.click()}
             disabled={busy}
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-mist transition-colors hover:bg-white/[0.06] hover:text-ink disabled:opacity-45"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-mist transition-colors hover:bg-tint/[0.06] hover:text-ink disabled:opacity-45"
           >
             <Paperclip className="h-5 w-5" aria-hidden />
             <span className="sr-only">إرفاق ملف PDF أو Word أو Excel أو PowerPoint</span>
@@ -304,7 +304,7 @@ export function NajemChat({ locale }: { locale: string }) {
           <DepthPicker depth={depth} onDepth={setDepth} />
 
           {busy ? (
-            <button type="button" onClick={() => abortRef.current?.abort()} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/[0.08] text-ink hover:bg-white/[0.12]">
+            <button type="button" onClick={() => abortRef.current?.abort()} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-tint/[0.08] text-ink hover:bg-tint/[0.12]">
               <Square className="h-4 w-4" aria-hidden />
               <span className="sr-only">إيقاف</span>
             </button>
@@ -323,7 +323,7 @@ export function NajemChat({ locale }: { locale: string }) {
     <div className="mx-auto flex h-[calc(100dvh-4.25rem)] w-[min(78rem,calc(100%-1.5rem))] gap-4 py-3 lg:h-dvh">
       <section className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-panel bg-night/60 shadow-raised">
         {/* Modes */}
-        <header className="flex items-center gap-2 border-b border-white/[0.06] p-2">
+        <header className="flex items-center gap-2 border-b border-tint/[0.06] p-2">
           <div role="tablist" aria-label="نوع العمل" className="relative flex min-w-0 flex-1 gap-1 overflow-x-auto [scrollbar-width:none]">
             {CHAT_MODES.map(m => {
               const Icon = MODE_ICON[m];
@@ -336,7 +336,7 @@ export function NajemChat({ locale }: { locale: string }) {
                   onClick={() => setMode(m)}
                   className={cn(
                     'flex shrink-0 items-center gap-2 rounded-[12px] px-3 py-2 text-sm transition-colors',
-                    mode === m ? 'bg-white/[0.08] text-ink' : 'text-mist hover:text-ink',
+                    mode === m ? 'bg-tint/[0.08] text-ink' : 'text-mist hover:text-ink',
                   )}
                 >
                   <Icon className={cn('h-4 w-4', m === 'chat' && 'text-accent')} aria-hidden />
@@ -367,16 +367,16 @@ export function NajemChat({ locale }: { locale: string }) {
                 <p className="mt-2 text-sm leading-7 text-mist">{CHAT_MODE_HINT[mode]}</p>
               </div>
               <div className="w-full text-start">{composer}</div>
-              {(mode === 'slides' || mode === 'documents') && <DesignGallery kind={mode} />}
-              <ul className="flex w-full max-w-xl flex-col gap-2">
+              <ul aria-label="اقتراحات للبدء" className="-mt-2 flex w-full flex-wrap justify-center gap-2">
                 {SUGGESTIONS[mode].map(s => (
                   <li key={s}>
-                    <button type="button" onClick={() => send(s)} disabled={busy} className="w-full rounded-[14px] bg-glass px-4 py-3 text-start text-sm text-ink/85 shadow-raised-sm transition-colors hover:bg-white/[0.07] hover:text-ink">
+                    <button type="button" onClick={() => send(s)} disabled={busy} className="rounded-full bg-glass px-3.5 py-1.5 text-start text-[13px] text-ink/80 shadow-raised-sm transition-colors hover:bg-tint/[0.07] hover:text-ink">
                       {s}
                     </button>
                   </li>
                 ))}
               </ul>
+              {(mode === 'slides' || mode === 'documents') && <DesignGallery kind={mode} />}
             </div>
           ) : (
             <ol className="mx-auto flex max-w-3xl flex-col gap-6">
@@ -432,7 +432,7 @@ export function NajemChat({ locale }: { locale: string }) {
                         if (c.mode !== mode) setMode(c.mode);
                       }}
                       aria-current={c.id === activeId ? 'true' : undefined}
-                      className={cn('flex min-w-0 flex-1 items-center gap-2 rounded-[10px] px-2 py-2 text-start text-sm', c.id === activeId ? 'bg-white/[0.07] text-ink' : 'text-mist hover:text-ink')}
+                      className={cn('flex min-w-0 flex-1 items-center gap-2 rounded-[10px] px-2 py-2 text-start text-sm', c.id === activeId ? 'bg-tint/[0.07] text-ink' : 'text-mist hover:text-ink')}
                     >
                       <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden />
                       <span className="min-w-0 flex-1 truncate" dir="auto">{c.title}</span>
@@ -461,7 +461,7 @@ function UserBubble({ message }: { message: ChatMessage }) {
       {message.files && message.files.length > 0 && (
         <p className="flex flex-wrap gap-1.5 text-xs text-mist">
           {message.files.map(name => (
-            <span key={name} className="inline-flex items-center gap-1 rounded-md bg-white/[0.04] px-2 py-0.5" dir="auto">
+            <span key={name} className="inline-flex items-center gap-1 rounded-md bg-tint/[0.04] px-2 py-0.5" dir="auto">
               <FileText className="h-3 w-3" aria-hidden />
               {name}
             </span>
@@ -492,7 +492,7 @@ function AssistantAnswer({ message, mode }: { message: ChatMessage; mode: ChatMo
       <div className="flex flex-wrap items-center gap-1.5 text-xs text-mist">
         {meta && (
           <>
-            <span className="rounded-md bg-white/[0.04] px-2 py-0.5">درجة البحث: {DEPTH_AR[meta.depth]}</span>
+            <span className="rounded-md bg-tint/[0.04] px-2 py-0.5">درجة البحث: {DEPTH_AR[meta.depth]}</span>
             {meta.masked && (
               <span className="inline-flex items-center gap-1 rounded-md bg-emerald-400/10 px-2 py-0.5 text-emerald-300">
                 <ShieldCheck className="h-3 w-3" aria-hidden />
@@ -532,7 +532,7 @@ function AssistantAnswer({ message, mode }: { message: ChatMessage; mode: ChatMo
       )}
 
       {meta && meta.sources.length > 0 && (
-        <details className="rounded-[12px] bg-white/[0.03] px-3 py-2 text-xs text-mist">
+        <details className="rounded-[12px] bg-tint/[0.03] px-3 py-2 text-xs text-mist">
           <summary className="cursor-pointer select-none">المصادر ({meta.sources.length})</summary>
           <ol className="mt-2 flex flex-col gap-2">
             {meta.sources.map((s, i) => (

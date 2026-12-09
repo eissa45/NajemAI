@@ -347,7 +347,7 @@ function InvoiceRegister({ version, onOpen }: { version: number; onOpen: (refere
           </thead>
           <tbody>
             {result?.data.map(invoice => (
-              <tr key={invoice.reference} className="border-t border-white/5">
+              <tr key={invoice.reference} className="border-t border-tint/5">
                 <td className="py-2.5 pe-3">
                   <button
                     type="button"
@@ -433,7 +433,7 @@ function SystemStatus({ overview }: { overview: AdminOverview }) {
           </li>
         ))}
       </ul>
-      <p className="border-t border-white/10 pt-3 text-xs text-mist">
+      <p className="border-t border-tint/10 pt-3 text-xs text-mist">
         حد الاعتماد التلقائي <span dir="ltr" className="tabular-nums text-ink">{system.approval_threshold_aed.toLocaleString("en-US")}</span> درهم
         {failed > 0 && <span className="mt-1 block text-red-300">{failed} طلب تصعيد لم يُرسل عبر واتساب.</span>}
       </p>
@@ -640,7 +640,7 @@ function InvoiceDetailDialog({ reference, onClose }: { reference: string; onClos
               </thead>
               <tbody>
                 {invoice.ledger_entries.map(entry => (
-                  <tr key={entry.code} className="border-t border-white/5">
+                  <tr key={entry.code} className="border-t border-tint/5">
                     <td className="py-1.5 pe-2">
                       <span className="font-mono text-mist" dir="ltr">{entry.code}</span> {entry.name_ar}
                     </td>

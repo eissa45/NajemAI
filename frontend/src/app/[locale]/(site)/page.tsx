@@ -67,7 +67,7 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
       <section
         id="product"
         aria-label={t.product.label}
-        className="relative scroll-mt-24 px-4 pt-20 before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:h-48 before:bg-gradient-to-b before:from-[#0d0b0e] before:to-transparent sm:pt-28"
+        className="relative scroll-mt-24 px-4 pt-20 before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:h-48 before:bg-gradient-to-b before:from-night before:to-transparent sm:pt-28"
       >
         {/* The product, as it answers the legal prompt. */}
         <figure className="relative mx-auto max-w-5xl rounded-panel bg-abyss/80 p-3 shadow-raised backdrop-blur-xl sm:p-4">
@@ -104,7 +104,7 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
       {/* The five companies, in place of a logo wall. */}
       <section aria-labelledby="companies" className="mx-auto mt-24 w-[min(72rem,calc(100%-2rem))]">
         <h2 id="companies" className="sr-only">{t.companies}</h2>
-        <ul className="grid grid-cols-[minmax(0,1fr)] gap-px overflow-hidden rounded-panel bg-white/[0.06] sm:grid-cols-2 lg:grid-cols-5">
+        <ul className="grid grid-cols-[minmax(0,1fr)] gap-px overflow-hidden rounded-panel bg-tint/[0.06] sm:grid-cols-2 lg:grid-cols-5">
           {COMPANIES.map(company => (
             <li key={company.id} className="bg-night p-6">
               <p className="flex items-baseline gap-3">
@@ -186,7 +186,7 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
             <table className="mt-5 w-full text-sm">
               <tbody>
                 {above.lines.map(line => (
-                  <tr key={line.description} className="border-b border-white/[0.06]">
+                  <tr key={line.description} className="border-b border-tint/[0.06]">
                     <td className="py-2.5 text-ink/85">{line.description}</td>
                     <td className="py-2.5 text-end tabular-nums text-mist" dir="ltr">{formatAed(line.net)}</td>
                   </tr>
@@ -252,7 +252,7 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
         <h2 id="how-title" className="text-balance text-3xl font-semibold leading-snug sm:text-4xl">{t.how.title}</h2>
         <ol className="mt-10 grid grid-cols-[minmax(0,1fr)] gap-8 sm:grid-cols-3">
           {t.how.steps.map(([title, body], index) => (
-            <li key={title} className="border-t border-white/10 pt-5">
+            <li key={title} className="border-t border-tint/10 pt-5">
               <span className="text-sm tabular-nums text-accent">{index + 1}</span>
               <h3 className="mt-2 text-lg font-semibold">{title}</h3>
               <p className="mt-2 text-sm leading-7 text-mist">{body}</p>
@@ -286,7 +286,7 @@ function GateMeter({ t, rows }: { t: LandingCopy; rows: { label: string; totals:
               <span className="min-w-0 flex-1 truncate text-ink/85">{label}</span>
               <span className="shrink-0 tabular-nums" dir="ltr">{formatAed(totals.grand_total)} AED</span>
             </p>
-            <div className="relative mt-3 h-2.5 rounded-full bg-white/[0.06]">
+            <div className="relative mt-3 h-2.5 rounded-full bg-tint/[0.06]">
               <div
                 className={cn('h-full rounded-full', escalate ? 'bg-amber-300' : 'bg-emerald-300')}
                 style={{ width: `${Math.min(100, (totals.grand_total / max) * 100)}%` }}

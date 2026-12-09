@@ -66,7 +66,7 @@ export default async function PlansPage({ params }: { params: Promise<{ locale: 
                   'rounded-[14px] px-4 py-3 text-center text-sm font-semibold transition-colors',
                   plan.recommended
                     ? 'bg-accent text-night shadow-glow hover:bg-accent-hover active:bg-accent-press'
-                    : 'bg-glass text-ink shadow-raised-sm hover:bg-white/[0.07]',
+                    : 'bg-glass text-ink shadow-raised-sm hover:bg-tint/[0.07]',
                 )}
               >
                 اطلب باقة {plan.name_ar}

@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { Montserrat, Playfair_Display, Readex_Pro } from 'next/font/google';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
-import { Toaster } from 'sonner';
+import { THEME_SCRIPT, ThemedToaster } from '@/components/site/Theme';
 import { DIRECTION, LOCALES, isLocale } from '@/lib/i18n';
 import '../globals.css';
 
@@ -23,7 +23,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export const viewport: Viewport = { themeColor: '#0D0B0E', colorScheme: 'dark' };
+export const viewport: Viewport = { themeColor: '#0D0B0E', colorScheme: 'dark light' };
 
 export const dynamicParams = false;
 
@@ -36,13 +36,16 @@ export default async function LocaleLayout({ children, params }: { children: Rea
   if (!isLocale(locale)) notFound();
 
   return (
-    <html lang={locale} dir={DIRECTION[locale]} className={`${readex.variable} ${montserrat.variable} ${playfair.variable}`}>
+    <html lang={locale} dir={DIRECTION[locale]} className={`${readex.variable} ${montserrat.variable} ${playfair.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body>
         <a href="#content" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:start-3 focus:z-50 focus:rounded-xl focus:bg-accent focus:px-4 focus:py-2 focus:text-night">
           {locale === 'en' ? 'Skip to content' : 'انتقل إلى المحتوى'}
         </a>
         {children}
-        <Toaster dir={DIRECTION[locale]} theme="dark" position="top-center" richColors closeButton />
+        <ThemedToaster dir={DIRECTION[locale]} position="top-center" richColors closeButton />
       </body>
     </html>
   );

@@ -6,6 +6,9 @@ import type { Config } from 'tailwindcss';
  * actions and the brand mark; ivory is the text. Light tones are lifted where small text needs
  * contrast on the night canvas (≥ 7:1 for ink and mist, ≥ 4.5:1 for accent).
  */
+/** A theme colour: its channels come from globals.css, so light and dark share one class name. */
+const v = (name: string) => `rgb(var(--c-${name}) / <alpha-value>)`;
+
 const config: Config = {
   content: ['./src/**/*.{ts,tsx}'],
   theme: {
@@ -17,17 +20,19 @@ const config: Config = {
         display: ['var(--font-playfair)', 'var(--font-readex)', 'serif'],
       },
       colors: {
-        night: '#0D0B0E',
-        abyss: '#17141A',
-        ink: '#F7F3EA',
-        mist: '#B8AFA3',
-        gold: '#D9BC86',
-        iris: '#B49AF0',
-        glass: 'rgb(255 255 255 / 0.045)',
+        night: v('night'),
+        abyss: v('abyss'),
+        ink: v('ink'),
+        mist: v('mist'),
+        gold: v('gold'),
+        iris: v('iris'),
+        // Washes and hairlines: white on the dark theme, plum on the light one.
+        tint: v('tint'),
+        glass: 'var(--glass)',
         accent: {
-          DEFAULT: '#C8A56A',
-          hover: '#D6B77F',
-          press: '#B8945A',
+          DEFAULT: v('accent'),
+          hover: v('accent-hover'),
+          press: v('accent-press'),
         },
         brand: {
           royal: '#3B0D6A',
@@ -38,19 +43,19 @@ const config: Config = {
         },
         // One colour per Najem company, tuned to sit together on the plum night.
         company: {
-          finance: '#E0C48E',
-          legal: '#C4A6FF',
-          operations: '#8FB8FF',
-          marketing: '#F29CC4',
-          real_estate: '#7ED6C0',
+          finance: v('finance'),
+          legal: v('legal'),
+          operations: v('operations'),
+          marketing: v('marketing'),
+          real_estate: v('real-estate'),
         },
       },
       boxShadow: {
-        raised: 'inset 0 1px 0 rgb(255 255 255 / 0.07), 0 0 0 1px rgb(200 170 255 / 0.09), 0 18px 40px -18px rgb(0 0 0 / 0.8)',
-        'raised-sm': 'inset 0 1px 0 rgb(255 255 255 / 0.06), 0 0 0 1px rgb(200 170 255 / 0.08), 0 8px 20px -12px rgb(0 0 0 / 0.65)',
-        well: 'inset 0 2px 6px rgb(0 0 0 / 0.55), inset 0 0 0 1px rgb(200 170 255 / 0.07)',
-        glow: '0 0 0 1px rgb(200 165 106 / 0.55), 0 0 28px -6px rgb(200 165 106 / 0.65)',
-        violet: '0 0 0 1px rgb(106 46 187 / 0.6), 0 0 32px -8px rgb(106 46 187 / 0.8)',
+        raised: 'var(--shadow-raised)',
+        'raised-sm': 'var(--shadow-raised-sm)',
+        well: 'var(--shadow-well)',
+        glow: 'var(--shadow-glow)',
+        violet: 'var(--shadow-violet)',
       },
       borderRadius: {
         panel: '28px',

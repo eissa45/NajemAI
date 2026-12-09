@@ -63,7 +63,7 @@ export function InvoiceSteps({ steps, onChange }: { steps: StepId[]; onChange: (
                     type="button"
                     role="menuitem"
                     onClick={() => add(step.id)}
-                    className="flex w-full flex-col rounded-xl px-3 py-2 text-start hover:bg-white/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                    className="flex w-full flex-col rounded-xl px-3 py-2 text-start hover:bg-tint/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                   >
                     <span className="text-sm font-semibold">{step.title}</span>
                     <span className="text-xs text-mist">{step.detail}</span>
@@ -100,7 +100,7 @@ export function InvoiceSteps({ steps, onChange }: { steps: StepId[]; onChange: (
                 <button
                   type="button"
                   onClick={() => remove(step.id)}
-                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-mist transition-colors hover:bg-white/[0.06] hover:text-red-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-mist transition-colors hover:bg-tint/[0.06] hover:text-red-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                   aria-label={`إزالة خطوة ${step.title}`}
                   title="إزالة الخطوة"
                 >

@@ -3,8 +3,9 @@
 import { createElement, type ReactElement } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
-import { DocPage, SlideView, slideFrame, slideShapes } from '@/components/chat/DesignViews';
-import { fileName, runs, type Block, type Run } from '@/lib/chat/blocks';
+import { DocPage, SlideView } from '@/components/chat/DesignViews';
+import { scene } from '@/lib/chat/slideScene';
+import { fileName, type Block, type Run } from '@/lib/chat/blocks';
 import type { Slide } from '@/lib/chat/slides';
 import type { DocTheme, SlideTheme } from '@/lib/chat/themes';
 
@@ -29,49 +30,65 @@ function save(blob: Blob, name: string) {
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
+const MARK_CODE = { dot: '25CF', square: '25A0', dash: '2013' } as const;
+
+/** The deck as a PowerPoint file, drawn from the same scenes as the screen. */
 export async function downloadPptx(slides: Slide[], theme: SlideTheme, title: string) {
   const { default: PptxGenJS } = await import('pptxgenjs');
   const pptx = new PptxGenJS();
   pptx.layout = 'LAYOUT_WIDE';
   pptx.rtlMode = true;
   pptx.title = title;
+  const none = { type: 'none' as const };
+  const stroke = (color?: string, lw?: number) => (color ? { color: hex(color), width: lw ?? 1 } : none);
+  const fill = (color?: string) => (color ? { color: hex(color) } : { type: 'none' as const });
 
   slides.forEach((s, index) => {
-    const cover = index === 0;
     const slide = pptx.addSlide();
     slide.background = { color: hex(theme.bg) };
-    for (const shape of slideShapes(theme, cover)) {
-      slide.addShape(shape.round ? pptx.ShapeType.ellipse : pptx.ShapeType.rect, {
-        x: shape.x, y: shape.y, w: shape.w, h: shape.h, fill: { color: hex(shape.color) }, line: { type: 'none' },
-      });
-    }
-    const frame = slideFrame(theme, cover);
-    const [tx, ty, tw, th] = frame.title;
-    const [bx, by, bw, bh] = frame.body;
-    slide.addText(s.title.replace(/\*\*/g, ''), {
-      x: 13.333 - tx - tw, y: ty, w: tw, h: th, fontFace: FONT, fontSize: frame.size, bold: true, color: hex(frame.titleColor),
-      align: 'right', valign: cover ? 'bottom' : 'middle', rtlMode: true, lang: 'ar-AE', fit: 'shrink',
-    });
-    const points = cover ? s.points.slice(0, 3) : s.points;
-    if (points.length) {
-      const paragraphs = points.flatMap((point, i) => {
-        const parts = runs(point);
-        return parts.map((r, j) => ({
-          text: r.text,
+    for (const el of scene(theme, slides, index)) {
+      if (el.t === 'rect' || el.t === 'ellipse') {
+        slide.addShape(el.t === 'rect' ? pptx.ShapeType.rect : pptx.ShapeType.ellipse, {
+          x: el.x, y: el.y, w: el.w, h: el.h, fill: fill(el.fill) as never, line: stroke(el.line, el.lw) as never,
+        });
+      } else if (el.t === 'line') {
+        slide.addShape(pptx.ShapeType.line, {
+          x: Math.min(el.x1, el.x2), y: Math.min(el.y1, el.y2), w: Math.abs(el.x2 - el.x1), h: Math.abs(el.y2 - el.y1),
+          flipH: (el.x2 - el.x1) * (el.y2 - el.y1) < 0, line: { color: hex(el.color), width: el.lw },
+        });
+      } else if (el.t === 'poly') {
+        const xs = el.pts.map(p => p[0]);
+        const ys = el.pts.map(p => p[1]);
+        const x = Math.min(...xs);
+        const y = Math.min(...ys);
+        const points: { x: number; y: number }[] = el.pts.map(([px, py]) => ({ x: px - x, y: py - y }));
+        slide.addShape('custGeom' as never, {
+          x, y, w: Math.max(...xs) - x || 0.01, h: Math.max(...ys) - y || 0.01,
+          points: el.open ? points : [...points, { close: true } as never],
+          fill: (el.open ? { type: 'none' } : fill(el.fill)) as never,
+          line: stroke(el.line, el.lw) as never,
+        });
+      } else if (el.t === 'text') {
+        slide.addText(el.text, {
+          x: el.x, y: el.y, w: el.w, h: el.h, margin: el.pad ? [0, el.pad * 72, 0, el.pad * 72] : 0,
+          fontFace: el.serif ? 'Times New Roman' : FONT, fontSize: el.size, bold: !!el.bold, color: hex(el.color),
+          align: el.align ?? 'right', valign: el.valign ?? 'top', lineSpacingMultiple: (el.lh ?? 1.3) / 1.2,
+          fill: el.fill ? { color: hex(el.fill) } : undefined, rtlMode: el.align !== 'left', lang: 'ar-AE', fit: 'shrink',
+        });
+      } else if (el.t === 'list') {
+        // Real bullets keep each line a right-to-left paragraph, so «شهادة ISO 27001» stays in order.
+        const runs = el.items.map((item, i) => ({
+          text: item,
           options: {
-            bold: r.bold,
-            breakLine: j === parts.length - 1 && i < points.length - 1,
-            ...(j === 0 && !cover ? { bullet: { code: '25CF' }, paraSpaceAfter: 10 } : j === 0 ? { paraSpaceAfter: 6 } : {}),
+            bullet: { characterCode: MARK_CODE[el.marker], indent: Math.round(el.size * 1.1) },
+            breakLine: i < el.items.length - 1, paraSpaceAfter: el.gap ?? 8, rtlMode: true,
           },
         }));
-      });
-      slide.addText(paragraphs, {
-        x: 13.333 - bx - bw, y: by, w: bw, h: bh, fontFace: FONT, fontSize: cover ? 20 : 23, color: hex(frame.bodyColor),
-        align: 'right', valign: 'top', rtlMode: true, lang: 'ar-AE', fit: 'shrink',
-      });
-    }
-    if (!cover) {
-      slide.addText(`${index + 1} / ${slides.length}`, { x: 0.3, y: 6.95, w: 1.4, h: 0.4, fontFace: FONT, fontSize: 11, color: hex(theme.muted), align: 'left' });
+        slide.addText(runs, {
+          x: el.x, y: el.y, w: el.w, h: el.h, margin: 0, fontFace: FONT, fontSize: el.size, color: hex(el.color),
+          align: 'right', valign: 'top', lineSpacingMultiple: (el.lh ?? 1.5) / 1.2, rtlMode: true, lang: 'ar-AE', fit: 'shrink',
+        });
+      }
     }
     if (s.notes) slide.addNotes(s.notes);
   });
@@ -215,7 +232,7 @@ async function printFrame(content: ReactElement, pageCss: string, title: string)
 
 export function printSlides(slides: Slide[], theme: SlideTheme, title: string) {
   const pages = slides.map((slide, i) =>
-    createElement('section', { key: i, className: 'slide' }, createElement(SlideView, { theme, slide, index: i, total: slides.length, cover: i === 0 })),
+    createElement('section', { key: i, className: 'slide' }, createElement(SlideView, { theme, slides, index: i })),
   );
   return printFrame(
     createElement('main', null, pages),

@@ -46,7 +46,7 @@ export function WhatIsTabs({ tabs, label, leftToRight = false }: { tabs: WhatIsT
               onKeyDown={event => onKeyDown(event, index)}
               className={cn(
                 'rounded-[18px] px-5 py-4 text-start transition-[background-color,box-shadow]',
-                selected ? 'bg-glass shadow-raised' : 'hover:bg-white/[0.03]',
+                selected ? 'bg-glass shadow-raised' : 'hover:bg-tint/[0.03]',
               )}
             >
               <span className={cn('block text-base font-semibold', selected ? 'text-ink' : 'text-mist')}>{tab.title}</span>

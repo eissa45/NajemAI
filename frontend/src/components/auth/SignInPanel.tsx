@@ -75,7 +75,7 @@ function Panel({ google, adminOnly }: { google: boolean; adminOnly?: boolean }) 
           href={`/api/auth/google?next=${encodeURIComponent(next)}`}
           aria-disabled={!google}
           className={cn(
-            'mt-6 flex items-center justify-center gap-3 rounded-[14px] bg-ink px-4 py-3 text-sm font-semibold text-night transition-colors hover:bg-white',
+            'mt-6 flex items-center justify-center gap-3 rounded-[14px] bg-ink px-4 py-3 text-sm font-semibold text-night transition-colors hover:bg-ink/90',
             !google && 'pointer-events-none opacity-50',
           )}
         >
@@ -85,9 +85,9 @@ function Panel({ google, adminOnly }: { google: boolean; adminOnly?: boolean }) 
         {!google && <p className="mt-2 text-center text-xs text-mist">يُفعَّل بعد ضبط حساب Google على الخادم.</p>}
 
         <div className="my-6 flex items-center gap-3 text-xs text-mist" aria-hidden>
-          <span className="h-px flex-1 bg-white/10" />
+          <span className="h-px flex-1 bg-tint/10" />
           أو بالبريد
-          <span className="h-px flex-1 bg-white/10" />
+          <span className="h-px flex-1 bg-tint/10" />
         </div>
 
         <div role="tablist" aria-label="طريقة الدخول" className="relative grid grid-cols-2 gap-1 rounded-[14px] p-1 shadow-well">

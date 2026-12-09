@@ -5,7 +5,7 @@ function inline(text: string, key: string): ReactNode[] {
   return text.split(/(\*\*[^*]+\*\*|`[^`]+`|\[\d{1,2}\])/g).map((part, i) => {
     const k = `${key}-${i}`;
     if (part.startsWith('**') && part.endsWith('**') && part.length > 4) return <strong key={k} className="font-semibold text-ink">{part.slice(2, -2)}</strong>;
-    if (part.startsWith('`') && part.endsWith('`') && part.length > 2) return <code key={k} className="rounded bg-white/[0.06] px-1 text-[0.92em]" dir="auto">{part.slice(1, -1)}</code>;
+    if (part.startsWith('`') && part.endsWith('`') && part.length > 2) return <code key={k} className="rounded bg-tint/[0.06] px-1 text-[0.92em]" dir="auto">{part.slice(1, -1)}</code>;
     if (/^\[\d{1,2}\]$/.test(part)) return <sup key={k} className="mx-0.5 rounded bg-accent/15 px-1 text-[0.7rem] text-accent">{part.slice(1, -1)}</sup>;
     return <Fragment key={k}>{part}</Fragment>;
   });

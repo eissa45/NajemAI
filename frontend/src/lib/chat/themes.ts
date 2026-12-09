@@ -4,42 +4,8 @@
  * These are the colours of the user's file, not of Najem's interface.
  */
 
-export type SlideLayout = 'night' | 'creek' | 'oasis' | 'pearl';
-
-export interface SlideTheme {
-  id: SlideLayout;
-  name: string;
-  /** One line on where it suits. */
-  use: string;
-  bg: string;
-  title: string;
-  text: string;
-  muted: string;
-  accent: string;
-  /** The second colour: a band, a panel or an arc, depending on the layout. */
-  band: string;
-  /** Text on the band. */
-  onBand: string;
-}
-
-export const SLIDE_THEMES: SlideTheme[] = [
-  {
-    id: 'night', name: 'ليل نجم', use: 'للمستثمرين ومجالس الإدارة',
-    bg: '#160C2E', title: '#F6F0FF', text: '#DCD2F0', muted: '#9C8FBF', accent: '#D4AF37', band: '#2A1A52', onBand: '#F6F0FF',
-  },
-  {
-    id: 'creek', name: 'الخور', use: 'للتقارير والنتائج',
-    bg: '#F4F8FB', title: '#0B2545', text: '#22384F', muted: '#6B7F93', accent: '#13A89E', band: '#0B2545', onBand: '#FFFFFF',
-  },
-  {
-    id: 'oasis', name: 'الواحة', use: 'للخطط والعروض التعريفية',
-    bg: '#F5F7F2', title: '#1F4D3A', text: '#2F3E35', muted: '#6E7D72', accent: '#B8922A', band: '#1F4D3A', onBand: '#F5F7F2',
-  },
-  {
-    id: 'pearl', name: 'اللؤلؤ', use: 'للتسويق والإطلاقات',
-    bg: '#FFFFFF', title: '#1B1530', text: '#3A3550', muted: '#8A86A0', accent: '#E0516F', band: '#FCE4EA', onBand: '#1B1530',
-  },
-];
+export { SLIDE_DESIGNS as SLIDE_THEMES, slideDesign as slideTheme } from '@/lib/chat/slideScene';
+export type { SlideDesign as SlideTheme } from '@/lib/chat/slideScene';
 
 export type DocLayout = 'formal' | 'modern' | 'minimal' | 'oasis';
 
@@ -77,34 +43,47 @@ export const DOC_THEMES: DocTheme[] = [
   },
 ];
 
-export const slideTheme = (id: string | null | undefined) => SLIDE_THEMES.find(t => t.id === id) ?? SLIDE_THEMES[0];
 export const docTheme = (id: string | null | undefined) => DOC_THEMES.find(t => t.id === id) ?? DOC_THEMES[0];
 
 /** A short deck in the shape the model writes, so a design can be downloaded before any chat. */
-export const SAMPLE_DECK = `## الشريحة 1: عرض تعريفي بشركتك
-- اسم الشركة وشعارها
-- ديسمبر 2026
-ملاحظات المتحدث: رحّب بالحضور وعرّف بنفسك في جملة واحدة.
+export const SAMPLE_DECK = `## الشريحة 1: تقرير الأداء السنوي 2026
+- نموّ مستدام في خدمات الشركات بدولة الإمارات
+- إدارة الاستراتيجية | ديسمبر 2026
+- 12 مدينة نخدمها
+- أكثر من 300 عميل نشط
+- نمو الإيرادات 28%
+ملاحظات المتحدث: رحّب بالحضور واعرض الرسالة الرئيسية في جملة واحدة.
 
 ## الشريحة 2: من نحن
 - نخدم الشركات الصغيرة والمتوسطة في الإمارات منذ 2015
-- فريق من 40 مختصاً في دبي وأبوظبي
-- أكثر من 300 عميل نشط
-ملاحظات المتحدث: ركّز على ما يميزكم عن غيركم.
+- فريق من 40 مختصاً في دبي وأبوظبي والشارقة
+- شراكات مع أبرز الجهات الحكومية وشبه الحكومية
+- مكتب جديد في العين خلال الربع الأول
 
 ## الشريحة 3: ما نقدّمه
-- الخدمة الأولى ووصفها في سطر
-- الخدمة الثانية ووصفها في سطر
-- الخدمة الثالثة ووصفها في سطر
+- الاستشارات: خطط تشغيل وتسعير مبنية على بيانات كل منشأة
+- التقنية: أنظمة فوترة وموارد بشرية جاهزة للربط
+- التدريب: برامج قصيرة لفرق المبيعات وخدمة العملاء
 
 ## الشريحة 4: أرقام العام
 - نمو الإيرادات 28%
 - رضا العملاء 94%
+- 1.2 مليون معاملة مكتملة
 - زمن الاستجابة أقل من ساعتين
+ملاحظات المتحدث: توقّف عند رقم رضا العملاء واشرح ما رفعه.
 
-## الشريحة 5: الخطوة التالية
-- موعد للاجتماع القادم
-- جهة التواصل: الاسم ورقم الهاتف
+## الشريحة 5: خطة 2027
+- التوسع إلى سوقين خليجيين
+- إطلاق بوابة العملاء الذاتية
+- رفع نسبة التوطين في الفريق إلى 20%
+- تقليص زمن التسليم بمقدار الثلث
+- شهادة ISO 27001 لأمن المعلومات
+- برنامج ولاء للعملاء الحاليين
+
+## الشريحة 6: الخطوة التالية
+- اجتماع لاعتماد الخطة في يناير
+- جهة التواصل: إدارة الاستراتيجية
+- البريد: strategy@company.ae
 ملاحظات المتحدث: اختم بطلب واضح ومحدد.`;
 
 export const SAMPLE_DOCUMENT = `# خطاب عرض وظيفي

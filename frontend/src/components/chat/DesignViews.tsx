@@ -1,125 +1,92 @@
 import type { CSSProperties, ReactNode } from 'react';
 import type { Block, Run } from '@/lib/chat/blocks';
 import type { Slide } from '@/lib/chat/slides';
+import { H, W, scene, type El } from '@/lib/chat/slideScene';
 import type { DocTheme, SlideTheme } from '@/lib/chat/themes';
 
 /*
  * The on-screen and printed form of a deck slide and a document page. Styles are inline so the
- * same markup prints in a bare frame. Slide geometry follows the PowerPoint file (13.333 × 7.5
- * inches): x in % of 13.333, y in % of 7.5, type in cqw where 1pt = 0.1042cqw.
+ * same markup prints in a bare frame. A slide is drawn from its scene (lib/chat/slideScene),
+ * the same one the PowerPoint file is built from: shapes in an SVG measured in inches, text in
+ * boxes placed in % of the canvas, type in cqw where 1pt = 0.1042cqw.
  */
 
-const W = 13.333;
-const H = 7.5;
 const pt = (size: number) => `${(size / 9.6).toFixed(3)}cqw`;
-const box = (x: number, y: number, w: number, h: number): CSSProperties => ({
-  position: 'absolute',
-  left: `${((W - x - w) / W) * 100}%`,
-  top: `${(y / H) * 100}%`,
-  width: `${(w / W) * 100}%`,
-  height: `${(h / H) * 100}%`,
-});
-/** Shapes, also placed from the left. */
-const shape = (x: number, y: number, w: number, h: number, style: CSSProperties = {}): CSSProperties => ({
+const SERIF = '"Noto Naskh Arabic", "Amiri", "Times New Roman", serif';
+const place = (x: number, y: number, w: number, h: number): CSSProperties => ({
   position: 'absolute',
   left: `${(x / W) * 100}%`,
   top: `${(y / H) * 100}%`,
   width: `${(w / W) * 100}%`,
   height: `${(h / H) * 100}%`,
-  ...style,
 });
+const MARK = { dot: '●', square: '■', dash: '–' } as const;
 
-/** Where each layout puts its text: [distance from the right edge, top, width, height] in inches. Shared with the PowerPoint export. */
-export function slideFrame(theme: SlideTheme, cover: boolean) {
-  const l = theme.id;
-  if (cover) {
-    if (l === 'night') return { title: [0.9, 2.3, 10.5, 1.6], body: [0.9, 4.25, 10.5, 1.6], titleColor: theme.title, bodyColor: theme.muted, size: 46 };
-    if (l === 'creek') return { title: [0.9, 2.2, 11.5, 1.6], body: [0.9, 4.15, 11.5, 1.6], titleColor: theme.onBand, bodyColor: '#BFD4E6', size: 46 };
-    if (l === 'oasis') return { title: [0.6, 2.2, 5.4, 2.0], body: [0.6, 4.4, 5.4, 1.6], titleColor: theme.onBand, bodyColor: '#CFE0D4', size: 40 };
-    return { title: [0.9, 2.3, 7.8, 1.6], body: [0.9, 4.2, 7.8, 1.6], titleColor: theme.title, bodyColor: theme.muted, size: 46 };
+function ShapeView({ el }: { el: El }) {
+  const stroke = (color?: string, lw?: number) => (color ? { stroke: color, strokeWidth: (lw ?? 1) / 72 } : { stroke: 'none' });
+  switch (el.t) {
+    case 'rect':
+      return <rect x={el.x} y={el.y} width={el.w} height={el.h} fill={el.fill ?? 'none'} {...stroke(el.line, el.lw)} />;
+    case 'ellipse':
+      return <ellipse cx={el.x + el.w / 2} cy={el.y + el.h / 2} rx={el.w / 2} ry={el.h / 2} fill={el.fill ?? 'none'} {...stroke(el.line, el.lw)} />;
+    case 'line':
+      return <line x1={el.x1} y1={el.y1} x2={el.x2} y2={el.y2} {...stroke(el.color, el.lw)} />;
+    case 'poly': {
+      // Rounded so the server and the browser print the same numbers (Math.sin differs in the last digit).
+      const points = el.pts.map(p => p.map(n => Math.round(n * 1000) / 1000).join(',')).join(' ');
+      return el.open
+        ? <polyline points={points} fill="none" strokeLinejoin="round" strokeLinecap="round" {...stroke(el.line, el.lw)} />
+        : <polygon points={points} fill={el.fill ?? 'none'} strokeLinejoin="round" {...stroke(el.line, el.lw)} />;
+    }
+    default:
+      return null;
   }
-  if (l === 'creek') return { title: [0.7, 0.28, 11.9, 0.95], body: [0.7, 1.95, 11.9, 4.9], titleColor: theme.onBand, bodyColor: theme.text, size: 32 };
-  if (l === 'oasis') return { title: [1.0, 0.55, 11.4, 1.0], body: [1.0, 1.95, 11.4, 4.9], titleColor: theme.title, bodyColor: theme.text, size: 32 };
-  if (l === 'pearl') return { title: [0.7, 0.6, 10.2, 1.0], body: [0.7, 2.0, 10.2, 4.8], titleColor: theme.title, bodyColor: theme.text, size: 32 };
-  return { title: [0.9, 0.55, 11.4, 1.0], body: [0.9, 1.95, 11.4, 4.9], titleColor: theme.title, bodyColor: theme.text, size: 32 };
 }
 
-/** Coloured shapes behind the text, in inches from the top-left corner. */
-export function slideShapes(theme: SlideTheme, cover: boolean): { x: number; y: number; w: number; h: number; color: string; round?: boolean }[] {
-  const l = theme.id;
-  if (l === 'night') {
-    return cover
-      ? [
-          { x: -2.2, y: 3.6, w: 6.4, h: 6.4, color: theme.band, round: true },
-          { x: W - 0.9 - 2.6, y: 4.0, w: 2.6, h: 0.07, color: theme.accent },
-        ]
-      : [{ x: W - 0.62, y: 0.62, w: 0.09, h: 0.86, color: theme.accent }];
+function TextView({ el }: { el: El }) {
+  if (el.t === 'text') {
+    const justify = el.valign === 'bottom' ? 'flex-end' : el.valign === 'middle' ? 'center' : 'flex-start';
+    return (
+      <div
+        style={{
+          ...place(el.x, el.y, el.w, el.h),
+          display: 'flex', flexDirection: 'column', justifyContent: justify, overflow: 'hidden',
+          padding: el.pad ? `0 ${((el.pad / W) * 100).toFixed(3)}cqw` : 0,
+          background: el.fill, color: el.color, fontSize: pt(el.size), lineHeight: el.lh ?? 1.3,
+          fontWeight: el.bold ? 700 : 400, fontFamily: el.serif ? SERIF : 'inherit',
+          textAlign: el.align === 'left' ? 'left' : el.align === 'center' ? 'center' : 'right',
+          whiteSpace: 'pre-line', letterSpacing: 0,
+        }}
+      >
+        <span dir={el.align === 'left' ? 'ltr' : 'rtl'}>{el.text}</span>
+      </div>
+    );
   }
-  if (l === 'creek') {
-    return cover
-      ? [
-          { x: 0, y: 0, w: W, h: H, color: theme.band },
-          { x: W - 0.9 - 2.6, y: 3.95, w: 2.6, h: 0.07, color: theme.accent },
-        ]
-      : [
-          { x: 0, y: 0, w: W, h: 1.5, color: theme.band },
-          { x: 0, y: 1.5, w: W, h: 0.07, color: theme.accent },
-        ];
+  if (el.t === 'list') {
+    return (
+      <ul style={{ ...place(el.x, el.y, el.w, el.h), margin: 0, padding: 0, listStyle: 'none', overflow: 'hidden', color: el.color, fontSize: pt(el.size), lineHeight: el.lh ?? 1.5 }}>
+        {el.items.map((item, i) => (
+          <li key={i} style={{ display: 'flex', gap: '0.6em', marginBottom: pt(el.gap ?? 8) }}>
+            <span aria-hidden style={{ color: el.markerColor, flexShrink: 0, fontSize: el.marker === 'dash' ? '1em' : '0.62em', lineHeight: el.marker === 'dash' ? undefined : 2.4 }}>{MARK[el.marker]}</span>
+            <span>{item}</span>
+          </li>
+        ))}
+      </ul>
+    );
   }
-  if (l === 'oasis') {
-    return cover
-      ? [
-          { x: W - 6.6, y: 0, w: 6.6, h: H, color: theme.band },
-          { x: W - 0.6 - 1.6, y: 4.25, w: 1.6, h: 0.07, color: theme.accent },
-          { x: 0.9, y: 2.3, w: 2.8, h: 2.8, color: '#E4EBDF', round: true },
-        ]
-      : [
-          { x: W - 0.32, y: 0, w: 0.32, h: H, color: theme.band },
-          { x: W - 1.0 - 0.22, y: 0.2, w: 0.22, h: 0.22, color: theme.accent },
-        ];
-  }
-  return cover
-    ? [
-        { x: -1.6, y: -1.2, w: 5.6, h: 5.6, color: theme.band, round: true },
-        { x: 1.4, y: 4.6, w: 1.5, h: 1.5, color: theme.accent, round: true },
-        { x: W - 0.9 - 2.2, y: 4.0, w: 2.2, h: 0.07, color: theme.accent },
-      ]
-    : [
-        { x: -1.4, y: -1.4, w: 3.6, h: 3.6, color: theme.band, round: true },
-        { x: W - 0.7 - 1.4, y: 1.62, w: 1.4, h: 0.06, color: theme.accent },
-      ];
+  return null;
 }
 
-const textOf = (s: string) => s.replace(/\*\*/g, '');
-
-export function SlideView({ theme, slide, index, total, cover }: { theme: SlideTheme; slide: Slide; index: number; total: number; cover: boolean }) {
-  const frame = slideFrame(theme, cover);
-  const [tx, ty, tw, th] = frame.title;
-  const [bx, by, bw, bh] = frame.body;
-  const points = cover ? slide.points.slice(0, 3) : slide.points;
-
+/** One slide of a deck, drawn from its scene. */
+export function SlideView({ theme, slides, index }: { theme: SlideTheme; slides: Slide[]; index: number }) {
+  const els = scene(theme, slides, index);
   return (
     <div style={{ containerType: 'inline-size', width: '100%' }}>
       <div dir="rtl" style={{ position: 'relative', aspectRatio: `${W} / ${H}`, overflow: 'hidden', background: theme.bg, fontFamily: 'inherit' }}>
-        {slideShapes(theme, cover).map((s, i) => (
-          <span key={i} aria-hidden style={shape(s.x, s.y, s.w, s.h, { background: s.color, borderRadius: s.round ? '50%' : 0 })} />
-        ))}
-        <h3 style={{ ...box(tx, ty, tw, th), margin: 0, display: 'flex', alignItems: cover ? 'flex-end' : 'center', color: frame.titleColor, fontSize: pt(frame.size), fontWeight: 700, lineHeight: 1.25, overflow: 'hidden' }}>
-          <span style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{textOf(slide.title)}</span>
-        </h3>
-        <ul style={{ ...box(bx, by, bw, bh), margin: 0, padding: 0, listStyle: 'none', color: frame.bodyColor, fontSize: pt(cover ? 20 : 23), lineHeight: 1.5, overflow: 'hidden' }}>
-          {points.map((p, i) => (
-            <li key={i} style={{ display: 'flex', gap: '0.6em', marginBottom: '0.45em' }}>
-              {!cover && <span aria-hidden style={{ color: theme.accent, flexShrink: 0 }}>●</span>}
-              <span>{textOf(p)}</span>
-            </li>
-          ))}
-        </ul>
-        {!cover && (
-          <span style={{ position: 'absolute', left: `${(0.5 / W) * 100}%`, bottom: `${(0.3 / H) * 100}%`, color: theme.muted, fontSize: pt(11) }}>
-            {index + 1} / {total}
-          </span>
-        )}
+        <svg aria-hidden viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}>
+          {els.map((el, i) => <ShapeView key={i} el={el} />)}
+        </svg>
+        {els.map((el, i) => <TextView key={i} el={el} />)}
       </div>
     </div>
   );

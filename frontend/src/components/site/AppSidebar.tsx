@@ -22,6 +22,7 @@ import {
   X,
 } from 'lucide-react';
 import { NajemBrandMark } from '@/components/branding/NajemBrandMark';
+import { ThemeToggle } from '@/components/site/Theme';
 import { Pulse } from '@/components/ui/Pulse';
 import type { SessionUser } from '@/lib/admin/sessionToken';
 import { cn } from '@/lib/utils';
@@ -123,7 +124,7 @@ function SidebarView({ locale, user, mode }: { locale: string; user: SessionUser
           aria-current={current ? 'page' : undefined}
           className={cn(
             'flex items-center gap-3 rounded-[12px] px-3 py-2.5 text-sm transition-colors',
-            current ? 'bg-brand-deep/25 text-ink shadow-[inset_0_0_0_1px_rgb(200_165_106/0.28)]' : 'text-mist hover:bg-white/[0.04] hover:text-ink',
+            current ? 'bg-brand-deep/25 text-ink shadow-[inset_0_0_0_1px_rgb(200_165_106/0.28)]' : 'text-mist hover:bg-tint/[0.04] hover:text-ink',
             item.star && 'font-semibold',
           )}
         >
@@ -156,7 +157,7 @@ function SidebarView({ locale, user, mode }: { locale: string; user: SessionUser
             onClick={() => setSection(key)}
             className={cn(
               'flex items-center justify-center gap-2 rounded-[10px] py-2 text-sm font-medium transition-colors',
-              section === key ? 'bg-brand-royal/70 text-ink shadow-violet' : 'text-mist hover:text-ink',
+              section === key ? 'bg-brand-royal/80 text-brand-ivory shadow-violet' : 'text-mist hover:text-ink',
             )}
           >
             {key === 'chat' ? <MessagesSquare className="h-4 w-4" aria-hidden /> : <Workflow className="h-4 w-4" aria-hidden />}
@@ -169,19 +170,20 @@ function SidebarView({ locale, user, mode }: { locale: string; user: SessionUser
         {items.map(renderItem)}
       </ul>
 
-      <ul aria-label="الحساب" className="mt-auto flex flex-col gap-1 border-t border-white/10 pt-3">
+      <ul aria-label="الحساب" className="mt-auto flex flex-col gap-1 border-t border-tint/10 pt-3">
         {accountItems.map(renderItem)}
       </ul>
 
       <div className="flex items-center gap-3 rounded-[14px] p-2.5 shadow-well">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-royal font-display text-sm text-gold" aria-hidden>
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-royal font-display text-sm text-[#D9BC86]" aria-hidden>
           {(user.name || user.email).trim().charAt(0).toUpperCase()}
         </span>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm text-ink">{user.name}</span>
           <span className="block truncate text-[11px] text-mist" dir="ltr">{user.role === 'admin' ? 'Admin · ' : ''}{user.email}</span>
         </span>
-        <button type="button" onClick={signOut} className="shrink-0 rounded-[10px] p-2 text-mist transition-colors hover:bg-white/[0.06] hover:text-ink" title="تسجيل الخروج">
+        <ThemeToggle />
+        <button type="button" onClick={signOut} className="shrink-0 rounded-[10px] p-2 text-mist transition-colors hover:bg-tint/[0.06] hover:text-ink" title="تسجيل الخروج">
           <LogOut className="h-4 w-4" aria-hidden />
           <span className="sr-only">تسجيل الخروج</span>
         </button>

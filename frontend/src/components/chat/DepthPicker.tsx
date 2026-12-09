@@ -51,7 +51,7 @@ export function DepthPicker({ depth, onDepth }: Props) {
         onClick={() => setOpen(value => !value)}
         aria-expanded={open}
         aria-controls={panelId}
-        className="flex max-w-full items-center gap-2 rounded-full bg-white/[0.06] px-4 py-2 text-sm text-ink transition-colors hover:bg-white/[0.1] focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        className="flex max-w-full items-center gap-2 rounded-full bg-tint/[0.06] px-4 py-2 text-sm text-ink transition-colors hover:bg-tint/[0.1] focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
       >
         <span className="shrink-0 whitespace-nowrap">درجة البحث:</span>
         <span className={cn('shrink-0 whitespace-nowrap font-semibold', TONE[depth])}>{DEPTH_AR[depth]}</span>
@@ -75,7 +75,7 @@ export function DepthPicker({ depth, onDepth }: Props) {
               {SPARKS.map(([x, y], index) => (
                 <span
                   key={x}
-                  className="absolute h-[3px] w-[3px] animate-twinkle rounded-full bg-white/80 motion-reduce:animate-none"
+                  className="absolute h-[3px] w-[3px] animate-twinkle rounded-full bg-tint/80 motion-reduce:animate-none"
                   style={{ insetInlineStart: `${x}%`, top: `${y}%`, animationDelay: `${index * 0.4}s` }}
                 />
               ))}

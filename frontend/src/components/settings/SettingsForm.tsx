@@ -250,7 +250,7 @@ export function SettingsForm() {
             setDragging(false);
             upload(event.dataTransfer.files);
           }}
-          className={`flex flex-col items-center gap-3 rounded-2xl border border-dashed p-6 text-center text-sm ${dragging ? 'border-accent bg-accent/5' : 'border-white/15'}`}
+          className={`flex flex-col items-center gap-3 rounded-2xl border border-dashed p-6 text-center text-sm ${dragging ? 'border-accent bg-accent/5' : 'border-tint/15'}`}
         >
           <FolderOpen className="h-6 w-6 text-mist" aria-hidden />
           <span className="text-mist">اسحب الملفات إلى هنا أو</span>

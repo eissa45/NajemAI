@@ -39,7 +39,7 @@ export const NeuroButton = forwardRef<
           ? 'bg-accent text-night shadow-glow hover:bg-accent-hover active:bg-accent-press'
           : active
             ? 'bg-accent/10 text-accent shadow-well'
-            : 'bg-glass text-ink/85 shadow-raised-sm hover:bg-white/[0.07] hover:text-ink active:shadow-well',
+            : 'bg-glass text-ink/85 shadow-raised-sm hover:bg-tint/[0.07] hover:text-ink active:shadow-well',
         className,
       )}
       {...props}

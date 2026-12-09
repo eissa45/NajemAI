@@ -88,7 +88,7 @@ export function ExportButtons({ kind, content, className }: { kind: 'slides' | '
           onClick={() => void run(format)}
           disabled={busy !== null}
           title={format === 'pdf' ? 'تُفتح نافذة الطباعة: اختر «حفظ بتنسيق PDF»' : undefined}
-          className="inline-flex items-center gap-1 rounded-md px-2 py-1 transition-colors hover:bg-white/[0.06] hover:text-ink disabled:opacity-60"
+          className="inline-flex items-center gap-1 rounded-md px-2 py-1 transition-colors hover:bg-tint/[0.06] hover:text-ink disabled:opacity-60"
         >
           {busy === format ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> : <FileDown className="h-3.5 w-3.5" aria-hidden />}
           {FORMAT_LABEL[format]}
@@ -110,7 +110,7 @@ export function DesignGallery({ kind }: { kind: 'slides' | 'documents' }) {
   const current = themes.find(t => t.id === selected) ?? themes[0];
 
   return (
-    <section aria-labelledby={`designs-${kind}`} className="w-full max-w-2xl text-start">
+    <section aria-labelledby={`designs-${kind}`} className="w-full max-w-3xl text-start">
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h2 id={`designs-${kind}`} className="text-sm font-semibold text-ink">
           {kind === 'slides' ? 'تصميم العرض' : 'تصميم المستند'}
@@ -129,12 +129,12 @@ export function DesignGallery({ kind }: { kind: 'slides' | 'documents' }) {
               onClick={() => choose(kind, theme.id)}
               className={cn(
                 'group flex flex-col gap-2 rounded-[14px] p-1.5 text-start transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent',
-                on ? 'bg-white/[0.08] ring-1 ring-accent/70' : 'hover:bg-white/[0.05]',
+                on ? 'bg-tint/[0.08] ring-1 ring-accent/70' : 'hover:bg-tint/[0.05]',
               )}
             >
               <span className="block overflow-hidden rounded-[10px]" aria-hidden>
                 {kind === 'slides' ? (
-                  <SlideView theme={SLIDE_THEMES.find(t => t.id === theme.id)!} slide={SAMPLE_SLIDES[0]} index={0} total={SAMPLE_SLIDES.length} cover />
+                  <SlideView theme={SLIDE_THEMES.find(t => t.id === theme.id)!} slides={SAMPLE_SLIDES} index={0} />
                 ) : (
                   <span className="block aspect-[3/4] overflow-hidden" style={{ background: DOC_THEMES.find(t => t.id === theme.id)!.paper }}>
                     <span className="block origin-top-right scale-[0.42]" style={{ width: '238%' }}>
@@ -186,7 +186,7 @@ export function DeckView({ slides }: { slides: Slide[] }) {
     <ol className="grid gap-4">
       {slides.map((slide, i) => (
         <li key={i} className="overflow-hidden rounded-[12px] shadow-raised-sm" title={slide.notes ? `ملاحظات المتحدث: ${slide.notes}` : undefined}>
-          <SlideView theme={theme} slide={slide} index={i} total={slides.length} cover={i === 0} />
+          <SlideView theme={theme} slides={slides} index={i} />
         </li>
       ))}
     </ol>
