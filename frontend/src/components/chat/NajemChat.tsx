@@ -6,7 +6,6 @@ import {
   ArrowUp,
   Check,
   Copy,
-  Download,
   FileText,
   History,
   Loader2,
@@ -21,6 +20,7 @@ import {
   X,
 } from 'lucide-react';
 import { DepthPicker } from '@/components/chat/DepthPicker';
+import { DeckView, DesignGallery, DesignSelect, DocumentView, ExportButtons } from '@/components/chat/Designs';
 import { Markdown } from '@/components/chat/Markdown';
 import { parseSlides } from '@/lib/chat/slides';
 import { cn } from '@/lib/utils';
@@ -367,6 +367,7 @@ export function NajemChat({ locale }: { locale: string }) {
                 <p className="mt-2 text-sm leading-7 text-mist">{CHAT_MODE_HINT[mode]}</p>
               </div>
               <div className="w-full text-start">{composer}</div>
+              {(mode === 'slides' || mode === 'documents') && <DesignGallery kind={mode} />}
               <ul className="flex w-full max-w-xl flex-col gap-2">
                 {SUGGESTIONS[mode].map(s => (
                   <li key={s}>
@@ -476,33 +477,14 @@ function AssistantAnswer({ message, mode }: { message: ChatMessage; mode: ChatMo
   const meta = message.meta;
   const slides = mode === 'slides' ? parseSlides(message.content) : [];
 
-  function download() {
-    const blob = new Blob([message.content], { type: 'text/markdown;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = mode === 'slides' ? 'najem-slides.md' : 'najem-document.md';
-    a.click();
-    URL.revokeObjectURL(url);
-  }
+  const designed = slides.length > 0 ? 'slides' : mode === 'documents' ? 'documents' : null;
 
   return (
     <article className="flex flex-col gap-3">
       {slides.length > 0 ? (
-        <ol className="grid gap-3 sm:grid-cols-2">
-          {slides.map((slide, i) => (
-            <li key={i} className="flex aspect-[16/10] flex-col gap-2 overflow-hidden rounded-[16px] bg-glass p-4 shadow-raised-sm">
-              <div className="flex items-baseline gap-2">
-                <span className="shrink-0 text-xs tabular-nums text-accent">{i + 1}</span>
-                <h3 className="min-w-0 flex-1 text-sm font-semibold leading-6" dir="auto">{slide.title}</h3>
-              </div>
-              <ul className="min-h-0 flex-1 list-disc space-y-1 overflow-hidden ps-5 text-xs leading-6 text-ink/85 marker:text-mist" dir="auto">
-                {slide.points.map((p, j) => <li key={j}>{p.replace(/\*\*/g, '')}</li>)}
-              </ul>
-              {slide.notes && <p className="line-clamp-2 border-t border-white/[0.06] pt-2 text-[0.7rem] leading-5 text-mist" dir="auto">{slide.notes}</p>}
-            </li>
-          ))}
-        </ol>
+        <DeckView slides={slides} />
+      ) : mode === 'documents' ? (
+        <DocumentView content={message.content} />
       ) : (
         <Markdown text={message.content} />
       )}
@@ -534,11 +516,11 @@ function AssistantAnswer({ message, mode }: { message: ChatMessage; mode: ChatMo
           {copied ? <Check className="h-3.5 w-3.5" aria-hidden /> : <Copy className="h-3.5 w-3.5" aria-hidden />}
           {copied ? 'نُسخ' : 'نسخ'}
         </button>
-        {(mode === 'slides' || mode === 'documents') && (
-          <button type="button" onClick={download} className="inline-flex items-center gap-1 rounded-md px-2 py-1 hover:text-ink">
-            <Download className="h-3.5 w-3.5" aria-hidden />
-            تنزيل
-          </button>
+        {designed && (
+          <>
+            <DesignSelect kind={designed} />
+            <ExportButtons kind={designed} content={message.content} />
+          </>
         )}
       </div>
 
