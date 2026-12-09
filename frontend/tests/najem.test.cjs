@@ -493,3 +493,34 @@ test('approval is locked only for automations that act; reports like Nafis can d
   const legal = buildDag('رفع دعوى أمام المحكمة', NAJEM_CATALOG, {});
   assert.equal(stagePolicy(legal, 'رفع دعوى أمام المحكمة').decision_gate, 'legal');
 });
+
+test('every agent holds skills from the 2026 skills library, with the core skill on top', () => {
+  const ids = new Set(NAJEM_CATALOG.skills.map(s => s.id));
+  assert.ok(ids.has(NAJEM_CATALOG.routing.core_skill));
+  assert.ok(NAJEM_CATALOG.skills.length >= 25);
+  for (const skill of NAJEM_CATALOG.skills) assert.ok(skill.name_ar && skill.name_en && skill.guide_ar.length > 40, skill.id);
+  for (const a of AGENTS_CATALOG) {
+    assert.ok(a.skills.length >= 1, a.id);
+    for (const id of a.skills) assert.ok(ids.has(id), `${a.id}: ${id}`);
+  }
+  // Every skill is used by at least one agent (the core skill by all).
+  const used = new Set(AGENTS_CATALOG.flatMap(a => a.skills));
+  for (const id of ids) if (id !== NAJEM_CATALOG.routing.core_skill) assert.ok(used.has(id), id);
+});
+
+test('marketing and real estate agents can be pinned through the BFF, with the wizard choices', () => {
+  const route = fs.readFileSync(at('src', 'app', 'api', 'orchestrator', 'route.ts'), 'utf8');
+  assert.match(route, /\(FIN\|LGL\|OPS\|MKT\|RE\)/);
+  assert.match(route, /trigger: z\.enum\(\['message', 'upload', 'daily', 'weekly', 'monthly'\]\)/);
+  const php = path.join(BACKEND, 'app', 'Http', 'Controllers', 'Api', 'V1', 'OrchestratorController.php');
+  if (fs.existsSync(php)) assert.match(fs.readFileSync(php, 'utf8'), /\(FIN\|LGL\|OPS\|MKT\|RE\)/);
+});
+
+test('saved workflows can be run, listed and called by webhook through the BFF', () => {
+  for (const file of [['workflows', '[id]', 'run'], ['workflows', '[id]', 'runs'], ['hooks', 'workflows', '[token]']]) {
+    assert.ok(fs.existsSync(at('src', 'app', 'api', ...file, 'route.ts')), file.join('/'));
+  }
+  const hook = fs.readFileSync(at('src', 'app', 'api', 'hooks', 'workflows', '[token]', 'route.ts'), 'utf8');
+  assert.match(hook, /\[A-Za-z0-9\]\{48\}/);
+  assert.doesNotMatch(hook, /userGuard/); // public: the token is the credential
+});

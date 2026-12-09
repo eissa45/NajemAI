@@ -38,7 +38,22 @@ final class WhatsAppEscalationService
             return self::NOT_CONFIGURED;
         }
 
+        return $this->send((string) config('najem_orchestrator.whatsapp.approver'), $this->message($invoice), ['reference' => $invoice->reference]);
+    }
+
+    /** Sends a text to the approver configured on the server. */
+    public function toApprover(string $body, array $context = []): string
+    {
+        return $this->configured() ? $this->send((string) config('najem_orchestrator.whatsapp.approver'), $body, $context) : self::NOT_CONFIGURED;
+    }
+
+    /** Sends a text to any number, with the server's WhatsApp sender. */
+    public function send(string $to, string $body, array $context = []): string
+    {
         $config = config('najem_orchestrator.whatsapp');
+        if (blank($config['token']) || blank($config['phone_number_id'])) {
+            return self::NOT_CONFIGURED;
+        }
         $url = sprintf('https://graph.facebook.com/%s/%s/messages', $config['graph_version'], $config['phone_number_id']);
 
         try {
@@ -47,18 +62,18 @@ final class WhatsAppEscalationService
                 ->acceptJson()
                 ->post($url, [
                     'messaging_product' => 'whatsapp',
-                    'to' => preg_replace('/\D/', '', (string) $config['approver']),
+                    'to' => preg_replace('/\D/', '', $to),
                     'type' => 'text',
-                    'text' => ['preview_url' => false, 'body' => $this->message($invoice)],
+                    'text' => ['preview_url' => false, 'body' => mb_substr($body, 0, 4000)],
                 ]);
         } catch (Throwable $e) {
-            Log::warning('WhatsApp escalation could not be sent', ['reference' => $invoice->reference, 'error' => $e->getMessage()]);
+            Log::warning('WhatsApp message could not be sent', $context + ['error' => class_basename($e)]);
 
             return self::FAILED;
         }
 
         if ($response->failed()) {
-            Log::warning('WhatsApp escalation was refused', ['reference' => $invoice->reference, 'status' => $response->status()]);
+            Log::warning('WhatsApp message was refused', $context + ['status' => $response->status()]);
 
             return self::FAILED;
         }

@@ -21,6 +21,16 @@ export interface Agent {
   name_en: string;
   keywords: string[];
   engine: EngineMode;
+  /** Skill ids from AgentCatalog.skills; the core skill applies to every agent on top of these. */
+  skills: string[];
+}
+
+/** A skill: an instruction the model follows when an agent that holds it takes part. */
+export interface Skill {
+  id: string;
+  name_ar: string;
+  name_en: string;
+  guide_ar: string;
 }
 
 export interface RoutingRules {
@@ -30,12 +40,14 @@ export interface RoutingRules {
   vat_rate_percent: number;
   max_agents: number;
   fallback_agent: string;
+  core_skill: string;
 }
 
 export interface AgentCatalog {
   version: string;
   companies: Company[];
   routing: RoutingRules;
+  skills: Skill[];
   agents: Agent[];
 }
 
@@ -143,4 +155,24 @@ export interface OllamaHealth {
   daemon: boolean;
   model: boolean;
   model_name: string;
+}
+
+export type WorkflowTrigger = 'message' | 'upload' | 'daily' | 'weekly' | 'monthly';
+export type WorkflowNotify = 'whatsapp' | 'email' | 'both';
+export type RunStatus = 'completed' | 'pending_approval' | 'failed';
+export type ChannelStatus = 'sent' | 'not_configured' | 'missing' | 'failed' | 'not_in_plan';
+
+/** One run of a saved workflow (GET /api/workflows/{id}/runs). */
+export interface WorkflowRun {
+  id: number;
+  source: 'manual' | 'webhook' | 'schedule';
+  status: RunStatus;
+  decision: Decision | null;
+  amount_aed: string | null;
+  provider: string | null;
+  output: string | null;
+  skills: string[];
+  notified: Partial<Record<'email' | 'whatsapp' | 'approver', ChannelStatus>>;
+  latency_ms: number;
+  created_at: string;
 }

@@ -13,7 +13,9 @@ const synthesizeInput = z.object({
   prompt: z.string().trim().min(3).max(4000),
   force_local_ollama: z.boolean().optional(),
   threshold_aed: z.number().int().min(0).max(100_000_000).optional(),
-  agent_ids: z.array(z.string().regex(/^(FIN|LGL|OPS)-\d{3}$/)).max(4).optional(),
+  agent_ids: z.array(z.string().regex(/^(FIN|LGL|OPS|MKT|RE)-\d{3}$/)).max(4).optional(),
+  trigger: z.enum(['message', 'upload', 'daily', 'weekly', 'monthly']).optional(),
+  notify: z.enum(['whatsapp', 'email', 'both']).optional(),
 }).strict();
 
 const runLocalInput = z.object({
@@ -57,6 +59,8 @@ export async function POST(req: NextRequest) {
     force_local_ollama: body.force_local_ollama ?? false,
     threshold_aed: body.threshold_aed,
     agent_ids: body.agent_ids,
+    trigger: body.trigger,
+    notify: body.notify,
     user_id: (await currentUser())?.id,
   };
   const result = await backendRequest<WorkflowDag>('orchestrator/synthesize', { method: 'POST', body: payload });

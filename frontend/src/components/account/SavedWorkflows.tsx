@@ -6,6 +6,7 @@ import { NeuroButton, NeuroCard, NeuroInput, NeuroPill, NeuroTextarea } from '@/
 import { call, messageOf } from '@/lib/api/call';
 import { useT } from '@/lib/useT';
 import type { Paged, SavedWorkflow } from '@/types/account';
+import { WorkflowAutomation } from './WorkflowAutomation';
 
 const DATES = {
   ar: new Intl.DateTimeFormat('ar-AE-u-nu-latn', { dateStyle: 'medium' }),
@@ -18,7 +19,7 @@ const ENGINE: Record<string, { ar: string; en: string }> = {
 
 type Draft = { id: number; name: string; prompt: string; threshold: string };
 
-/** The account's saved automations: rename, rewrite the description, change the approval limit, or delete. */
+/** The account's saved automations: rename, rewrite, change the approval limit, schedule, run, or delete. */
 export function SavedWorkflows({ locale }: { locale: string }) {
   const t = useT();
   const DATE = locale === 'en' ? DATES.en : DATES.ar;
@@ -63,7 +64,7 @@ export function SavedWorkflows({ locale }: { locale: string }) {
         prompt: draft.prompt.trim(),
         threshold_aed: threshold,
       });
-      setResult(current => current && { ...current, data: current.data.map(row => (row.id === saved.id ? saved : row)) });
+      replace(saved);
       setDraft(null);
       setError('');
     } catch (failure) {
@@ -72,6 +73,9 @@ export function SavedWorkflows({ locale }: { locale: string }) {
       setBusy(false);
     }
   }
+
+  const replace = (saved: SavedWorkflow) =>
+    setResult(current => current && { ...current, data: current.data.map(row => (row.id === saved.id ? saved : row)) });
 
   async function remove(id: number) {
     setBusy(true);
@@ -142,7 +146,9 @@ export function SavedWorkflows({ locale }: { locale: string }) {
                 <span className="ms-auto">{workflow.created_at ? DATE.format(new Date(workflow.created_at)) : ''}</span>
               </div>
               <p className="line-clamp-2 text-sm leading-7" dir="auto">{workflow.prompt}</p>
-              <p className="truncate text-xs text-mist">{workflow.agents.map(agent => agent.name_ar).join(t('، ', ', '))}</p>
+              <p className="truncate text-xs text-mist">{workflow.agents.map(agent => (locale === 'en' ? agent.name_en ?? agent.name_ar : agent.name_ar)).join(t('، ', ', '))}</p>
+              {/* An API from before automations sends no trigger: leave the controls out until it is updated. */}
+              {typeof workflow.trigger === 'string' && <WorkflowAutomation workflow={workflow} locale={locale} onChange={replace} />}
               {removing === workflow.id ? (
                 <div className="flex flex-wrap items-center gap-3">
                   <span className="text-sm text-ink">{t('يُحذف سير العمل نهائياً ولا يمكن استرجاعه.', 'The workflow is deleted for good and cannot be recovered.')}</span>

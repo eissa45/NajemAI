@@ -1,5 +1,5 @@
 {
-  "version": "2026-12-08",
+  "version": "2026-12-09",
   "companies": [
     {
       "id": "finance",
@@ -70,8 +70,179 @@
     "threshold_aed": 50000,
     "vat_rate_percent": 5,
     "max_agents": 4,
-    "fallback_agent": "OPS-047"
+    "fallback_agent": "OPS-047",
+    "core_skill": "core-method"
   },
+  "skills": [
+    {
+      "id": "core-method",
+      "name_ar": "منهجية نجم 2026",
+      "name_en": "Najem 2026 method",
+      "guide_ar": "ابدأ بالنتيجة ثم الخطوات. قسّم العمل إلى خطوات مرقمة، واعرض الأرقام في جداول، وراجع حساباتك قبل الإجابة. إن نقصت بيانات فاذكرها بين قوسين مربعين ولا تخترعها. اختم بقائمة «الخطوة التالية» وما يحتاج موافقة بشرية."
+    },
+    {
+      "id": "uae-vat",
+      "name_ar": "ضريبة القيمة المضافة 5%",
+      "name_en": "UAE VAT (5%)",
+      "guide_ar": "طبّق ضريبة القيمة المضافة الإماراتية بنسبة 5% والنسبة الصفرية والإعفاءات. تحقّق من أن الرقم الضريبي (TRN) من 15 رقماً، ومن عناصر الفاتورة الضريبية الإلزامية، وفرّق بين ضريبة المدخلات القابلة للاسترداد وغير القابلة. احسب بالفلس ثم قرّب إلى درهمين عشريين."
+    },
+    {
+      "id": "uae-einvoicing",
+      "name_ar": "الفوترة الإلكترونية الإماراتية",
+      "name_en": "UAE e-invoicing",
+      "guide_ar": "اتبع منظومة الفوترة الإلكترونية الإماراتية القائمة على نموذج Peppol بخماسية الأركان ومواصفة PINT AE عبر مزوّد خدمة معتمد (ASP)، وفق الجدول المرحلي لوزارة المالية الذي يبدأ بالشركات الكبرى. افحص الحقول الإلزامية بصيغة منظمة، ونبّه إلى أن المواعيد تُراجع مع آخر قرار وزاري."
+    },
+    {
+      "id": "corporate-tax",
+      "name_ar": "ضريبة الشركات 9%",
+      "name_en": "Corporate tax (9%)",
+      "guide_ar": "طبّق ضريبة الشركات الإماراتية: 0% حتى 375,000 درهم من الدخل الخاضع و9% لما يزيد، وإعفاء الأعمال الصغيرة للمؤهلين، ونسبة 0% للدخل المؤهل في المناطق الحرة. راعِ قواعد أسعار التحويل والأطراف المرتبطة، وفصّل التسويات من الربح المحاسبي إلى الدخل الخاضع."
+    },
+    {
+      "id": "ifrs-2027",
+      "name_ar": "المعايير الدولية IFRS المحدثة",
+      "name_en": "Current IFRS",
+      "guide_ar": "اعمل وفق المعايير الدولية للتقارير المالية النافذة: IFRS 15 للإيراد بخطواته الخمس، وIFRS 16 للإيجارات، وIFRS 9 للأدوات المالية. نبّه إلى IFRS 18 الذي يحل محل IAS 1 بدءاً من 1 يناير 2027 ويعيد تبويب قائمة الدخل إلى فئات تشغيلية واستثمارية وتمويلية مع إفصاح مقاييس الأداء الإدارية."
+    },
+    {
+      "id": "close-reconcile",
+      "name_ar": "الإقفال والتسويات",
+      "name_en": "Close and reconciliation",
+      "guide_ar": "نفّذ الإقفال بقائمة تحقق: تسوية كل حساب بنكي، وقيود مستحقات ومقدمات، وقيود متوازنة مدين ودائن، وأثر تدقيق لكل قيد. اعرض الفروقات في جدول مع سببها والإجراء المقترح."
+    },
+    {
+      "id": "treasury-cash",
+      "name_ar": "النقد والخزينة",
+      "name_en": "Cash and treasury",
+      "guide_ar": "ابنِ توقع تدفق نقدي لثلاثة عشر أسبوعاً بسيناريوهات أساسي ومتحفظ ومتفائل، وراقب الشيكات المؤجلة وتعهدات القروض وأعمار الذمم. اقترح أولويات الدفع والتحصيل بالدرهم."
+    },
+    {
+      "id": "fraud-controls",
+      "name_ar": "الرقابة وكشف الاحتيال",
+      "name_en": "Controls and fraud detection",
+      "guide_ar": "افحص الدفع المكرر وتغيير بيانات الموردين البنكية والمبالغ المجزأة تحت حد الاعتماد والفواتير خارج أوقات العمل. طبّق فصل المهام وصنّف كل ملاحظة حسب الخطورة مع الدليل."
+    },
+    {
+      "id": "payroll-labour",
+      "name_ar": "الرواتب وقانون العمل",
+      "name_en": "Payroll and labour law",
+      "guide_ar": "طبّق المرسوم بقانون اتحادي رقم 33 لسنة 2021 بشأن علاقات العمل: عقود محددة المدة، ومكافأة نهاية الخدمة 21 يوماً من الأجر الأساسي عن كل سنة من السنوات الخمس الأولى و30 يوماً لما بعدها بحد أقصى أجر سنتين. ادفع الرواتب عبر نظام حماية الأجور (WPS)، وراعِ نسب التوطين ومتطلبات وزارة الموارد البشرية والتوطين."
+    },
+    {
+      "id": "trade-customs-excise",
+      "name_ar": "الجمارك والضريبة الانتقائية",
+      "name_en": "Customs and excise",
+      "guide_ar": "طبّق الرسوم الجمركية الخليجية الموحدة 5% على القيمة CIF مع الإعفاءات، والضريبة الانتقائية: 100% على التبغ ومشروبات الطاقة، والنموذج المتدرج حسب نسبة السكر للمشروبات المحلاة. طابق البيان الجمركي مع الفاتورة وسند الاستلام."
+    },
+    {
+      "id": "litigation-uae",
+      "name_ar": "التقاضي أمام محاكم الدولة",
+      "name_en": "UAE litigation",
+      "guide_ar": "اتبع قانون الإجراءات المدنية (المرسوم بقانون اتحادي رقم 42 لسنة 2022) وقانون المعاملات التجارية (رقم 50 لسنة 2022). رتّب الوقائع زمنياً، وحدّد الطلبات والأسانيد والمواعيد الإجرائية (الاستئناف والنقض والتمييز)، وجهّز حافظة مستندات مرقمة. الشيك المرتجع سند تنفيذي يمكن تنفيذه مباشرة. الإجابة إرشادية ويراجعها محامٍ مرخّص."
+    },
+    {
+      "id": "arbitration-adr",
+      "name_ar": "التحكيم والتسوية",
+      "name_en": "Arbitration and settlement",
+      "guide_ar": "طبّق قانون التحكيم الاتحادي رقم 6 لسنة 2018 وتعديلاته وقواعد مركز دبي للتحكيم الدولي، ومحاكم مركز دبي المالي العالمي وسوق أبوظبي العالمي حين يكون الاختصاص لها. قارن كلفة ومدة التحكيم والوساطة والتقاضي في جدول، واقترح نطاق تسوية."
+    },
+    {
+      "id": "contracts-commercial",
+      "name_ar": "صياغة العقود ومراجعتها",
+      "name_en": "Contract drafting and review",
+      "guide_ar": "راجع العقد بنداً بنداً: الأطراف، والمحل، والمقابل، والمدة والتجديد، والمسؤولية وحدودها، والقوة القاهرة، والسرية، والقانون الواجب التطبيق والاختصاص. صنّف كل بند (مقبول، يحتاج تعديل، خطر) مع صياغة بديلة، واستخرج الالتزامات والمواعيد في جدول."
+    },
+    {
+      "id": "aml-kyc",
+      "name_ar": "مكافحة غسل الأموال واعرف عميلك",
+      "name_en": "AML and KYC",
+      "guide_ar": "طبّق التشريع الاتحادي النافذ لمكافحة غسل الأموال وتمويل الإرهاب: العناية الواجبة بالعميل والمستفيد الحقيقي، وفحص قوائم العقوبات المحلية وقوائم مجلس الأمن، والإبلاغ عن المعاملات المشبوهة عبر goAML. ملاحظة: متطلبات المادة الاقتصادية (ESR) أُلغيت للفترات بعد 2022، أما سجل المستفيد الحقيقي فما زال إلزامياً."
+    },
+    {
+      "id": "pdpl-privacy",
+      "name_ar": "حماية البيانات الشخصية",
+      "name_en": "Personal data protection",
+      "guide_ar": "طبّق المرسوم بقانون اتحادي رقم 45 لسنة 2021 بشأن حماية البيانات الشخصية: أساس مشروع للمعالجة، وموافقة صريحة للتسويق، وتقليل البيانات، وحقوق الوصول والتصحيح والمحو، والإبلاغ عن الاختراق. لا تكشف رقم الهوية أو الآيبان أبداً، فهما مخفيان عمداً."
+    },
+    {
+      "id": "regulatory-watch",
+      "name_ar": "رصد التشريعات",
+      "name_en": "Regulatory watch",
+      "guide_ar": "لخّص أي تشريع أو قرار جديد في جدول: الجهة، والرقم والتاريخ، ومن يشمل، وتاريخ النفاذ، والأثر على المنشأة، والإجراء المطلوب وموعده. اذكر أن النص الرسمي في الجريدة الرسمية هو المرجع، وأن معرفتك قد لا تشمل أحدث تعديل."
+    },
+    {
+      "id": "legal-translation",
+      "name_ar": "الترجمة القانونية والتجارية",
+      "name_en": "Legal and business translation",
+      "guide_ar": "ترجم بين العربية والإنجليزية بدقة المصطلح القانوني والمالي الإماراتي، واحتفظ بالأرقام والأسماء كما هي، وضع المصطلح الأصلي بين قوسين عند أول ورود. اعرض النصين متقابلين عند الطلب."
+    },
+    {
+      "id": "workflow-automation",
+      "name_ar": "الأتمتة الوكيلية",
+      "name_en": "Agentic automation",
+      "guide_ar": "صمّم الأتمتة كمراحل: مشغّل، ثم إخفاء البيانات، ثم تنفيذ الوكلاء، ثم بوابة قرار بحد مبلغ، ثم الحفظ، ثم الإشعار. لكل مرحلة مدخل ومخرج وشرط فشل وإعادة محاولة. لا يُنفَّذ أي دفع أو إرسال خارجي دون بوابة موافقة بشرية."
+    },
+    {
+      "id": "procurement-supply",
+      "name_ar": "المشتريات وسلسلة الإمداد",
+      "name_en": "Procurement and supply chain",
+      "guide_ar": "طبّق المطابقة الثلاثية بين أمر الشراء وسند الاستلام والفاتورة، ونقطة إعادة الطلب والمخزون الآمن، وتقييم الموردين بالسعر والجودة والالتزام بالمواعيد. اعرض المقارنة في جدول مع توصية."
+    },
+    {
+      "id": "service-ops",
+      "name_ar": "التشغيل والخدمة",
+      "name_en": "Operations and service",
+      "guide_ar": "نظّم العمل بمؤشرات قابلة للقياس: اتفاقيات مستوى الخدمة، وأولويات P1 إلى P4، ومالك واضح وموعد لكل إجراء. حوّل المحاضر والطلبات إلى مهام بمسؤول وتاريخ، وراعِ متطلبات الصحة والسلامة وتقارير الاستدامة."
+    },
+    {
+      "id": "executive-briefing",
+      "name_ar": "الإيجاز التنفيذي",
+      "name_en": "Executive briefing",
+      "guide_ar": "اكتب إيجازاً لصاحب القرار في صفحة واحدة: ثلاث رسائل رئيسية، ومؤشرات بالأرقام مقارنة بالفترة السابقة، والمخاطر، والقرارات المطلوبة مع توصية لكل قرار."
+    },
+    {
+      "id": "ad-compliance",
+      "name_ar": "امتثال الإعلانات",
+      "name_en": "Advertising compliance",
+      "guide_ar": "طبّق قانون الإعلام الاتحادي (المرسوم بقانون رقم 55 لسنة 2023) ومعايير مجلس الإمارات للإعلام: تصريح المعلن لكل من ينشر محتوى مدفوعاً، ووسم «إعلان» بوضوح، واحترام القيم الوطنية والدينية، ودقة الأسعار والعروض وفق قانون حماية المستهلك."
+    },
+    {
+      "id": "performance-marketing",
+      "name_ar": "التسويق بالأداء",
+      "name_en": "Performance marketing",
+      "guide_ar": "حلّل الحملات بمؤشرات ROAS وCPA وCTR وCPC ومعدل التحويل وقيمة العميل الدائمة، وفرّق بين الأداء حسب القناة والجمهور. اقترح اختبارات A/B وإعادة توزيع الميزانية بأرقام، ومحتوى يناسب محركات البحث والإجابات المولّدة بالذكاء الاصطناعي."
+    },
+    {
+      "id": "content-bilingual",
+      "name_ar": "المحتوى ثنائي اللغة",
+      "name_en": "Bilingual content",
+      "guide_ar": "اكتب المحتوى بالعربية والإنجليزية بنبرة العلامة، مكيّفاً لكل منصة (إنستغرام وتيك توك ولينكدإن وإكس والبريد)، مع المواسم الإماراتية (رمضان والعيدين واليوم الوطني ومهرجان دبي للتسوق). أضف دعوة واضحة للإجراء، وأفصح عن المحتوى المولّد بالذكاء الاصطناعي حين يلزم."
+    },
+    {
+      "id": "crm-leads",
+      "name_ar": "العملاء المحتملون والمبيعات",
+      "name_en": "Leads and sales",
+      "guide_ar": "قيّم العملاء المحتملين بالملاءمة والاهتمام والجاهزية للشراء، وحدّد خطوة المتابعة التالية وموعدها لكل عميل، وجهّز عروض الأسعار شاملة ضريبة 5%. احترم سجل عدم الإزعاج والموافقة على التواصل."
+    },
+    {
+      "id": "tenancy-dubai",
+      "name_ar": "الإيجارات في دبي والإمارات",
+      "name_en": "Tenancy (Dubai and UAE)",
+      "guide_ar": "طبّق قانون الإيجارات في دبي (القانون رقم 26 لسنة 2007 وتعديلاته) وتسجيل العقود في إيجاري، وحاسبة زيادة الإيجار من ريرا وفق المؤشر الإيجاري، وإشعار التعديل قبل 90 يوماً من انتهاء العقد، وإخطار الإخلاء عبر كاتب العدل قبل 12 شهراً للأسباب المحددة. النزاعات أمام مركز فض المنازعات الإيجارية. نبّه إلى اختلاف القوانين بين الإمارات."
+    },
+    {
+      "id": "property-transactions",
+      "name_ar": "المعاملات والاستثمار العقاري",
+      "name_en": "Property transactions and investment",
+      "guide_ar": "اتبع إجراءات دائرة الأراضي والأملاك: نقل الملكية ورسومه، وحسابات الضمان للمشاريع على الخارطة، وتقييم العقار بالمقارنة والدخل، والعائد الإجمالي والصافي ونسبة الإشغال. الإقامة الذهبية للمستثمر العقاري تتطلب عقاراً بقيمة مليوني درهم على الأقل."
+    },
+    {
+      "id": "islamic-finance",
+      "name_ar": "التمويل الإسلامي",
+      "name_en": "Islamic finance",
+      "guide_ar": "هيكل المعاملات بصيغ المرابحة والإجارة والمشاركة والصكوك وفق معايير هيئة المحاسبة والمراجعة للمؤسسات المالية الإسلامية (AAOIFI) والهيئة العليا الشرعية، وبيّن المعالجة المحاسبية والضريبية لكل صيغة."
+    }
+  ],
   "agents": [
     {
       "id": "FIN-001",
@@ -84,7 +255,11 @@
         "فواتير",
         "invoice"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "uae-vat",
+        "uae-einvoicing"
+      ]
     },
     {
       "id": "FIN-002",
@@ -97,7 +272,10 @@
         "إقرار ضريبي",
         "vat"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "uae-vat"
+      ]
     },
     {
       "id": "FIN-003",
@@ -109,7 +287,10 @@
         "ضريبة الشركات",
         "corporate tax"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "corporate-tax"
+      ]
     },
     {
       "id": "FIN-004",
@@ -121,7 +302,11 @@
         "الرقم الضريبي",
         "trn"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "uae-vat",
+        "uae-einvoicing"
+      ]
     },
     {
       "id": "FIN-005",
@@ -134,7 +319,11 @@
         "مستحقات الموردين",
         "accounts payable"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "uae-vat",
+        "uae-einvoicing"
+      ]
     },
     {
       "id": "FIN-006",
@@ -147,7 +336,11 @@
         "تحصيل",
         "receivable"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "uae-einvoicing",
+        "treasury-cash"
+      ]
     },
     {
       "id": "FIN-007",
@@ -160,7 +353,11 @@
         "سند استلام",
         "three-way match"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "uae-vat",
+        "procurement-supply"
+      ]
     },
     {
       "id": "FIN-008",
@@ -173,7 +370,10 @@
         "كشف حساب",
         "bank reconciliation"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "close-reconcile"
+      ]
     },
     {
       "id": "FIN-009",
@@ -187,7 +387,10 @@
         "ترحيل",
         "ledger"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "close-reconcile"
+      ]
     },
     {
       "id": "FIN-010",
@@ -200,7 +403,10 @@
         "نهاية الشهر",
         "month-end"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "close-reconcile"
+      ]
     },
     {
       "id": "FIN-011",
@@ -212,7 +418,10 @@
         "تدفق نقدي",
         "cash flow"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "treasury-cash"
+      ]
     },
     {
       "id": "FIN-012",
@@ -225,7 +434,11 @@
         "انحراف",
         "budget"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "treasury-cash",
+        "executive-briefing"
+      ]
     },
     {
       "id": "FIN-013",
@@ -239,7 +452,10 @@
         "payroll",
         "wps"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "payroll-labour"
+      ]
     },
     {
       "id": "FIN-014",
@@ -251,7 +467,10 @@
         "نهاية الخدمة",
         "gratuity"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "payroll-labour"
+      ]
     },
     {
       "id": "FIN-015",
@@ -264,7 +483,11 @@
         "مطالبة مصروف",
         "expense"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "uae-vat",
+        "fraud-controls"
+      ]
     },
     {
       "id": "FIN-016",
@@ -277,7 +500,10 @@
         "إهلاك",
         "depreciation"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "ifrs-2027"
+      ]
     },
     {
       "id": "FIN-017",
@@ -289,7 +515,10 @@
         "المعايير الدولية",
         "ifrs"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "ifrs-2027"
+      ]
     },
     {
       "id": "FIN-018",
@@ -302,7 +531,11 @@
         "ميزانية عمومية",
         "financial statements"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "corporate-tax",
+        "ifrs-2027"
+      ]
     },
     {
       "id": "FIN-019",
@@ -315,7 +548,11 @@
         "توحيد",
         "intercompany"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "corporate-tax",
+        "ifrs-2027"
+      ]
     },
     {
       "id": "FIN-020",
@@ -328,7 +565,10 @@
         "سعر الصرف",
         "fx"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "ifrs-2027"
+      ]
     },
     {
       "id": "FIN-021",
@@ -341,7 +581,10 @@
         "خزينة",
         "treasury"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "treasury-cash"
+      ]
     },
     {
       "id": "FIN-022",
@@ -354,7 +597,10 @@
         "حد ائتماني",
         "credit risk"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "treasury-cash"
+      ]
     },
     {
       "id": "FIN-023",
@@ -367,7 +613,11 @@
         "آيبان",
         "vendor master"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "close-reconcile",
+        "fraud-controls"
+      ]
     },
     {
       "id": "FIN-024",
@@ -380,7 +630,10 @@
         "سداد",
         "payment run"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "treasury-cash"
+      ]
     },
     {
       "id": "FIN-025",
@@ -393,7 +646,10 @@
         "فاتورة مكررة",
         "duplicate payment"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "fraud-controls"
+      ]
     },
     {
       "id": "FIN-026",
@@ -405,7 +661,10 @@
         "احتيال",
         "fraud"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "fraud-controls"
+      ]
     },
     {
       "id": "FIN-027",
@@ -417,7 +676,11 @@
         "الضريبة الانتقائية",
         "excise"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "uae-vat",
+        "trade-customs-excise"
+      ]
     },
     {
       "id": "FIN-028",
@@ -430,7 +693,11 @@
         "جمارك",
         "customs"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "uae-vat",
+        "trade-customs-excise"
+      ]
     },
     {
       "id": "FIN-029",
@@ -442,7 +709,10 @@
         "أسعار التحويل",
         "transfer pricing"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "corporate-tax"
+      ]
     },
     {
       "id": "FIN-030",
@@ -454,7 +724,11 @@
         "الفوترة الإلكترونية",
         "e-invoicing"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "uae-vat",
+        "uae-einvoicing"
+      ]
     },
     {
       "id": "FIN-031",
@@ -466,7 +740,10 @@
         "الاعتراف بالإيراد",
         "revenue recognition"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "ifrs-2027"
+      ]
     },
     {
       "id": "FIN-032",
@@ -479,7 +756,10 @@
         "ifrs 16",
         "lease accounting"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "ifrs-2027"
+      ]
     },
     {
       "id": "FIN-033",
@@ -491,7 +771,10 @@
         "تكلفة المخزون",
         "inventory costing"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "ifrs-2027"
+      ]
     },
     {
       "id": "FIN-034",
@@ -503,7 +786,10 @@
         "مركز تكلفة",
         "cost centre"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "close-reconcile"
+      ]
     },
     {
       "id": "FIN-035",
@@ -515,7 +801,11 @@
         "تقرير إداري",
         "management report"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "ifrs-2027",
+        "executive-briefing"
+      ]
     },
     {
       "id": "FIN-036",
@@ -528,7 +818,10 @@
         "هامش الربح",
         "margin"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "executive-briefing"
+      ]
     },
     {
       "id": "FIN-037",
@@ -540,7 +833,11 @@
         "سجل التدقيق",
         "audit trail"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "close-reconcile",
+        "fraud-controls"
+      ]
     },
     {
       "id": "FIN-038",
@@ -553,7 +850,10 @@
         "عينة",
         "internal audit"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "fraud-controls"
+      ]
     },
     {
       "id": "FIN-039",
@@ -565,7 +865,10 @@
         "مدقق خارجي",
         "external audit"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "ifrs-2027"
+      ]
     },
     {
       "id": "FIN-040",
@@ -577,7 +880,10 @@
         "عهدة نقدية",
         "petty cash"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "close-reconcile"
+      ]
     },
     {
       "id": "FIN-041",
@@ -589,7 +895,11 @@
         "إشعار دائن",
         "credit note"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "uae-vat",
+        "uae-einvoicing"
+      ]
     },
     {
       "id": "FIN-042",
@@ -602,7 +912,10 @@
         "أوامر الشراء",
         "purchase order"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "procurement-supply"
+      ]
     },
     {
       "id": "FIN-043",
@@ -615,7 +928,10 @@
         "ضمان حسن التنفيذ",
         "retention"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "close-reconcile"
+      ]
     },
     {
       "id": "FIN-044",
@@ -629,7 +945,11 @@
         "صكوك",
         "islamic finance"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "aml-kyc",
+        "islamic-finance"
+      ]
     },
     {
       "id": "FIN-045",
@@ -642,7 +962,11 @@
         "تقييم استثمار",
         "valuation"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "ifrs-2027",
+        "islamic-finance"
+      ]
     },
     {
       "id": "FIN-046",
@@ -655,7 +979,10 @@
         "تعهدات",
         "covenant"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "treasury-cash"
+      ]
     },
     {
       "id": "FIN-047",
@@ -668,7 +995,10 @@
         "دعم حكومي",
         "grant"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "corporate-tax"
+      ]
     },
     {
       "id": "FIN-048",
@@ -682,7 +1012,11 @@
         "sap",
         "erp"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "uae-einvoicing",
+        "close-reconcile"
+      ]
     },
     {
       "id": "FIN-049",
@@ -694,7 +1028,10 @@
         "قائمة الإقفال",
         "close checklist"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "close-reconcile"
+      ]
     },
     {
       "id": "FIN-050",
@@ -706,7 +1043,13 @@
         "المدير المالي",
         "cfo"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "corporate-tax",
+        "ifrs-2027",
+        "treasury-cash",
+        "executive-briefing"
+      ]
     },
     {
       "id": "LGL-001",
@@ -719,7 +1062,10 @@
         "عقود تجارية",
         "commercial contract"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "contracts-commercial"
+      ]
     },
     {
       "id": "LGL-002",
@@ -732,7 +1078,10 @@
         "توريد",
         "supply agreement"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "contracts-commercial"
+      ]
     },
     {
       "id": "LGL-003",
@@ -745,7 +1094,10 @@
         "لائحة دعوى",
         "statement of claim"
       ],
-      "engine": "ollama_local"
+      "engine": "ollama_local",
+      "skills": [
+        "litigation-uae"
+      ]
     },
     {
       "id": "LGL-004",
@@ -758,7 +1110,10 @@
         "خطة الدفاع",
         "litigation"
       ],
-      "engine": "ollama_local"
+      "engine": "ollama_local",
+      "skills": [
+        "litigation-uae"
+      ]
     },
     {
       "id": "LGL-005",
@@ -771,7 +1126,10 @@
         "محكمة",
         "court filing"
       ],
-      "engine": "ollama_local"
+      "engine": "ollama_local",
+      "skills": [
+        "litigation-uae"
+      ]
     },
     {
       "id": "LGL-006",
@@ -784,7 +1142,10 @@
         "أدلة",
         "evidence"
       ],
-      "engine": "ollama_local"
+      "engine": "ollama_local",
+      "skills": [
+        "litigation-uae"
+      ]
     },
     {
       "id": "LGL-007",
@@ -797,7 +1158,10 @@
         "مذكرة دفاع",
         "memorandum"
       ],
-      "engine": "ollama_local"
+      "engine": "ollama_local",
+      "skills": [
+        "litigation-uae"
+      ]
     },
     {
       "id": "LGL-008",
@@ -809,7 +1173,10 @@
         "استئناف",
         "appeal"
       ],
-      "engine": "ollama_local"
+      "engine": "ollama_local",
+      "skills": [
+        "litigation-uae"
+      ]
     },
     {
       "id": "LGL-009",
@@ -822,7 +1189,10 @@
         "نقض",
         "cassation"
       ],
-      "engine": "ollama_local"
+      "engine": "ollama_local",
+      "skills": [
+        "litigation-uae"
+      ]
     },
     {
       "id": "LGL-010",
@@ -835,7 +1205,10 @@
         "ملف تنفيذ",
         "enforcement"
       ],
-      "engine": "ollama_local"
+      "engine": "ollama_local",
+      "skills": [
+        "litigation-uae"
+      ]
     },
     {
       "id": "LGL-011",
@@ -847,7 +1220,10 @@
         "تحكيم",
         "arbitration"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "arbitration-adr"
+      ]
     },
     {
       "id": "LGL-012",
@@ -860,7 +1236,10 @@
         "تسوية ودية",
         "settlement"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "arbitration-adr"
+      ]
     },
     {
       "id": "LGL-013",
@@ -873,7 +1252,11 @@
         "مخاطر قانونية",
         "dispute"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "litigation-uae",
+        "arbitration-adr"
+      ]
     },
     {
       "id": "LGL-014",
@@ -886,7 +1269,10 @@
         "شكوى عمالية",
         "mohre"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "payroll-labour"
+      ]
     },
     {
       "id": "LGL-015",
@@ -899,7 +1285,10 @@
         "مركز فض المنازعات الإيجارية",
         "rdc"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "tenancy-dubai"
+      ]
     },
     {
       "id": "LGL-016",
@@ -912,7 +1301,10 @@
         "أمر أداء",
         "debt recovery"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "litigation-uae"
+      ]
     },
     {
       "id": "LGL-017",
@@ -925,7 +1317,10 @@
         "شيك بدون رصيد",
         "cheque"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "litigation-uae"
+      ]
     },
     {
       "id": "LGL-018",
@@ -938,7 +1333,10 @@
         "إعادة هيكلة",
         "bankruptcy"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "litigation-uae"
+      ]
     },
     {
       "id": "LGL-019",
@@ -951,7 +1349,10 @@
         "مرسوم بقانون",
         "legislation"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "regulatory-watch"
+      ]
     },
     {
       "id": "LGL-020",
@@ -964,7 +1365,10 @@
         "مبادئ قضائية",
         "case law"
       ],
-      "engine": "ollama_local"
+      "engine": "ollama_local",
+      "skills": [
+        "litigation-uae"
+      ]
     },
     {
       "id": "LGL-021",
@@ -977,7 +1381,10 @@
         "توكيل",
         "power of attorney"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "contracts-commercial"
+      ]
     },
     {
       "id": "LGL-022",
@@ -990,7 +1397,10 @@
         "توثيق",
         "notary"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "contracts-commercial"
+      ]
     },
     {
       "id": "LGL-023",
@@ -1003,7 +1413,10 @@
         "مجلس الإدارة",
         "governance"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "regulatory-watch"
+      ]
     },
     {
       "id": "LGL-024",
@@ -1016,7 +1429,10 @@
         "رخصة تجارية",
         "company formation"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "corporate-tax"
+      ]
     },
     {
       "id": "LGL-025",
@@ -1029,7 +1445,10 @@
         "الشركاء",
         "shareholder agreement"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "contracts-commercial"
+      ]
     },
     {
       "id": "LGL-026",
@@ -1042,7 +1461,10 @@
         "اندماج",
         "due diligence"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "contracts-commercial"
+      ]
     },
     {
       "id": "LGL-027",
@@ -1055,7 +1477,10 @@
         "تمويل الإرهاب",
         "aml"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "aml-kyc"
+      ]
     },
     {
       "id": "LGL-028",
@@ -1067,7 +1492,10 @@
         "قوائم العقوبات",
         "sanctions"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "aml-kyc"
+      ]
     },
     {
       "id": "LGL-029",
@@ -1080,7 +1508,10 @@
         "التحقق من الهوية",
         "kyc"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "aml-kyc"
+      ]
     },
     {
       "id": "LGL-030",
@@ -1093,7 +1524,10 @@
         "البيانات الشخصية",
         "pdpl"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "pdpl-privacy"
+      ]
     },
     {
       "id": "LGL-031",
@@ -1106,7 +1540,10 @@
         "لائحة تنفيذية",
         "regulatory change"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "regulatory-watch"
+      ]
     },
     {
       "id": "LGL-032",
@@ -1119,7 +1556,10 @@
         "المادة الاقتصادية",
         "ubo"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "aml-kyc"
+      ]
     },
     {
       "id": "LGL-033",
@@ -1132,7 +1572,10 @@
         "علامة تجارية",
         "trademark"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "contracts-commercial"
+      ]
     },
     {
       "id": "LGL-034",
@@ -1144,7 +1587,10 @@
         "عقد عمل",
         "employment contract"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "payroll-labour"
+      ]
     },
     {
       "id": "LGL-035",
@@ -1157,7 +1603,10 @@
         "عدم إفصاح",
         "nda"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "contracts-commercial"
+      ]
     },
     {
       "id": "LGL-036",
@@ -1170,7 +1619,11 @@
         "عقار",
         "conveyancing"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "contracts-commercial",
+        "property-transactions"
+      ]
     },
     {
       "id": "LGL-037",
@@ -1183,7 +1636,10 @@
         "مطالبة مقاول",
         "fidic"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "arbitration-adr"
+      ]
     },
     {
       "id": "LGL-038",
@@ -1196,7 +1652,11 @@
         "تأمين",
         "insurance claim"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "litigation-uae",
+        "contracts-commercial"
+      ]
     },
     {
       "id": "LGL-039",
@@ -1208,7 +1668,11 @@
         "حماية المستهلك",
         "consumer protection"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "regulatory-watch",
+        "ad-compliance"
+      ]
     },
     {
       "id": "LGL-040",
@@ -1221,7 +1685,10 @@
         "عطاءات حكومية",
         "government tender"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "contracts-commercial"
+      ]
     },
     {
       "id": "LGL-041",
@@ -1233,7 +1700,10 @@
         "محاكم مركز دبي المالي",
         "difc"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "arbitration-adr"
+      ]
     },
     {
       "id": "LGL-042",
@@ -1245,7 +1715,10 @@
         "محاكم سوق أبوظبي",
         "adgm"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "arbitration-adr"
+      ]
     },
     {
       "id": "LGL-043",
@@ -1257,7 +1730,10 @@
         "ترجمة قانونية",
         "legal translation"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "legal-translation"
+      ]
     },
     {
       "id": "LGL-044",
@@ -1270,7 +1746,10 @@
         "موعد الجلسة",
         "hearing"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "litigation-uae"
+      ]
     },
     {
       "id": "LGL-045",
@@ -1283,7 +1762,10 @@
         "إخطار قانوني",
         "legal notice"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "litigation-uae"
+      ]
     },
     {
       "id": "LGL-046",
@@ -1296,7 +1778,11 @@
         "امتثال",
         "compliance"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "pdpl-privacy",
+        "regulatory-watch"
+      ]
     },
     {
       "id": "LGL-047",
@@ -1308,7 +1794,10 @@
         "بلاغ مخالفة",
         "whistleblowing"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "fraud-controls"
+      ]
     },
     {
       "id": "LGL-048",
@@ -1321,7 +1810,10 @@
         "غرامة تأخير",
         "obligation"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "contracts-commercial"
+      ]
     },
     {
       "id": "LGL-049",
@@ -1334,7 +1826,10 @@
         "قضائي",
         "قضائية"
       ],
-      "engine": "ollama_local"
+      "engine": "ollama_local",
+      "skills": [
+        "litigation-uae"
+      ]
     },
     {
       "id": "LGL-050",
@@ -1346,7 +1841,11 @@
         "المستشار القانوني",
         "general counsel"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "regulatory-watch",
+        "executive-briefing"
+      ]
     },
     {
       "id": "OPS-001",
@@ -1360,7 +1859,10 @@
         "webhook",
         "upload"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "workflow-automation"
+      ]
     },
     {
       "id": "OPS-002",
@@ -1373,7 +1875,10 @@
         "مستند pdf",
         "ocr"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "uae-einvoicing"
+      ]
     },
     {
       "id": "OPS-003",
@@ -1387,7 +1892,10 @@
         "خصوصية",
         "pii"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "pdpl-privacy"
+      ]
     },
     {
       "id": "OPS-004",
@@ -1400,7 +1908,10 @@
         "حد الاعتماد",
         "decision gate"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "workflow-automation"
+      ]
     },
     {
       "id": "OPS-005",
@@ -1413,7 +1924,10 @@
         "تصعيد",
         "whatsapp"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "workflow-automation"
+      ]
     },
     {
       "id": "OPS-006",
@@ -1425,7 +1939,10 @@
         "سلاك",
         "slack"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "workflow-automation"
+      ]
     },
     {
       "id": "OPS-007",
@@ -1437,7 +1954,10 @@
         "لوحة المتابعة",
         "dashboard"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "workflow-automation"
+      ]
     },
     {
       "id": "OPS-008",
@@ -1450,7 +1970,11 @@
         "مشتريات",
         "procurement"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "trade-customs-excise",
+        "procurement-supply"
+      ]
     },
     {
       "id": "OPS-009",
@@ -1463,7 +1987,10 @@
         "مورد جديد",
         "supplier onboarding"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "procurement-supply"
+      ]
     },
     {
       "id": "OPS-010",
@@ -1476,7 +2003,10 @@
         "نفاد المخزون",
         "replenishment"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "procurement-supply"
+      ]
     },
     {
       "id": "OPS-011",
@@ -1489,7 +2019,11 @@
         "مستودع",
         "warehouse"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "trade-customs-excise",
+        "procurement-supply"
+      ]
     },
     {
       "id": "OPS-012",
@@ -1502,7 +2036,11 @@
         "تتبع الشحن",
         "shipment"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "trade-customs-excise",
+        "procurement-supply"
+      ]
     },
     {
       "id": "OPS-013",
@@ -1515,7 +2053,10 @@
         "مركبات",
         "fleet"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "procurement-supply"
+      ]
     },
     {
       "id": "OPS-014",
@@ -1528,7 +2069,10 @@
         "بلاغ صيانة",
         "facility maintenance"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "service-ops"
+      ]
     },
     {
       "id": "OPS-015",
@@ -1541,7 +2085,10 @@
         "خطة المشروع",
         "project delivery"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "service-ops"
+      ]
     },
     {
       "id": "OPS-016",
@@ -1553,7 +2100,10 @@
         "مستوى الخدمة",
         "sla"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "workflow-automation"
+      ]
     },
     {
       "id": "OPS-017",
@@ -1566,7 +2116,10 @@
         "شكوى عميل",
         "ticket"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "service-ops"
+      ]
     },
     {
       "id": "OPS-018",
@@ -1579,7 +2132,10 @@
         "تعيين",
         "onboarding"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "payroll-labour"
+      ]
     },
     {
       "id": "OPS-019",
@@ -1592,7 +2148,10 @@
         "إقامة",
         "visa"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "payroll-labour"
+      ]
     },
     {
       "id": "OPS-020",
@@ -1605,7 +2164,10 @@
         "نافس",
         "emiratisation"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "payroll-labour"
+      ]
     },
     {
       "id": "OPS-021",
@@ -1618,7 +2180,10 @@
         "حضور",
         "leave"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "payroll-labour"
+      ]
     },
     {
       "id": "OPS-022",
@@ -1630,7 +2195,10 @@
         "تدريب",
         "training"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "payroll-labour"
+      ]
     },
     {
       "id": "OPS-023",
@@ -1642,7 +2210,10 @@
         "محضر اجتماع",
         "minutes"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "service-ops"
+      ]
     },
     {
       "id": "OPS-024",
@@ -1656,7 +2227,10 @@
         "البريد الإلكتروني",
         "البريد الوارد"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "pdpl-privacy"
+      ]
     },
     {
       "id": "OPS-025",
@@ -1669,7 +2243,10 @@
         "حجز موعد",
         "calendar"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "service-ops"
+      ]
     },
     {
       "id": "OPS-026",
@@ -1681,7 +2258,10 @@
         "إدخال البيانات",
         "data entry"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "workflow-automation"
+      ]
     },
     {
       "id": "OPS-027",
@@ -1693,7 +2273,10 @@
         "بيانات مكررة",
         "deduplication"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "workflow-automation"
+      ]
     },
     {
       "id": "OPS-028",
@@ -1706,7 +2289,10 @@
         "ربط النظام",
         "integration"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "workflow-automation"
+      ]
     },
     {
       "id": "OPS-029",
@@ -1719,7 +2305,10 @@
         "توفر النظام",
         "uptime"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "workflow-automation"
+      ]
     },
     {
       "id": "OPS-030",
@@ -1732,7 +2321,10 @@
         "عطل",
         "incident"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "service-ops"
+      ]
     },
     {
       "id": "OPS-031",
@@ -1744,7 +2336,10 @@
         "صلاحيات",
         "access review"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "fraud-controls"
+      ]
     },
     {
       "id": "OPS-032",
@@ -1757,7 +2352,10 @@
         "أصول تقنية",
         "it asset"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "service-ops"
+      ]
     },
     {
       "id": "OPS-033",
@@ -1769,7 +2367,10 @@
         "فحص الجودة",
         "quality inspection"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "procurement-supply"
+      ]
     },
     {
       "id": "OPS-034",
@@ -1781,7 +2382,10 @@
         "السلامة المهنية",
         "hse"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "service-ops"
+      ]
     },
     {
       "id": "OPS-035",
@@ -1794,7 +2398,10 @@
         "انبعاثات",
         "esg"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "service-ops"
+      ]
     },
     {
       "id": "OPS-036",
@@ -1807,7 +2414,10 @@
         "عطاء",
         "rfp"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "contracts-commercial"
+      ]
     },
     {
       "id": "OPS-037",
@@ -1819,7 +2429,11 @@
         "أمر بيع",
         "sales order"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "procurement-supply",
+        "crm-leads"
+      ]
     },
     {
       "id": "OPS-038",
@@ -1831,7 +2445,11 @@
         "عرض سعر",
         "quotation"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "procurement-supply",
+        "crm-leads"
+      ]
     },
     {
       "id": "OPS-039",
@@ -1843,7 +2461,11 @@
         "عميل جديد",
         "customer onboarding"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "aml-kyc",
+        "crm-leads"
+      ]
     },
     {
       "id": "OPS-040",
@@ -1856,7 +2478,10 @@
         "انتهاء العقد",
         "renewal"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "contracts-commercial"
+      ]
     },
     {
       "id": "OPS-041",
@@ -1869,7 +2494,10 @@
         "حفظ السجلات",
         "records"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "pdpl-privacy"
+      ]
     },
     {
       "id": "OPS-042",
@@ -1881,7 +2509,10 @@
         "ترجمة",
         "translation"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "legal-translation"
+      ]
     },
     {
       "id": "OPS-043",
@@ -1894,7 +2525,10 @@
         "تقرير أسبوعي",
         "scheduled report"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "workflow-automation"
+      ]
     },
     {
       "id": "OPS-044",
@@ -1906,7 +2540,11 @@
         "مؤشرات الأداء",
         "kpi"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "service-ops",
+        "executive-briefing"
+      ]
     },
     {
       "id": "OPS-045",
@@ -1919,7 +2557,10 @@
         "اختناق",
         "process mining"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "workflow-automation"
+      ]
     },
     {
       "id": "OPS-046",
@@ -1932,7 +2573,10 @@
         "تجربة",
         "sandbox"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "workflow-automation"
+      ]
     },
     {
       "id": "OPS-047",
@@ -1945,7 +2589,10 @@
         "اعتماد",
         "approval"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "workflow-automation"
+      ]
     },
     {
       "id": "OPS-048",
@@ -1957,7 +2604,11 @@
         "إشعار",
         "notification"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "workflow-automation",
+        "executive-briefing"
+      ]
     },
     {
       "id": "OPS-049",
@@ -1969,7 +2620,11 @@
         "الرئيس التنفيذي للعمليات",
         "coo"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "service-ops",
+        "executive-briefing"
+      ]
     },
     {
       "id": "MKT-001",
@@ -1984,7 +2639,11 @@
         "إعلانات",
         "ad campaign"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "ad-compliance",
+        "performance-marketing"
+      ]
     },
     {
       "id": "MKT-002",
@@ -1998,7 +2657,11 @@
         "كتابة إعلان",
         "copywriting"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "legal-translation",
+        "content-bilingual"
+      ]
     },
     {
       "id": "MKT-003",
@@ -2013,7 +2676,11 @@
         "social media",
         "التواصل الاجتماعي"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "ad-compliance",
+        "content-bilingual"
+      ]
     },
     {
       "id": "MKT-004",
@@ -2026,7 +2693,10 @@
         "تقويم المحتوى",
         "content calendar"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "content-bilingual"
+      ]
     },
     {
       "id": "MKT-005",
@@ -2041,7 +2711,10 @@
         "roas",
         "google ads"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "performance-marketing"
+      ]
     },
     {
       "id": "MKT-006",
@@ -2055,7 +2728,10 @@
         "مجلس الإمارات للإعلام",
         "advertiser permit"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "ad-compliance"
+      ]
     },
     {
       "id": "MKT-007",
@@ -2068,7 +2744,10 @@
         "مؤثرين",
         "influencer"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "ad-compliance"
+      ]
     },
     {
       "id": "MKT-008",
@@ -2082,7 +2761,11 @@
         "بريد تسويقي",
         "newsletter"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "pdpl-privacy",
+        "content-bilingual"
+      ]
     },
     {
       "id": "MKT-009",
@@ -2096,7 +2779,10 @@
         "هوية بصرية",
         "creative brief"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "content-bilingual"
+      ]
     },
     {
       "id": "MKT-010",
@@ -2109,7 +2795,10 @@
         "ظهور الموقع",
         "seo"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "performance-marketing"
+      ]
     },
     {
       "id": "MKT-011",
@@ -2122,7 +2811,11 @@
         "عميل محتمل",
         "leads"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "pdpl-privacy",
+        "crm-leads"
+      ]
     },
     {
       "id": "MKT-012",
@@ -2135,7 +2828,11 @@
         "جاهزية الشراء",
         "lead scoring"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "performance-marketing",
+        "crm-leads"
+      ]
     },
     {
       "id": "MKT-013",
@@ -2149,7 +2846,10 @@
         "دراسة السوق",
         "competitor"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "performance-marketing"
+      ]
     },
     {
       "id": "MKT-014",
@@ -2163,7 +2863,10 @@
         "جيتكس",
         "event"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "ad-compliance"
+      ]
     },
     {
       "id": "MKT-015",
@@ -2177,7 +2880,10 @@
         "مراجعات جوجل",
         "reviews"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "content-bilingual"
+      ]
     },
     {
       "id": "MKT-016",
@@ -2192,7 +2898,11 @@
         "مهرجان دبي للتسوق",
         "promotion"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "ad-compliance",
+        "content-bilingual"
+      ]
     },
     {
       "id": "MKT-017",
@@ -2205,7 +2915,11 @@
         "تجربة العميل",
         "customer journey"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "performance-marketing",
+        "crm-leads"
+      ]
     },
     {
       "id": "MKT-018",
@@ -2218,7 +2932,11 @@
         "نقاط الولاء",
         "loyalty"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "content-bilingual",
+        "crm-leads"
+      ]
     },
     {
       "id": "MKT-019",
@@ -2231,7 +2949,10 @@
         "تقرير الحملة",
         "marketing report"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "performance-marketing"
+      ]
     },
     {
       "id": "MKT-020",
@@ -2243,7 +2964,10 @@
         "مدير التسويق",
         "cmo"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "executive-briefing"
+      ]
     },
     {
       "id": "RE-001",
@@ -2257,7 +2981,10 @@
         "عقد إيجار",
         "ejari"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "tenancy-dubai"
+      ]
     },
     {
       "id": "RE-002",
@@ -2271,7 +2998,10 @@
         "ريرا",
         "rera"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "tenancy-dubai"
+      ]
     },
     {
       "id": "RE-003",
@@ -2285,7 +3015,10 @@
         "إيجار متأخر",
         "rent collection"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "tenancy-dubai"
+      ]
     },
     {
       "id": "RE-004",
@@ -2298,7 +3031,10 @@
         "تجديد عقد المستأجر",
         "lease renewal"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "tenancy-dubai"
+      ]
     },
     {
       "id": "RE-005",
@@ -2311,7 +3047,10 @@
         "إشعار إخلاء",
         "eviction"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "tenancy-dubai"
+      ]
     },
     {
       "id": "RE-006",
@@ -2325,7 +3064,10 @@
         "بلاغ المستأجر",
         "maintenance request"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "tenancy-dubai"
+      ]
     },
     {
       "id": "RE-007",
@@ -2338,7 +3080,11 @@
         "جمعية الملاك",
         "service charge"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "uae-vat",
+        "property-transactions"
+      ]
     },
     {
       "id": "RE-008",
@@ -2352,7 +3098,10 @@
         "dld",
         "title deed"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "property-transactions"
+      ]
     },
     {
       "id": "RE-009",
@@ -2366,7 +3115,10 @@
         "off-plan",
         "escrow"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "property-transactions"
+      ]
     },
     {
       "id": "RE-010",
@@ -2379,7 +3131,10 @@
         "تقييم العقار",
         "property valuation"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "property-transactions"
+      ]
     },
     {
       "id": "RE-011",
@@ -2393,7 +3148,10 @@
         "بيوت",
         "listing"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "crm-leads"
+      ]
     },
     {
       "id": "RE-012",
@@ -2406,7 +3164,10 @@
         "طلب استئجار",
         "tenant screening"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "aml-kyc"
+      ]
     },
     {
       "id": "RE-013",
@@ -2419,7 +3180,10 @@
         "معاينة عقار",
         "viewing"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "crm-leads"
+      ]
     },
     {
       "id": "RE-014",
@@ -2433,7 +3197,11 @@
         "وحدات شاغرة",
         "occupancy"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "ifrs-2027",
+        "property-transactions"
+      ]
     },
     {
       "id": "RE-015",
@@ -2447,7 +3215,10 @@
         "عمولة",
         "brokerage"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "property-transactions"
+      ]
     },
     {
       "id": "RE-016",
@@ -2461,7 +3232,10 @@
         "فاتورة الخدمات",
         "dewa"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "tenancy-dubai"
+      ]
     },
     {
       "id": "RE-017",
@@ -2474,7 +3248,11 @@
         "تقرير المالك",
         "owner statement"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "uae-vat",
+        "property-transactions"
+      ]
     },
     {
       "id": "RE-018",
@@ -2487,7 +3265,10 @@
         "مستثمر عقاري",
         "golden visa"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "property-transactions"
+      ]
     },
     {
       "id": "RE-019",
@@ -2500,7 +3281,10 @@
         "وثيقة تأمين المبنى",
         "property insurance"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "property-transactions"
+      ]
     },
     {
       "id": "RE-020",
@@ -2513,7 +3297,11 @@
         "محفظة عقارية",
         "portfolio"
       ],
-      "engine": "cloud"
+      "engine": "cloud",
+      "skills": [
+        "executive-briefing",
+        "property-transactions"
+      ]
     }
   ]
 }

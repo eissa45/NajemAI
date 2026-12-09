@@ -220,12 +220,7 @@ class ChatController extends Controller
             $task,
         ];
 
-        if ($agents !== []) {
-            $lines[] = "\nوكلاء نجم المكلّفون بهذا الطلب — أجب بخبرتهم:";
-            foreach ($agents as $agent) {
-                $lines[] = '- '.($agent['name_ar'] ?? $agent['id']).(isset($agent['description_ar']) ? ': '.$agent['description_ar'] : '');
-            }
-        }
+        array_push($lines, ...$this->catalog->briefLines($agents));
 
         if ($sources !== []) {
             $lines[] = "\nمصادر من ملفات المنشأة والمرفقات (مرقمة):";
