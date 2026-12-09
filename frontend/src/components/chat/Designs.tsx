@@ -147,16 +147,16 @@ export function DesignGallery({ kind }: { kind: 'slides' | 'documents' }) {
                 )}
               </span>
               <span className="flex items-center gap-1.5 px-1">
-                <span className="min-w-0 flex-1 truncate text-sm font-semibold text-ink">{theme.name}</span>
+                <span className="min-w-0 flex-1 truncate text-sm font-semibold text-ink">{t(theme.name, theme.name_en)}</span>
                 {on && <Check className="h-4 w-4 shrink-0 text-accent" aria-hidden />}
               </span>
-              <span className="-mt-1 truncate px-1 pb-1 text-xs text-mist">{theme.use}</span>
+              <span className="-mt-1 truncate px-1 pb-1 text-xs text-mist">{t(theme.use, theme.use_en)}</span>
             </button>
           );
         })}
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-mist">
-        <span>{t(`نزّل «${current.name}» نموذجاً جاهزاً للتعديل:`, `Download "${current.name}" as a ready template to edit:`)}</span>
+        <span>{t(`نزّل «${current.name}» نموذجاً جاهزاً للتعديل:`, `Download "${current.name_en}" as a ready template to edit:`)}</span>
         <ExportButtons kind={kind} content={kind === 'slides' ? SAMPLE_DECK : SAMPLE_DOCUMENT} />
       </div>
     </section>
@@ -176,7 +176,7 @@ export function DesignSelect({ kind }: { kind: 'slides' | 'documents' }) {
         onChange={event => choose(kind, event.target.value)}
         className="cursor-pointer bg-transparent text-ink focus:outline-none"
       >
-        {themes.map(t => <option key={t.id} value={t.id} className="bg-abyss">{t.name}</option>)}
+        {themes.map(th => <option key={th.id} value={th.id} className="bg-abyss">{t(th.name, th.name_en)}</option>)}
       </select>
     </label>
   );

@@ -41,7 +41,19 @@ export async function downloadPptx(slides: Slide[], theme: SlideTheme, title: st
   pptx.title = title;
   const none = { type: 'none' as const };
   const stroke = (color?: string, lw?: number) => (color ? { color: hex(color), width: lw ?? 1 } : none);
-  const fill = (color?: string) => (color ? { color: hex(color) } : { type: 'none' as const });
+  const fill = (color?: string, alpha?: number) =>
+    color ? { color: hex(color), ...(alpha !== undefined ? { transparency: Math.round((1 - alpha) * 100) } : {}) } : { type: 'none' as const };
+
+  // Photographs go into the file itself, read once each.
+  const images = new Map<string, string>();
+  for (const src of new Set(slides.flatMap((_, i) => scene(theme, slides, i)).flatMap(el => (el.t === 'image' ? [el.src] : [])))) {
+    const blob = await (await fetch(src)).blob();
+    images.set(src, await new Promise<string>(resolve => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.readAsDataURL(blob);
+    }));
+  }
 
   slides.forEach((s, index) => {
     const slide = pptx.addSlide();
@@ -49,8 +61,36 @@ export async function downloadPptx(slides: Slide[], theme: SlideTheme, title: st
     for (const el of scene(theme, slides, index)) {
       if (el.t === 'rect' || el.t === 'ellipse') {
         slide.addShape(el.t === 'rect' ? pptx.ShapeType.rect : pptx.ShapeType.ellipse, {
-          x: el.x, y: el.y, w: el.w, h: el.h, fill: fill(el.fill) as never, line: stroke(el.line, el.lw) as never,
+          x: el.x, y: el.y, w: el.w, h: el.h, fill: fill(el.fill, el.t === 'rect' ? el.alpha : undefined) as never, line: stroke(el.line, el.lw) as never,
         });
+      } else if (el.t === 'image') {
+        const data = images.get(el.src);
+        // x/y/w/h give the picture's own 16:9 shape; sizing crops it to the box.
+        if (data) slide.addImage({ data, x: el.x, y: el.y, w: 16, h: 9, sizing: { type: 'cover', w: el.w, h: el.h } });
+      } else if (el.t === 'fade') {
+        // pptxgenjs has no transparent gradient, so the fade is built from nested layers that all
+        // start at the strong edge; layers that touch side by side would show a line at each seam.
+        const n = 32;
+        const strongFirst = el.from >= el.to;
+        const lo = Math.min(el.from, el.to);
+        const hi = Math.max(el.from, el.to);
+        const span = el.dir === 'x' ? el.w : el.h;
+        let rest = 1;
+        const layers: { len: number; a: number }[] = [];
+        for (let k = n - 1; k >= 0; k--) {
+          const target = hi - ((hi - lo) * (k + 0.5)) / n; // opacity wanted k steps from the strong edge
+          const a = Math.max(0, 1 - (1 - target) / rest);
+          rest *= 1 - a;
+          layers.push({ len: (span * (k + 1)) / n, a });
+        }
+        for (const { len, a } of layers) {
+          if (a <= 0.002) continue;
+          const start = strongFirst ? 0 : span - len;
+          const box = el.dir === 'x'
+            ? { x: el.x + start, y: el.y, w: len, h: el.h }
+            : { x: el.x, y: el.y + start, w: el.w, h: len };
+          slide.addShape(pptx.ShapeType.rect, { ...box, fill: fill(el.color, a) as never, line: none as never });
+        }
       } else if (el.t === 'line') {
         slide.addShape(pptx.ShapeType.line, {
           x: Math.min(el.x1, el.x2), y: Math.min(el.y1, el.y2), w: Math.abs(el.x2 - el.x1), h: Math.abs(el.y2 - el.y1),
@@ -217,6 +257,12 @@ async function printFrame(content: ReactElement, pageCss: string, title: string)
   const root = createRoot(doc.getElementById('root')!);
   flushSync(() => root.render(content));
   await doc.fonts.ready;
+  // Wait for the photographs of the designs, or the printed page can come out without them.
+  await Promise.all([...doc.querySelectorAll('image')].map(img => new Promise(resolve => {
+    const pic = new Image();
+    pic.onload = pic.onerror = resolve;
+    pic.src = img.getAttribute('href') ?? '';
+  })));
   await new Promise(resolve => setTimeout(resolve, 150));
 
   const done = () => {

@@ -26,7 +26,24 @@ function ShapeView({ el }: { el: El }) {
   const stroke = (color?: string, lw?: number) => (color ? { stroke: color, strokeWidth: (lw ?? 1) / 72 } : { stroke: 'none' });
   switch (el.t) {
     case 'rect':
-      return <rect x={el.x} y={el.y} width={el.w} height={el.h} fill={el.fill ?? 'none'} {...stroke(el.line, el.lw)} />;
+      return <rect x={el.x} y={el.y} width={el.w} height={el.h} fill={el.fill ?? 'none'} fillOpacity={el.alpha} {...stroke(el.line, el.lw)} />;
+    case 'image':
+      return <image href={el.src} x={el.x} y={el.y} width={el.w} height={el.h} preserveAspectRatio="xMidYMid slice" />;
+    case 'fade': {
+      // Same settings, same gradient, so a shared id across slides is harmless.
+      const id = `fade-${el.color.slice(1)}-${el.from}-${el.to}-${el.dir}`.replace(/./g, '_');
+      return (
+        <g>
+          <defs>
+            <linearGradient id={id} x1="0" y1="0" x2={el.dir === 'x' ? 1 : 0} y2={el.dir === 'y' ? 1 : 0}>
+              <stop offset="0" stopColor={el.color} stopOpacity={el.from} />
+              <stop offset="1" stopColor={el.color} stopOpacity={el.to} />
+            </linearGradient>
+          </defs>
+          <rect x={el.x} y={el.y} width={el.w} height={el.h} fill={`url(#${id})`} />
+        </g>
+      );
+    }
     case 'ellipse':
       return <ellipse cx={el.x + el.w / 2} cy={el.y + el.h / 2} rx={el.w / 2} ry={el.h / 2} fill={el.fill ?? 'none'} {...stroke(el.line, el.lw)} />;
     case 'line':

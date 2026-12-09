@@ -17,7 +17,11 @@ export const H = 7.5;
 type Pt = [number, number];
 
 export type El =
-  | { t: 'rect'; x: number; y: number; w: number; h: number; fill?: string; line?: string; lw?: number }
+  | { t: 'rect'; x: number; y: number; w: number; h: number; fill?: string; line?: string; lw?: number; alpha?: number }
+  /** A photograph from /public, cropped to fill its box. */
+  | { t: 'image'; x: number; y: number; w: number; h: number; src: string }
+  /** A colour that fades from one opacity to another across its box, to lay text over a photograph. */
+  | { t: 'fade'; x: number; y: number; w: number; h: number; color: string; from: number; to: number; dir: 'x' | 'y' }
   | { t: 'ellipse'; x: number; y: number; w: number; h: number; fill?: string; line?: string; lw?: number }
   | { t: 'line'; x1: number; y1: number; x2: number; y2: number; color: string; lw: number }
   | { t: 'poly'; pts: Pt[]; fill?: string; line?: string; lw?: number; open?: boolean }
@@ -38,6 +42,9 @@ export interface SlideDesign {
   name: string;
   /** One line on where it suits. */
   use: string;
+  /** The name and line shown on /en. */
+  name_en: string;
+  use_en: string;
   bg: string;
   ink: string;
   text: string;
@@ -320,6 +327,7 @@ const M = 0.7;
 export const SLIDE_DESIGNS: SlideDesign[] = [
   {
     id: 'ledger', name: 'تقرير الأداء', use: 'للتقارير الفصلية والسنوية',
+    name_en: 'Performance report', use_en: 'For quarterly and annual reports',
     bg: '#F5F0E8', ink: '#2A1A18', text: '#3D2C28', muted: '#85756B', accent: '#8E1B2E', rule: '#D6C9BA', surface: '#EDE4D8',
     serif: true, stat: 'rule', statValue: '#2A1A18', column: 'topline', marker: 'square',
     cover: c => {
@@ -348,6 +356,7 @@ export const SLIDE_DESIGNS: SlideDesign[] = [
   },
   {
     id: 'wayfinding', name: 'المسار الأزرق', use: 'للجهات والخدمات والمراجعات',
+    name_en: 'Blue route', use_en: 'For government services and reviews',
     bg: '#FFFFFF', ink: '#0F2A66', text: '#2A3A5C', muted: '#64739A', accent: '#1F56E0', rule: '#D5DDEE', surface: '#F1F4FB',
     serif: false, stat: 'topline', statValue: '#0F2A66', column: 'card', marker: 'square',
     cover: c => {
@@ -376,6 +385,7 @@ export const SLIDE_DESIGNS: SlideDesign[] = [
   },
   {
     id: 'redblack', name: 'الأحمر والأسود', use: 'لخطط الأعمال والتشغيل',
+    name_en: 'Red and black', use_en: 'For business and operating plans',
     bg: '#151518', ink: '#FFFFFF', text: '#D9D9DE', muted: '#8E8E98', accent: '#E5483C', rule: '#34343A', surface: '#202026',
     serif: false, stat: 'slash', statValue: '#E5483C', column: 'card', marker: 'dash',
     cover: c => {
@@ -400,6 +410,7 @@ export const SLIDE_DESIGNS: SlideDesign[] = [
   },
   {
     id: 'magazine', name: 'المجلة', use: 'للتسويق والتقارير العامة',
+    name_en: 'Magazine', use_en: 'For marketing and general reports',
     bg: '#F1ECE2', ink: '#161616', text: '#2E2B27', muted: '#6E675D', accent: '#C8372A', rule: '#CFC6B6', surface: '#E8E1D3',
     serif: false, stat: 'rule', statValue: '#161616', column: 'topline', marker: 'square',
     cover: c => {
@@ -442,6 +453,7 @@ export const SLIDE_DESIGNS: SlideDesign[] = [
   },
   {
     id: 'dunes', name: 'الكثبان', use: 'للمبادرات والأثر المجتمعي',
+    name_en: 'Dunes', use_en: 'For initiatives and community impact',
     bg: '#FFFFFF', ink: '#17324D', text: '#2B4157', muted: '#5C6F83', accent: '#2F7FC1', rule: '#D3E0EC', surface: '#EEF5FB',
     serif: false, stat: 'rule', statValue: '#17324D', column: 'topline', marker: 'dot',
     cover: c => {
@@ -470,6 +482,7 @@ export const SLIDE_DESIGNS: SlideDesign[] = [
   },
   {
     id: 'ebony', name: 'الأبنوس', use: 'للاستثمار والاستراتيجية',
+    name_en: 'Ebony', use_en: 'For investment and strategy',
     bg: '#ECEBE8', ink: '#1C1C1E', text: '#33332F', muted: '#74736E', accent: '#A8843A', rule: '#C9C6BE', surface: '#E2E0DB',
     serif: true, stat: 'rule', statValue: '#A8843A', column: 'rule', marker: 'dash',
     cover: c => {
@@ -497,6 +510,7 @@ export const SLIDE_DESIGNS: SlideDesign[] = [
   },
   {
     id: 'moss', name: 'أخضر الطحلب', use: 'للتحول والتدريب',
+    name_en: 'Moss green', use_en: 'For transformation and training',
     bg: '#FFFFFF', ink: '#1E3A2B', text: '#2F4A3B', muted: '#6D7E73', accent: '#2E7D4F', rule: '#CFDDD3', surface: '#F1F6F2',
     serif: true, stat: 'rule', statValue: '#2E7D4F', column: 'topline', marker: 'dot',
     cover: c => {
@@ -531,6 +545,7 @@ export const SLIDE_DESIGNS: SlideDesign[] = [
   },
   {
     id: 'navy', name: 'الليل الأزرق', use: 'للتدريب والعروض التقنية',
+    name_en: 'Midnight blue', use_en: 'For training and technical talks',
     bg: '#0E1A2B', ink: '#FFFFFF', text: '#C9D4E4', muted: '#7F8DA3', accent: '#5AA9FF', rule: '#22344D', surface: '#14243A',
     serif: false, stat: 'topline', statValue: '#5AA9FF', column: 'card', marker: 'square',
     cover: c => {
@@ -574,6 +589,7 @@ export const SLIDE_DESIGNS: SlideDesign[] = [
   },
   {
     id: 'sadu', name: 'السدو', use: 'للهوية والتراث والفعاليات',
+    name_en: 'Sadu', use_en: 'For identity, heritage and events',
     bg: '#FAF6EF', ink: '#241512', text: '#3B2A24', muted: '#7D6A5E', accent: '#8C1C24', rule: '#E2D6C6', surface: '#F2E9DC',
     serif: true, stat: 'rule', statValue: '#8C1C24', column: 'topline', marker: 'square',
     cover: c => {
@@ -595,6 +611,7 @@ export const SLIDE_DESIGNS: SlideDesign[] = [
   },
   {
     id: 'aqua', name: 'الفيروزي', use: 'للمبادرات والخدمات الصحية',
+    name_en: 'Turquoise', use_en: 'For initiatives and health services',
     bg: '#F4FAF9', ink: '#0D3B3A', text: '#28504E', muted: '#5F7F7C', accent: '#0E8C86', rule: '#CFE6E3', surface: '#E3F3F1',
     serif: false, stat: 'topline', statValue: '#0E8C86', column: 'card', marker: 'dot',
     cover: c => {
@@ -620,6 +637,7 @@ export const SLIDE_DESIGNS: SlideDesign[] = [
   },
   {
     id: 'blueprint', name: 'المخطط الهندسي', use: 'للمشاريع والبنية والتقنية',
+    name_en: 'Blueprint', use_en: 'For projects, infrastructure and tech',
     bg: '#0C2D4F', ink: '#FFFFFF', text: '#CFE0F2', muted: '#86A3C2', accent: '#F5B83D', rule: '#21507E', surface: '#123A62',
     serif: false, stat: 'topline', statValue: '#F5B83D', column: 'card', marker: 'square',
     cover: c => {
@@ -649,6 +667,7 @@ export const SLIDE_DESIGNS: SlideDesign[] = [
   },
   {
     id: 'coral', name: 'المرجان', use: 'للعلامات التجارية وإطلاق المنتجات',
+    name_en: 'Coral', use_en: 'For brands and product launches',
     bg: '#FFF8F3', ink: '#2B1712', text: '#45302A', muted: '#8A7268', accent: '#E2553F', rule: '#F0DCD2', surface: '#FBEAE1',
     serif: false, stat: 'slash', statValue: '#E2553F', column: 'rule', marker: 'dash',
     cover: c => {
@@ -673,6 +692,7 @@ export const SLIDE_DESIGNS: SlideDesign[] = [
   },
   {
     id: 'ink', name: 'الحبر', use: 'للعروض الرسمية المختصرة',
+    name_en: 'Ink', use_en: 'For short formal presentations',
     bg: '#FFFFFF', ink: '#0A0A0A', text: '#262626', muted: '#6B6B6B', accent: '#0A0A0A', rule: '#DADADA', surface: '#F3F3F3',
     serif: false, stat: 'rule', statValue: '#0A0A0A', column: 'topline', marker: 'square',
     cover: c => {
@@ -697,6 +717,7 @@ export const SLIDE_DESIGNS: SlideDesign[] = [
   },
   {
     id: 'lulu', name: 'اللؤلؤ', use: 'للشركات والعروض التعريفية',
+    name_en: 'Pearl', use_en: 'For company profiles and introductions',
     bg: '#F6F3F9', ink: '#2A1F3D', text: '#3E3452', muted: '#776D88', accent: '#6B4FA0', rule: '#DCD3E8', surface: '#EDE7F4',
     serif: true, stat: 'rule', statValue: '#6B4FA0', column: 'card', marker: 'dot',
     cover: c => {
@@ -752,6 +773,112 @@ function grid(color: string): El[] {
   for (let y = 0.5; y < H; y += 0.5) els.push({ t: 'line', x1: 0, y1: y, x2: W, y2: y, color, lw: 0.5 });
   return els;
 }
+
+/* ---------- designs on photographs ---------- */
+
+/*
+ * Covers set on photographs made for Najem with Runway (public/assets/designs/*.jpg, 1920 × 1080).
+ * The text sits on the calm side of each picture, over a fade in the design's own colour, so it
+ * stays readable; inner slides keep a strip of the same picture beside the content.
+ */
+type Side = 'left' | 'right' | 'top';
+interface Photo {
+  id: string; name: string; use: string; name_en: string; use_en: string;
+  src: string; side: Side; dark: boolean;
+  bg: string; ink: string; text: string; muted: string; accent: string; rule: string; surface: string;
+  serif?: boolean;
+}
+
+const PHOTOS: Photo[] = [
+  {
+    id: 'horizon', name: 'الأفق', use: 'للرؤية والخطط الاستراتيجية', name_en: 'Horizon', use_en: 'For vision and strategic plans',
+    src: '/assets/designs/skyline.jpg', side: 'top', dark: true,
+    bg: '#14161F', ink: '#FFFFFF', text: '#DAD5CE', muted: '#9C96A2', accent: '#E3B36B', rule: '#2D303C', surface: '#1C1F2A',
+  },
+  {
+    id: 'waterfront', name: 'الواجهة البحرية', use: 'للشركات والمشاريع العقارية', name_en: 'Waterfront', use_en: 'For companies and real estate projects',
+    src: '/assets/designs/lavender.jpg', side: 'right', dark: false,
+    bg: '#F7F4FB', ink: '#2B2140', text: '#463C5A', muted: '#7A7090', accent: '#6F4FC2', rule: '#E2DAEE', surface: '#EFE9F7',
+  },
+  {
+    id: 'executive', name: 'المكتب التنفيذي', use: 'للقيادة ومجالس الإدارة', name_en: 'Executive office', use_en: 'For leadership and board meetings',
+    src: '/assets/designs/office.jpg', side: 'left', dark: true, serif: true,
+    bg: '#121012', ink: '#FFFFFF', text: '#DAD3CC', muted: '#988E86', accent: '#E0A458', rule: '#2E2925', surface: '#1C1917',
+  },
+  {
+    id: 'command', name: 'مركز القيادة', use: 'للذكاء الاصطناعي والتحول الرقمي', name_en: 'Command centre', use_en: 'For AI and digital transformation',
+    src: '/assets/designs/command.jpg', side: 'left', dark: true,
+    bg: '#0A1220', ink: '#FFFFFF', text: '#C8D4E7', muted: '#8090A8', accent: '#4FD1E8', rule: '#1E2C44', surface: '#111C30',
+  },
+  {
+    id: 'spheres', name: 'الكرات الزجاجية', use: 'للمنتجات والخدمات المالية', name_en: 'Glass spheres', use_en: 'For products and financial services',
+    src: '/assets/designs/spheres.jpg', side: 'left', dark: false,
+    bg: '#F5F8FC', ink: '#14233F', text: '#33425E', muted: '#6B7891', accent: '#2F6FD6', rule: '#DCE5F1', surface: '#EAF0F8',
+  },
+  {
+    id: 'nightcity', name: 'المدينة ليلاً', use: 'للنتائج والتقارير التنفيذية', name_en: 'City at night', use_en: 'For results and executive reports',
+    src: '/assets/designs/night.jpg', side: 'top', dark: true,
+    bg: '#0B1424', ink: '#FFFFFF', text: '#CAD3E3', muted: '#808CA2', accent: '#F2B65A', rule: '#1F2C42', surface: '#122036',
+  },
+  {
+    id: 'dawn', name: 'فجر الصحراء', use: 'للمبادرات الوطنية والسياحة', name_en: 'Desert dawn', use_en: 'For national initiatives and tourism',
+    src: '/assets/designs/dawn.jpg', side: 'top', dark: false, serif: true,
+    bg: '#F8F1E7', ink: '#3A2417', text: '#583F2E', muted: '#8C7462', accent: '#A85A26', rule: '#E8D9C6', surface: '#F1E5D5',
+  },
+  {
+    id: 'bronze', name: 'البرونز', use: 'للاستثمار والمالية', name_en: 'Bronze', use_en: 'For investment and finance',
+    src: '/assets/designs/bronze.jpg', side: 'left', dark: true, serif: true,
+    bg: '#0F0E0D', ink: '#FFFFFF', text: '#D8D1C8', muted: '#91887E', accent: '#C9A15B', rule: '#2A2724', surface: '#191715',
+  },
+];
+
+/** The photographs the designs use, so a file can load them before it is built. */
+export const DESIGN_IMAGES = PHOTOS.map(p => p.src);
+
+function photoDesigns(): SlideDesign[] {
+  return PHOTOS.map(p => ({
+    id: p.id, name: p.name, use: p.use, name_en: p.name_en, use_en: p.use_en,
+    bg: p.bg, ink: p.ink, text: p.text, muted: p.muted, accent: p.accent, rule: p.rule, surface: p.surface,
+    serif: !!p.serif, stat: 'topline', statValue: p.accent, column: p.dark ? 'card' : 'topline', marker: 'dot',
+    cover: c => {
+      const { d } = c;
+      const els: El[] = [{ t: 'image', x: 0, y: 0, w: W, h: H, src: p.src }];
+      if (p.side === 'top') {
+        els.push({ t: 'fade', x: 0, y: 0, w: W, h: 4.6, color: p.bg, from: p.dark ? 0.9 : 0.92, to: 0, dir: 'y' });
+        const stack = coverStack(c, { x: M + 0.2, w: W - 2 * M - 0.4, kickerY: 0.7, titleY: 1.1, titleH: 1.75, max: 46 }, { title: d.ink, sub: d.text });
+        els.push({ t: 'rect', x: W - M - 1.0, y: 0.55, w: 0.8, h: 0.05, fill: d.accent }, ...stack.els);
+        if (c.stats.length) {
+          els.push({ t: 'rect', x: 0, y: H - 1.55, w: W, h: 1.55, fill: p.bg, alpha: 0.82 });
+          els.push(...statsRow(c, { x: M + 0.2, y: H - 1.35, w: W - 2 * M - 0.4, h: 1.15 }));
+        }
+        return els;
+      }
+      const tw = 5.9;
+      const tx = p.side === 'left' ? M : W - M - tw;
+      els.push(p.side === 'left'
+        ? { t: 'fade', x: 0, y: 0, w: 8.6, h: H, color: p.bg, from: 0.94, to: 0, dir: 'x' }
+        : { t: 'fade', x: W - 8.6, y: 0, w: 8.6, h: H, color: p.bg, from: 0, to: 0.94, dir: 'x' });
+      const stack = coverStack(c, { x: tx, w: tw, kickerY: 1.25, titleY: 1.75, titleH: 2.5, max: 44 }, { title: d.ink, sub: d.text });
+      els.push({ t: 'rect', x: tx + tw - 0.8, y: 1.05, w: 0.8, h: 0.05, fill: d.accent }, ...stack.els);
+      if (c.stats.length) els.push(...statsRow(c, { x: tx, y: Math.max(stack.end + 0.45, 5.15), w: tw, h: 1.4 }));
+      return els;
+    },
+    page: c => {
+      const strip = 3.0;
+      return {
+        els: [
+          { t: 'image', x: 0, y: 0, w: strip, h: H, src: p.src },
+          { t: 'fade', x: strip - 1.4, y: 0, w: 1.4, h: H, color: p.bg, from: 0, to: 1, dir: 'x' },
+          { t: 'rect', x: strip + 0.55, y: 0.45, w: 0.6, h: 0.05, fill: c.d.accent },
+          ...runningFoot(c, 6.95, c.d.muted, strip + 0.55),
+        ],
+        body: { x: strip + 0.55, y: 0.7, w: W - M - strip - 0.55, h: 5.95 },
+      };
+    },
+  }));
+}
+
+SLIDE_DESIGNS.push(...photoDesigns());
 
 /** Designs offered before 9 December 2026, kept so a saved choice still opens a close match. */
 const RENAMED: Record<string, string> = { night: 'navy', creek: 'wayfinding', oasis: 'moss', pearl: 'magazine' };
