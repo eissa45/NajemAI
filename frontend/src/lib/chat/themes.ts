@@ -38,6 +38,8 @@ export interface DocTheme {
   /** A thin accent strip across the top when the document has no title. */
   strip: boolean;
   serif: boolean;
+  /** A photograph across the top of the first page, above the title (public/assets/designs). */
+  image?: string;
 }
 
 type DocBase = Omit<DocTheme, 'surface' | 'banded' | 'titleAlign' | 'titleRule' | 'compact' | 'headingStyle' | 'strip' | 'serif'> & { surface?: string };
@@ -99,6 +101,34 @@ export const DOC_THEMES: DocTheme[] = [
     paper: '#FFFFFF', title: '#3E2A78', heading: '#5A3FA0', text: '#2A2438', muted: '#746C86', accent: '#6B4FA0', band: '#EFEAF8', onBand: '#3E2A78',
     surface: '#F3EFFA',
   }, { banded: true, headingStyle: 'tint', serif: true }),
+  doc({
+    id: 'capital-doc', name: 'العاصمة', use: 'للتقارير الاستثمارية',
+    name_en: 'Capital', use_en: 'For investment reports',
+    paper: '#FFFFFF', title: '#FFFFFF', heading: '#24375A', text: '#2B3447', muted: '#6F7885', accent: '#C74257', band: '#24375A', onBand: '#FFFFFF',
+  }, { banded: true, titleRule: 'thick', headingStyle: 'underline', image: '/assets/designs/capital.jpg' }),
+  doc({
+    id: 'resort-doc', name: 'الضيافة', use: 'لعروض الفنادق والمشاريع',
+    name_en: 'Hospitality', use_en: 'For hotel and project proposals',
+    paper: '#FFFFFF', title: '#24375A', heading: '#24375A', text: '#2B3447', muted: '#6F7885', accent: '#C74257', band: '#FFFFFF', onBand: '#24375A',
+    surface: '#F3F5F9',
+  }, { titleRule: 'thick', headingStyle: 'bar', image: '/assets/designs/resort.jpg' }),
+  doc({
+    id: 'colonnade-doc', name: 'الرواق', use: 'للدراسات العقارية',
+    name_en: 'Colonnade', use_en: 'For real estate studies',
+    paper: '#FFFFFF', title: '#24375A', heading: '#24375A', text: '#2B3447', muted: '#6F7885', accent: '#C74257', band: '#FFFFFF', onBand: '#24375A',
+    surface: '#F1F3F7',
+  }, { titleRule: 'thin', headingStyle: 'tint', image: '/assets/designs/arches.jpg' }),
+  doc({
+    id: 'navy-crimson', name: 'الكحلي والقرمزي', use: 'للخطابات الرسمية ومحاضر المجالس',
+    name_en: 'Navy and crimson', use_en: 'For official letters and board minutes',
+    paper: '#FFFFFF', title: '#24375A', heading: '#24375A', text: '#2B3447', muted: '#6F7885', accent: '#C74257', band: '#FFFFFF', onBand: '#24375A',
+  }, { titleAlign: 'center', titleRule: 'double', headingStyle: 'bar' }),
+  doc({
+    id: 'archway-doc', name: 'البوابة', use: 'للسياسات والتقارير الداخلية',
+    name_en: 'Archway', use_en: 'For policies and internal reports',
+    paper: '#FFFFFF', title: '#FFFFFF', heading: '#24375A', text: '#2B3447', muted: '#6F7885', accent: '#C74257', band: '#24375A', onBand: '#FFFFFF',
+    surface: '#EEF1F6',
+  }, { banded: true, headingStyle: 'tint' }),
 ];
 
 export const docTheme = (id: string | null | undefined) => DOC_THEMES.find(t => t.id === id) ?? DOC_THEMES[0];

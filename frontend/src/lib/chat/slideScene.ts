@@ -787,6 +787,8 @@ interface Photo {
   src: string; side: Side; dark: boolean;
   bg: string; ink: string; text: string; muted: string; accent: string; rule: string; surface: string;
   serif?: boolean;
+  /** A near-solid band behind the text, for busy pictures; the fade starts after it. */
+  panel?: boolean;
 }
 
 const PHOTOS: Photo[] = [
@@ -826,6 +828,26 @@ const PHOTOS: Photo[] = [
     bg: '#F8F1E7', ink: '#3A2417', text: '#583F2E', muted: '#8C7462', accent: '#A85A26', rule: '#E8D9C6', surface: '#F1E5D5',
   },
   {
+    id: 'capital', name: 'العاصمة', use: 'للاستثمار والشركات القابضة', name_en: 'Capital', use_en: 'For investment and holding companies',
+    src: '/assets/designs/capital.jpg', side: 'left', dark: true, panel: true,
+    bg: '#1E2E4D', ink: '#FFFFFF', text: '#D5DCE8', muted: '#8E9AB0', accent: '#E0566C', rule: '#33466B', surface: '#263A5E',
+  },
+  {
+    id: 'resort', name: 'الضيافة', use: 'للفنادق والسياحة والضيافة', name_en: 'Hospitality', use_en: 'For hotels, tourism and hospitality',
+    src: '/assets/designs/resort.jpg', side: 'left', dark: false, panel: true,
+    bg: '#FFFFFF', ink: '#24375A', text: '#3A4660', muted: '#6F7885', accent: '#C74257', rule: '#E3E7EE', surface: '#F3F5F9',
+  },
+  {
+    id: 'colonnade', name: 'الرواق', use: 'للعقارات والتطوير العمراني', name_en: 'Colonnade', use_en: 'For real estate and development',
+    src: '/assets/designs/arches.jpg', side: 'left', dark: false, panel: true,
+    bg: '#FBFBFC', ink: '#24375A', text: '#3A4660', muted: '#6F7885', accent: '#C74257', rule: '#E3E7EE', surface: '#F1F3F7',
+  },
+  {
+    id: 'boardroom', name: 'مجلس الإدارة', use: 'للحوكمة واجتماعات المجالس', name_en: 'Boardroom', use_en: 'For governance and board meetings',
+    src: '/assets/designs/boardroom.jpg', side: 'left', dark: true, panel: true,
+    bg: '#1B2944', ink: '#FFFFFF', text: '#D3DAE6', muted: '#8C98AE', accent: '#E0566C', rule: '#31446A', surface: '#23365A',
+  },
+  {
     id: 'bronze', name: 'البرونز', use: 'للاستثمار والمالية', name_en: 'Bronze', use_en: 'For investment and finance',
     src: '/assets/designs/bronze.jpg', side: 'left', dark: true, serif: true,
     bg: '#0F0E0D', ink: '#FFFFFF', text: '#D8D1C8', muted: '#91887E', accent: '#C9A15B', rule: '#2A2724', surface: '#191715',
@@ -855,9 +877,19 @@ function photoDesigns(): SlideDesign[] {
       }
       const tw = 5.9;
       const tx = p.side === 'left' ? M : W - M - tw;
-      els.push(p.side === 'left'
-        ? { t: 'fade', x: 0, y: 0, w: 8.6, h: H, color: p.bg, from: 0.94, to: 0, dir: 'x' }
-        : { t: 'fade', x: W - 8.6, y: 0, w: 8.6, h: H, color: p.bg, from: 0, to: 0.94, dir: 'x' });
+      if (p.panel) {
+        const solid = tw + M + 0.35;
+        els.push(p.side === 'left'
+          ? { t: 'rect', x: 0, y: 0, w: solid, h: H, fill: p.bg, alpha: 0.93 }
+          : { t: 'rect', x: W - solid, y: 0, w: solid, h: H, fill: p.bg, alpha: 0.93 });
+        els.push(p.side === 'left'
+          ? { t: 'fade', x: solid, y: 0, w: 3.2, h: H, color: p.bg, from: 0.93, to: 0, dir: 'x' }
+          : { t: 'fade', x: W - solid - 3.2, y: 0, w: 3.2, h: H, color: p.bg, from: 0, to: 0.93, dir: 'x' });
+      } else {
+        els.push(p.side === 'left'
+          ? { t: 'fade', x: 0, y: 0, w: 8.6, h: H, color: p.bg, from: 0.94, to: 0, dir: 'x' }
+          : { t: 'fade', x: W - 8.6, y: 0, w: 8.6, h: H, color: p.bg, from: 0, to: 0.94, dir: 'x' });
+      }
       const stack = coverStack(c, { x: tx, w: tw, kickerY: 1.25, titleY: 1.75, titleH: 2.5, max: 44 }, { title: d.ink, sub: d.text });
       els.push({ t: 'rect', x: tx + tw - 0.8, y: 1.05, w: 0.8, h: 0.05, fill: d.accent }, ...stack.els);
       if (c.stats.length) els.push(...statsRow(c, { x: tx, y: Math.max(stack.end + 0.45, 5.15), w: tw, h: 1.4 }));
@@ -878,7 +910,82 @@ function photoDesigns(): SlideDesign[] {
   }));
 }
 
-SLIDE_DESIGNS.push(...photoDesigns());
+SLIDE_DESIGNS.push(...photoDesigns(), ...drawnDesigns());
+
+/* ---------- drawn designs in navy and crimson ---------- */
+
+/** An arched doorway: straight sides up to the spring line, then a half circle. */
+function arch(cx: number, base: number, w: number, h: number, color: string, lw: number): El {
+  const r = w / 2;
+  const spring = base - (h - r);
+  const pts: Pt[] = [[cx - r, base], [cx - r, spring]];
+  for (let i = 1; i < 24; i++) {
+    const a = Math.PI - (Math.PI * i) / 24;
+    pts.push([cx + r * Math.cos(a), spring - r * Math.sin(a)]);
+  }
+  pts.push([cx + r, spring], [cx + r, base]);
+  return { t: 'poly', open: true, pts, line: color, lw };
+}
+
+function drawnDesigns(): SlideDesign[] {
+  return [
+    {
+      id: 'archway', name: 'البوابة', use: 'للمجموعات الاستثمارية والتقارير السنوية', name_en: 'Archway', use_en: 'For investment groups and annual reports',
+      bg: '#FFFFFF', ink: '#24375A', text: '#3A4660', muted: '#6F7885', accent: '#C74257', rule: '#E3E7EE', surface: '#F3F5F9',
+      serif: false, stat: 'topline', statValue: '#24375A', column: 'topline', marker: 'square',
+      cover: c => {
+        const { d } = c;
+        const panel = 4.9;
+        const cx = panel / 2;
+        const stack = coverStack(c, { x: panel + 0.8, w: W - M - panel - 0.8, kickerY: 1.2, titleY: 1.7, titleH: 2.4, max: 46 });
+        return [
+          { t: 'rect', x: 0, y: 0, w: panel, h: H, fill: d.ink },
+          arch(cx, H, 4.0, 6.4, '#3A5078', 1),
+          arch(cx, H, 3.2, 5.5, '#4A6290', 1),
+          arch(cx, H, 2.4, 4.6, d.accent, 2),
+          arch(cx, H, 1.6, 3.7, '#FFFFFF', 1.5),
+          { t: 'rect', x: panel, y: 0, w: 0.08, h: H, fill: d.accent },
+          { t: 'rect', x: W - M - 0.9, y: 0.95, w: 0.9, h: 0.06, fill: d.accent },
+          ...stack.els,
+          ...statsRow(c, { x: panel + 0.8, y: Math.max(stack.end + 0.5, 5.1), w: W - M - panel - 0.8, h: 1.45 }),
+        ];
+      },
+      page: c => ({
+        els: [
+          { t: 'rect', x: 0, y: 0, w: 0.42, h: H, fill: c.d.ink },
+          arch(0.21, 1.25, 0.24, 0.6, c.d.accent, 1.5),
+          ...runningFoot(c, 6.95, c.d.muted, 0.9),
+        ],
+        body: { x: 0.9, y: 0.7, w: W - M - 0.9, h: 5.95 },
+      }),
+    },
+    {
+      id: 'portfolio', name: 'المحفظة', use: 'لعرض الشركات والقطاعات', name_en: 'Portfolio', use_en: 'For presenting companies and sectors',
+      bg: '#24375A', ink: '#FFFFFF', text: '#D9DFEA', muted: '#9AA6BC', accent: '#E0566C', rule: '#3A4F78', surface: '#2C4169',
+      serif: false, stat: 'topline', statValue: '#FFFFFF', column: 'card', marker: 'square',
+      cover: c => {
+        const { d } = c;
+        const stack = coverStack(c, { x: 6.1, w: W - M - 6.1, kickerY: 1.2, titleY: 1.7, titleH: 2.4, max: 46 }, { kicker: d.accent });
+        return [
+          { t: 'rect', x: 0.9, y: 1.3, w: 2.7, h: 2.7, line: '#FFFFFF', lw: 1.5 },
+          { t: 'rect', x: 2.05, y: 2.45, w: 2.7, h: 2.7, fill: d.accent },
+          { t: 'rect', x: 3.2, y: 3.6, w: 2.1, h: 2.1, line: d.muted, lw: 1 },
+          { t: 'line', x1: 0, y1: 6.55, x2: W, y2: 6.55, color: d.rule, lw: 0.75 },
+          ...stack.els,
+          ...statsRow(c, { x: 6.1, y: Math.max(stack.end + 0.5, 5.0), w: W - M - 6.1, h: 1.4 }),
+        ];
+      },
+      page: c => ({
+        els: [
+          { t: 'rect', x: W - M - 0.26, y: 0.42, w: 0.26, h: 0.26, fill: c.d.accent },
+          { t: 'rect', x: W - M - 0.44, y: 0.6, w: 0.26, h: 0.26, line: '#FFFFFF', lw: 1 },
+          ...runningFoot(c, 6.95, c.d.muted),
+        ],
+        body: { x: M, y: 0.75, w: W - 2 * M - 0.7, h: 5.9 },
+      }),
+    },
+  ];
+}
 
 /** Designs offered before 9 December 2026, kept so a saved choice still opens a close match. */
 const RENAMED: Record<string, string> = { night: 'navy', creek: 'wayfinding', oasis: 'moss', pearl: 'magazine' };

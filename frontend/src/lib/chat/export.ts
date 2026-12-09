@@ -139,7 +139,7 @@ export async function downloadPptx(slides: Slide[], theme: SlideTheme, title: st
 
 export async function downloadDocx(blocks: Block[], theme: DocTheme, title: string) {
   const docx = await import('docx');
-  const { AlignmentType, BorderStyle, Document, LevelFormat, Packer, Paragraph, ShadingType, TextRun } = docx;
+  const { AlignmentType, BorderStyle, Document, ImageRun, LevelFormat, Packer, Paragraph, ShadingType, TextRun } = docx;
   const { banded } = theme;
   const face = theme.serif ? 'Times New Roman' : FONT;
 
@@ -200,6 +200,14 @@ export async function downloadDocx(blocks: Block[], theme: DocTheme, title: stri
     style: { paragraph: { indent: { start: 540, hanging: 300 } }, run: { color: hex(theme.accent), font: FONT } },
   });
 
+  // The design's photograph, cropped to a 3:1 banner, above the title.
+  const lead = theme.image && blocks.some(b => b.kind === 'title')
+    ? [new Paragraph({
+        spacing: { after: banded ? 0 : 160 },
+        children: [new ImageRun({ type: 'jpg', data: await banner(theme.image), transformation: { width: 620, height: 207 } })],
+      })]
+    : [];
+
   const document = new Document({
     title,
     creator: 'Najem AI',
@@ -212,11 +220,27 @@ export async function downloadDocx(blocks: Block[], theme: DocTheme, title: stri
     },
     sections: [{
       properties: { page: { margin: { top: 1200, bottom: 1200, left: 1300, right: 1300 } } },
-      children,
+      children: [...lead, ...children],
     }],
   });
 
   save(await Packer.toBlob(document), fileName(title, 'docx'));
+}
+
+/** A photograph cut to a 3:1 banner, as JPEG bytes for a Word file. */
+async function banner(src: string): Promise<ArrayBuffer> {
+  const img = new Image();
+  img.src = src;
+  await img.decode();
+  const canvas = document.createElement('canvas');
+  canvas.width = 1800;
+  canvas.height = 600;
+  const scale = Math.max(canvas.width / img.naturalWidth, canvas.height / img.naturalHeight);
+  const w = img.naturalWidth * scale;
+  const h = img.naturalHeight * scale;
+  canvas.getContext('2d')!.drawImage(img, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h);
+  const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob(b => (b ? resolve(b) : reject(new Error('banner'))), 'image/jpeg', 0.85));
+  return blob.arrayBuffer();
 }
 
 /** The page's own fonts, so the printed file looks like the screen. */
@@ -258,10 +282,10 @@ async function printFrame(content: ReactElement, pageCss: string, title: string)
   flushSync(() => root.render(content));
   await doc.fonts.ready;
   // Wait for the photographs of the designs, or the printed page can come out without them.
-  await Promise.all([...doc.querySelectorAll('image')].map(img => new Promise(resolve => {
+  await Promise.all([...doc.querySelectorAll('image, [data-img]')].map(img => new Promise(resolve => {
     const pic = new Image();
     pic.onload = pic.onerror = resolve;
-    pic.src = img.getAttribute('href') ?? '';
+    pic.src = img.getAttribute('href') ?? img.getAttribute('data-img') ?? '';
   })));
   await new Promise(resolve => setTimeout(resolve, 150));
 

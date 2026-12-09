@@ -124,11 +124,27 @@ export function DocPage({ theme, blocks, print = false }: { theme: DocTheme; blo
   blocks.forEach((b, i) => {
     if (b.kind === 'title') {
       titled = true;
+      const { image } = theme;
+      if (image) {
+        // The photograph runs edge to edge above the title and fades into the band or the paper.
+        out.push(
+          <div
+            key={`image-${i}`}
+            aria-hidden
+            data-img={image}
+            style={{
+              margin: print ? '0' : `calc(-1 * ${pad}) calc(-1 * ${pad}) 0`,
+              aspectRatio: '3 / 1',
+              background: `linear-gradient(to bottom, transparent 55%, ${banded ? theme.band : theme.paper}), url(${image}) center / cover`,
+            }}
+          />,
+        );
+      }
       out.push(
         <header
           key={i}
           style={{
-            margin: banded ? `${print ? '0 0 1.4em' : `calc(-1 * ${pad}) calc(-1 * ${pad}) 1.4em`}` : '0 0 1.4em',
+            margin: banded ? `${print ? '0 0 1.4em' : `${image ? '0' : `calc(-1 * ${pad})`} calc(-1 * ${pad}) 1.4em`}` : image ? '0.6em 0 1.4em' : '0 0 1.4em',
             padding: banded ? `1.6em ${print ? '1.2em' : pad} 1.4em` : '0 0 0.7em',
             background: banded ? theme.band : 'transparent',
             color: banded ? theme.onBand : theme.title,
