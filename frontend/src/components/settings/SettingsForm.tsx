@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Download, FileText, FolderOpen, Loader2, Plus, Save, Trash2, Upload, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { NeuroButton, NeuroCard, NeuroInput } from '@/components/neuromorphic/NeuroPrimitives';
+import { scannedNote, scannedPdfText } from '@/lib/memoryPdf';
 import { useLocale } from '@/lib/useT';
 import {
   EMIRATES_AR,
@@ -37,7 +38,8 @@ const DATES = {
 
 export function SettingsForm() {
   const router = useRouter();
-  const en = useLocale() === 'en';
+  const locale = useLocale();
+  const en = locale === 'en';
   const t = useCallback((ar: string, english: string) => (en ? english : ar), [en]);
   const DATE = en ? DATES.en : DATES.ar;
   const EMIRATES = en ? EMIRATES_EN : EMIRATES_AR;
@@ -109,13 +111,17 @@ export function SettingsForm() {
         continue;
       }
       setUploading(file.name);
+      const scan = extension === 'pdf' ? await scannedPdfText(file, label => setUploading(`${file.name}: ${label}`), locale) : null;
+      setUploading(file.name);
       const body = new FormData();
       body.set('file', file);
+      if (scan) body.set('text', scan.text);
       const response = await fetch('/api/settings/files', { method: 'POST', body }).catch(() => null);
       const data = await response?.json().catch(() => null);
       if (response?.ok) {
         setFiles(previous => [data as MemoryFileRow, ...previous]);
-        toast.success(t(`أُضيف «${file.name}» إلى ذاكرة المنشأة.`, `“${file.name}” added to your organisation memory.`));
+        if ((data as MemoryFileRow).searchable === false) toast.error(t(`حُفظ «${file.name}»، لكنه PDF لم يُقرأ نصه (محمي بكلمة مرور أو مسح غير واضح)، فلن يقرأ نجم منه. ارفع نسخة أوضح أو نسخة نصية.`, `“${file.name}” was saved, but its text could not be read (password-protected or an unclear scan), so Najem cannot read from it. Upload a clearer or a text version.`));
+        else toast.success(scan ? scannedNote(file.name, scan, locale) : t(`أُضيف «${file.name}» إلى ذاكرة المنشأة.`, `“${file.name}” added to your organisation memory.`));
       } else toast.error(data?.error ?? t(`تعذر رفع «${file.name}».`, `“${file.name}” couldn’t be uploaded.`));
     }
     setUploading(null);

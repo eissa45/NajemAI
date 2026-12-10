@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Download, FileText, Loader2, Trash2, Upload } from 'lucide-react';
 import { NeuroButton, NeuroCard } from '@/components/neuromorphic/NeuroPrimitives';
 import { call, messageOf } from '@/lib/api/call';
+import { scannedNote, scannedPdfText } from '@/lib/memoryPdf';
 import { useLocale } from '@/lib/useT';
 import { cn } from '@/lib/utils';
 import type { MemoryFiles as Memory } from '@/types/account';
@@ -21,7 +22,8 @@ const size = (bytes: number, en: boolean) =>
  * include them shows what it would take, and any files kept from an earlier plan.
  */
 export function MemoryFiles() {
-  const en = useLocale() === 'en';
+  const locale = useLocale();
+  const en = locale === 'en';
   const t = (ar: string, english: string) => (en ? english : ar);
   const COUNT = en ? COUNTS.en : COUNTS.ar;
   const [memory, setMemory] = useState<Memory | null>(null);
@@ -47,8 +49,11 @@ export function MemoryFiles() {
         continue;
       }
       setUploading(file.name);
+      const scan = extension === 'pdf' ? await scannedPdfText(file, label => setUploading(label), locale) : null;
+      setUploading(file.name);
       const body = new FormData();
       body.set('file', file);
+      if (scan) body.set('text', scan.text);
       const response = await fetch('/api/account/files', { method: 'POST', body }).catch(() => null);
       const data = await response?.json().catch(() => null);
       if (response?.ok && data) {
@@ -57,8 +62,8 @@ export function MemoryFiles() {
         setMemory(previous => previous && { ...previous, used: count, files: [data as MemoryFileRow, ...previous.files] });
         setNote(
           (data as MemoryFileRow).searchable === false
-            ? { ok: false, text: t(`حُفظ «${file.name}»، لكنه PDF بلا نص مقروء (ممسوح ضوئياً أو محمي)، فلن يقرأ نجم منه. ارفع نسخة نصية منه.`, `“${file.name}” was saved, but it is a PDF with no readable text (scanned or protected), so Najem cannot read from it. Upload a text version.`) }
-            : { ok: true, text: t(`أُضيف «${file.name}» إلى ملفات المنشأة.`, `“${file.name}” added to your organisation files.`) },
+            ? { ok: false, text: t(`حُفظ «${file.name}»، لكنه PDF لم يُقرأ نصه (محمي بكلمة مرور أو مسح غير واضح)، فلن يقرأ نجم منه. ارفع نسخة أوضح أو نسخة نصية.`, `“${file.name}” was saved, but its text could not be read (password-protected or an unclear scan), so Najem cannot read from it. Upload a clearer or a text version.`) }
+            : { ok: true, text: scan ? scannedNote(file.name, scan, locale) : t(`أُضيف «${file.name}» إلى ملفات المنشأة.`, `“${file.name}” added to your organisation files.`) },
         );
       } else {
         setNote({ ok: false, text: data?.error ?? t(`تعذر رفع «${file.name}».`, `“${file.name}” couldn’t be uploaded.`) });
@@ -119,7 +124,7 @@ export function MemoryFiles() {
         <div className="flex flex-wrap items-center gap-3">
           <NeuroButton onClick={() => picker.current?.click()} disabled={Boolean(uploading) || full}>
             {uploading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Upload className="h-4 w-4" aria-hidden />}
-            {uploading ? t('جارٍ الرفع', 'Uploading') : t('ارفع ملفات', 'Upload files')}
+            {uploading ? (uploading.endsWith('%') ? uploading : t('جارٍ الرفع', 'Uploading')) : t('ارفع ملفات', 'Upload files')}
           </NeuroButton>
           <span className="min-w-0 flex-1 text-xs leading-6 text-mist">
             {full

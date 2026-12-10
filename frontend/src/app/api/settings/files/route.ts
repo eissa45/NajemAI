@@ -25,7 +25,9 @@ export async function POST(req: NextRequest) {
   const body = new FormData();
   body.set('file', file, file.name);
   if (extension === 'pdf') {
-    const text = await pdfMemoryText(file);
+    // A scanned PDF has no text of its own; the browser sends what its OCR read.
+    const sent = form?.get('text');
+    const text = (await pdfMemoryText(file)) ?? (typeof sent === 'string' && sent.trim().length >= 20 ? sent.slice(0, 1_500_000) : null);
     if (text) body.set('text', text);
   }
   const response = await backendRaw('settings/files', { method: 'POST', body });

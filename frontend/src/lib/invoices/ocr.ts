@@ -70,11 +70,16 @@ export async function ocrImage(image: Blob | HTMLCanvasElement, onProgress?: Lis
   }
 }
 
-/** Text of a scanned PDF: each page (up to 5) is drawn at 2× and read. */
-export async function ocrPdf(file: Blob, onProgress?: Listener, locale: Locale = 'ar'): Promise<{ text: string; pages: number }> {
+/** Text of a scanned PDF: each page (up to 5, or maxPages) is drawn at 2× and read. `total` is the file's page count. */
+export async function ocrPdf(
+  file: Blob,
+  onProgress?: Listener,
+  locale: Locale = 'ar',
+  maxPages = MAX_PDF_PAGES,
+): Promise<{ text: string; pages: number; total: number }> {
   const { getDocumentProxy } = await import('unpdf');
   const pdf = await getDocumentProxy(new Uint8Array(await file.arrayBuffer()));
-  const pages = Math.min(pdf.numPages, MAX_PDF_PAGES);
+  const pages = Math.min(pdf.numPages, maxPages);
   const texts: string[] = [];
   for (let n = 1; n <= pages; n++) {
     const page = await pdf.getPage(n);
@@ -95,5 +100,5 @@ export async function ocrPdf(file: Blob, onProgress?: Listener, locale: Locale =
       ),
     );
   }
-  return { text: texts.join('\n'), pages };
+  return { text: texts.join('\n'), pages, total: pdf.numPages };
 }
