@@ -93,7 +93,7 @@ export function SavedWorkflows({ locale }: { locale: string }) {
   }
 
   return (
-    <NeuroCard id="workflows" className="flex scroll-mt-24 flex-col gap-4">
+    <NeuroCard id="workflows" className="flex scroll-mt-24 flex-col gap-4 p-3 sm:p-5">
       <div className="flex items-center gap-3">
         <h2 className="me-auto text-lg font-semibold">{t('سير العمل المحفوظ', 'Saved workflows')}</h2>
         {result && <NeuroPill className="tabular-nums">{result.total}</NeuroPill>}
@@ -139,7 +139,7 @@ export function SavedWorkflows({ locale }: { locale: string }) {
               </form>
             </li>
           ) : (
-            <li key={workflow.id} className="flex min-w-0 flex-col gap-2 rounded-2xl p-4 shadow-raised-sm">
+            <li key={workflow.id} className="flex min-w-0 flex-col gap-2 rounded-2xl p-3 shadow-raised-sm sm:p-4">
               <div className="flex flex-wrap items-center gap-2 text-xs text-mist">
                 <span className="min-w-0 truncate text-sm font-semibold text-ink">{workflow.name ?? t(`سير عمل #${workflow.id}`, `Workflow #${workflow.id}`)}</span>
                 <NeuroPill tone={workflow.engine === 'ollama_local' ? 'sovereign' : 'info'}>{engineName(workflow.engine)}</NeuroPill>

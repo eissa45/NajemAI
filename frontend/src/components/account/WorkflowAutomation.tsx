@@ -104,7 +104,7 @@ export function WorkflowAutomation({ workflow, locale, onChange }: { workflow: S
   const last = runs?.[0];
 
   return (
-    <div className="flex flex-col gap-3 rounded-2xl p-3 shadow-well">
+    <div className="flex flex-col gap-3 rounded-2xl p-2 shadow-well sm:p-3">
       <div className="flex flex-wrap items-end gap-3 text-sm">
         <label className="flex flex-col gap-1">
           <span className="text-xs text-mist">{t('متى يبدأ', 'When it starts')}</span>
@@ -185,7 +185,7 @@ export function WorkflowAutomation({ workflow, locale, onChange }: { workflow: S
       <div role="alert" className="text-sm text-red-300">{error}</div>
 
       {last && (
-        <details className="rounded-xl bg-night/40 p-3 text-sm">
+        <details className="rounded-xl bg-night/40 p-2 text-sm sm:p-3">
           <summary className="flex cursor-pointer flex-wrap items-center gap-2">
             <NeuroPill tone={RUN_STATUS[last.status].tone}>{t(RUN_STATUS[last.status].ar, RUN_STATUS[last.status].en)}</NeuroPill>
             <span className="text-xs text-mist">{t('آخر تشغيل', 'Last run')} · {t(SOURCE[last.source].ar, SOURCE[last.source].en)} · {stamp.format(new Date(last.created_at))}</span>
