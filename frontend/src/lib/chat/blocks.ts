@@ -4,11 +4,46 @@ export type Run = { text: string; bold: boolean };
 
 export type Block =
   | { kind: 'title' | 'heading' | 'subheading' | 'paragraph'; runs: Run[] }
-  | { kind: 'bullets' | 'numbers'; items: Run[][] };
+  | { kind: 'bullets' | 'numbers'; items: Run[][] }
+  | { kind: 'table'; header: Run[][]; rows: Run[][][] };
+
+/**
+ * Markdown marks a reader should never see: links keep their words, __bold__ becomes **bold**,
+ * and italic or strike-through marks go. **bold** and `code` are left for the renderer.
+ */
+export function cleanInline(text: string): string {
+  return text
+    .replace(/!?\[([^\]]+)\]\((?:[^()\s]+)\)/g, '$1')
+    .replace(/__([^_]+)__/g, '**$1**')
+    .replace(/(^|[^*])\*(?![\s*])([^*\n]+?)\*(?!\*)/g, '$1$2')
+    .replace(/(^|\s)_([^_\n]+)_(?=\s|$|[.,،:;!?])/g, '$1$2')
+    .replace(/~~([^~]+)~~/g, '$1');
+}
+
+/** One Markdown line, read for its role: heading, list item, rule, quote or table row. */
+export const HEADING = /^(#{1,6})\s+(.*?)\s*#*$/;
+export const RULE = /^(?:-{3,}|\*{3,}|_{3,})$/;
+export const QUOTE = /^>\s?/;
+export const isTableLine = (line: string) => /^\|.*\|$/.test(line.trim()) && line.trim().length > 2;
+
+const cells = (line: string) => line.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(c => c.trim());
+const isDivider = (row: string[]) => row.length > 0 && row.every(c => /^:?-{1,}:?$/.test(c));
+
+/** A run of "| a | b |" lines as a header and rows, every row padded to the same width. */
+export function parseTable(lines: string[]): { header: string[]; rows: string[][] } {
+  const all = lines.map(cells);
+  const divider = all.findIndex(isDivider);
+  const body = all.filter((_, i) => i !== divider);
+  const header = divider === 1 ? body[0] : [];
+  const rows = divider === 1 ? body.slice(1) : body;
+  const width = Math.max(header.length, ...rows.map(r => r.length));
+  const pad = (row: string[]) => [...row, ...Array(Math.max(0, width - row.length)).fill('')];
+  return { header: header.length ? pad(header) : [], rows: rows.map(pad) };
+}
 
 /** Splits **bold** from plain text and drops inline code marks and [n] citations. */
 export function runs(text: string): Run[] {
-  return text
+  return cleanInline(text)
     .replace(/`([^`]+)`/g, '$1')
     .replace(/\s*\[\d{1,2}\]/g, '')
     .split(/(\*\*[^*]+\*\*)/g)
@@ -32,12 +67,28 @@ export function parseBlocks(text: string): Block[] {
     list = null;
   };
 
+  let table: string[] = [];
+  const flushTable = () => {
+    if (table.length) {
+      const { header, rows } = parseTable(table);
+      if (rows.length || header.length) blocks.push({ kind: 'table', header: header.map(runs), rows: rows.map(r => r.map(runs)) });
+    }
+    table = [];
+  };
+
   for (const raw of text.split('\n')) {
-    const line = raw.trim();
-    const heading = line.match(/^(#{1,4})\s+(.*)$/);
-    const bullet = line.match(/^[-*•]\s+(.*)$/);
+    if (isTableLine(raw)) {
+      flushParagraph();
+      flushList();
+      table.push(raw);
+      continue;
+    }
+    flushTable();
+    const line = raw.trim().replace(QUOTE, '').trim();
+    const heading = line.match(HEADING);
+    const bullet = line.match(/^[-*•+]\s+(.*)$/);
     const numbered = line.match(/^\d+[.)]\s+(.*)$/);
-    if (!line || /^-{3,}$/.test(line)) {
+    if (!line || RULE.test(line)) {
       flushParagraph();
       flushList();
     } else if (heading) {
@@ -63,6 +114,7 @@ export function parseBlocks(text: string): Block[] {
       }
     }
   }
+  flushTable();
   flushParagraph();
   flushList();
   return blocks;

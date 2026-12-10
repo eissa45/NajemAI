@@ -1,8 +1,9 @@
 import { Fragment, type ReactNode } from 'react';
+import { cleanInline, HEADING, isTableLine, parseTable, QUOTE, RULE } from '@/lib/chat/blocks';
 
 /** Bold, inline code and [n] citations. Text only: nothing is parsed as HTML. */
 function inline(text: string, key: string): ReactNode[] {
-  return text.split(/(\*\*[^*]+\*\*|`[^`]+`|\[\d{1,2}\])/g).map((part, i) => {
+  return cleanInline(text).split(/(\*\*[^*]+\*\*|`[^`]+`|\[\d{1,2}\])/g).map((part, i) => {
     const k = `${key}-${i}`;
     if (part.startsWith('**') && part.endsWith('**') && part.length > 4) return <strong key={k} className="font-semibold text-ink">{part.slice(2, -2)}</strong>;
     if (part.startsWith('`') && part.endsWith('`') && part.length > 2) return <code key={k} className="rounded bg-tint/[0.06] px-1 text-[0.92em]" dir="auto">{part.slice(1, -1)}</code>;
@@ -11,11 +12,15 @@ function inline(text: string, key: string): ReactNode[] {
   });
 }
 
-/** A small, safe subset of Markdown for model answers: headings, lists, paragraphs. */
+/**
+ * A safe subset of Markdown for model answers: headings, lists, tables, quotes and paragraphs.
+ * The reader sees formatted text, never the Markdown marks themselves.
+ */
 export function Markdown({ text }: { text: string }) {
   const blocks: ReactNode[] = [];
   let list: { ordered: boolean; items: string[] } | null = null;
   let paragraph: string[] = [];
+  let table: string[] = [];
 
   const flushParagraph = () => {
     if (paragraph.length) {
@@ -34,15 +39,53 @@ export function Markdown({ text }: { text: string }) {
       list = null;
     }
   };
+  const flushTable = () => {
+    if (!table.length) return;
+    const k = `t${blocks.length}`;
+    const { header, rows } = parseTable(table);
+    table = [];
+    blocks.push(
+      <div key={k} className="relative overflow-x-auto rounded-xl border border-tint/[0.12]">
+        <table className="w-full border-collapse text-[0.9rem]">
+          {header.length > 0 && (
+            <thead>
+              <tr className="bg-tint/[0.06]">
+                {header.map((cell, i) => <th key={i} scope="col" className="px-3 py-2 text-start font-semibold text-ink">{inline(cell, `${k}-h${i}`)}</th>)}
+              </tr>
+            </thead>
+          )}
+          <tbody>
+            {rows.map((row, r) => (
+              <tr key={r} className="border-t border-tint/[0.1]">
+                {row.map((cell, c) => <td key={c} className="px-3 py-2 align-top leading-7">{inline(cell, `${k}-${r}-${c}`)}</td>)}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>,
+    );
+  };
 
   for (const raw of text.split('\n')) {
-    const line = raw.trimEnd();
-    const heading = line.match(/^(#{1,4})\s+(.*)$/);
-    const bullet = line.match(/^\s*[-*•]\s+(.*)$/);
+    if (isTableLine(raw)) {
+      flushParagraph();
+      flushList();
+      table.push(raw);
+      continue;
+    }
+    flushTable();
+    const quoted = QUOTE.test(raw.trim());
+    const line = raw.trimEnd().replace(/^\s*>\s?/, '');
+    const heading = line.trim().match(HEADING);
+    const bullet = line.match(/^\s*[-*•+]\s+(.*)$/);
     const numbered = line.match(/^\s*\d+[.)]\s+(.*)$/);
     if (!line.trim()) {
       flushParagraph();
       flushList();
+    } else if (RULE.test(line.trim())) {
+      flushParagraph();
+      flushList();
+      blocks.push(<hr key={`r${blocks.length}`} className="border-tint/[0.12]" />);
     } else if (heading) {
       flushParagraph();
       flushList();
@@ -57,11 +100,17 @@ export function Markdown({ text }: { text: string }) {
       if (list && list.ordered !== ordered) flushList();
       list ??= { ordered, items: [] };
       list.items.push((bullet ?? numbered)![1]);
+    } else if (quoted) {
+      flushParagraph();
+      flushList();
+      const k = `q${blocks.length}`;
+      blocks.push(<p key={k} className="border-s-2 border-accent/50 ps-3 leading-8 text-ink/80">{inline(line.trim(), k)}</p>);
     } else {
       flushList();
       paragraph.push(line.trim());
     }
   }
+  flushTable();
   flushParagraph();
   flushList();
 

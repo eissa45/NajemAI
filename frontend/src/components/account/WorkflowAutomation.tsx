@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { Check, Copy, Loader2, Play } from 'lucide-react';
+import { Markdown } from '@/components/chat/Markdown';
 import { NeuroButton, NeuroPill, NeuroTextarea } from '@/components/neuromorphic/NeuroPrimitives';
 import { call, messageOf } from '@/lib/api/call';
 import { notifyLabels, triggerLabels } from '@/lib/agents/plainWords';
@@ -190,7 +191,7 @@ export function WorkflowAutomation({ workflow, locale, onChange }: { workflow: S
             <span className="text-xs text-mist">{t('آخر تشغيل', 'Last run')} · {t(SOURCE[last.source].ar, SOURCE[last.source].en)} · {stamp.format(new Date(last.created_at))}</span>
             <span className="ms-auto text-xs text-mist tabular-nums">{t(`${runs?.length ?? 0} تشغيلات`, `${runs?.length ?? 0} runs`)}</span>
           </summary>
-          <p className="mt-3 whitespace-pre-wrap text-xs leading-6" dir="auto">{last.output}</p>
+          {last.output && <div className="relative mt-3 max-h-[28rem] overflow-y-auto text-xs [&_p]:leading-6"><Markdown text={last.output} /></div>}
           {Object.keys(last.notified).length > 0 && (
             <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-mist">
               {Object.entries(last.notified).map(([channel, status]) => (

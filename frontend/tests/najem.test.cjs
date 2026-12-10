@@ -524,3 +524,27 @@ test('saved workflows can be run, listed and called by webhook through the BFF',
   assert.match(hook, /\[A-Za-z0-9\]\{48\}/);
   assert.doesNotMatch(hook, /userGuard/); // public: the token is the credential
 });
+
+test('model answers never show Markdown marks: tables, quotes, rules, links and italics', () => {
+  const { parseBlocks, plain, cleanInline } = load('lib/chat/blocks.ts');
+  const answer = [
+    '## الإجازة السنوية',
+    '> ملاحظة: الإجابة إرشادية',
+    '| مدة الخدمة | الاستحقاق |',
+    '|---|:---:|',
+    '| أكثر من 6 أشهر | يومان عن كل شهر |',
+    '| سنة فأكثر | **30 يومًا** |',
+    '---',
+    'راجع [قانون العمل](https://example.ae/law) و*اللائحة* و__المادة 29__.',
+  ].join('\n');
+  const blocks = JSON.parse(JSON.stringify(parseBlocks(answer)));
+  assert.deepEqual(blocks.map(b => b.kind), ['heading', 'paragraph', 'table', 'paragraph']);
+  const table = blocks[2];
+  assert.deepEqual(table.header.map(c => plain(c.map(r => r.text).join(''))), ['مدة الخدمة', 'الاستحقاق']);
+  assert.equal(table.rows.length, 2);
+  assert.deepEqual(table.rows[1][1], [{ text: '30 يومًا', bold: true }]);
+  const text = blocks.flatMap(b => b.runs ?? []).map(r => r.text).join(' ');
+  assert.doesNotMatch(text, /[|>#\]\[]|\*|__|https?:/);
+  assert.match(text, /قانون العمل/);
+  assert.equal(cleanInline('**غامق** و*مائل*'), '**غامق** ومائل');
+});

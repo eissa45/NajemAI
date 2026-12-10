@@ -188,6 +188,24 @@ export function DocPage({ theme, blocks, print = false }: { theme: DocTheme; blo
           {b.items.map((item, j) => <li key={j} style={{ marginBottom: '0.2em', paddingInlineStart: '0.2em' }}><RunsView value={item} /></li>)}
         </List>,
       );
+    } else if (b.kind === 'table') {
+      const cell = { padding: '0.45em 0.7em', textAlign: 'start' as const, verticalAlign: 'top' as const, border: `1px solid ${theme.muted}40` };
+      out.push(
+        <table key={i} style={{ width: '100%', borderCollapse: 'collapse', margin: '0.3em 0 1em', lineHeight: 1.7, fontSize: '0.95em', breakInside: 'avoid' }}>
+          {b.header.length > 0 && (
+            <thead>
+              <tr style={{ background: theme.surface }}>
+                {b.header.map((h, j) => <th key={j} style={{ ...cell, fontWeight: 700, color: theme.heading }}><RunsView value={h} /></th>)}
+              </tr>
+            </thead>
+          )}
+          <tbody>
+            {b.rows.map((row, r) => (
+              <tr key={r}>{row.map((c, j) => <td key={j} style={cell}><RunsView value={c} /></td>)}</tr>
+            ))}
+          </tbody>
+        </table>,
+      );
     }
   });
 

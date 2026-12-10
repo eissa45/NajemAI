@@ -139,7 +139,7 @@ export async function downloadPptx(slides: Slide[], theme: SlideTheme, title: st
 
 export async function downloadDocx(blocks: Block[], theme: DocTheme, title: string) {
   const docx = await import('docx');
-  const { AlignmentType, BorderStyle, Document, ImageRun, LevelFormat, Packer, Paragraph, ShadingType, TextRun } = docx;
+  const { AlignmentType, BorderStyle, Document, ImageRun, LevelFormat, Packer, Paragraph, ShadingType, Table, TableCell, TableRow, TextRun, WidthType } = docx;
   const { banded } = theme;
   const face = theme.serif ? 'Times New Roman' : FONT;
 
@@ -184,6 +184,26 @@ export async function downloadDocx(blocks: Block[], theme: DocTheme, title: stri
     }
     if (b.kind === 'paragraph') {
       return [new Paragraph({ bidirectional: true, spacing: { after: 140, line: 360 }, children: text(b.runs, 22, theme.text) })];
+    }
+    if (b.kind === 'table') {
+      const edge = { style: BorderStyle.SINGLE, size: 4, color: hex(theme.muted) };
+      const row = (cells: Run[][], head: boolean) => new TableRow({
+        tableHeader: head,
+        children: cells.map(c => new TableCell({
+          shading: head ? { type: ShadingType.CLEAR, color: 'auto', fill: hex(theme.surface) } : undefined,
+          margins: { top: 60, bottom: 60, left: 100, right: 100 },
+          children: [new Paragraph({ bidirectional: true, children: text(c, 20, head ? theme.heading : theme.text, head) })],
+        })),
+      });
+      return [
+        new Table({
+          visuallyRightToLeft: true,
+          width: { size: 100, type: WidthType.PERCENTAGE },
+          borders: { top: edge, bottom: edge, left: edge, right: edge, insideHorizontal: edge, insideVertical: edge },
+          rows: [...(b.header.length ? [row(b.header, true)] : []), ...b.rows.map(r => row(r, false))],
+        }),
+        new Paragraph({ spacing: { after: 120 }, children: [] }),
+      ];
     }
     if (b.kind !== 'bullets' && b.kind !== 'numbers') return [];
     const instance = ++lists;
