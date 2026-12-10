@@ -10,7 +10,6 @@ import {
   History,
   Loader2,
   Paperclip,
-  Plus,
   Presentation,
   Search,
   ShieldCheck,
@@ -352,39 +351,12 @@ export function NajemChat({ locale }: { locale: string }) {
 
   return (
     <div className="mx-auto flex h-[calc(100dvh-4.25rem)] w-[min(78rem,calc(100%-1.5rem))] gap-4 py-3 lg:h-dvh">
-      <section className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-panel bg-night/60 shadow-raised">
-        {/* Modes */}
-        <header className="flex items-center gap-2 border-b border-tint/[0.06] p-2">
-          <div role="tablist" aria-label={t('نوع العمل', 'Type of work')} className="relative flex min-w-0 flex-1 gap-1 overflow-x-auto [scrollbar-width:none]">
-            {CHAT_MODES.map(m => {
-              const Icon = MODE_ICON[m];
-              return (
-                <button
-                  key={m}
-                  type="button"
-                  role="tab"
-                  aria-selected={mode === m}
-                  onClick={() => setMode(m)}
-                  className={cn(
-                    'flex shrink-0 items-center gap-2 rounded-[12px] px-3 py-2 text-sm transition-colors',
-                    mode === m ? 'bg-tint/[0.08] text-ink' : 'text-mist hover:text-ink',
-                  )}
-                >
-                  <Icon className={cn('h-4 w-4', m === 'chat' && 'text-accent')} aria-hidden />
-                  {chatModeLabel(m, locale)}
-                </button>
-              );
-            })}
-          </div>
-          <button type="button" onClick={() => setHistoryOpen(o => !o)} aria-expanded={historyOpen} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] text-mist hover:text-ink lg:hidden">
-            <History className="h-[18px] w-[18px]" aria-hidden />
-            <span className="sr-only">{t('المحادثات السابقة', 'Previous conversations')}</span>
-          </button>
-          <button type="button" onClick={startNew} className="flex shrink-0 items-center gap-1.5 rounded-[10px] px-3 py-2 text-sm text-mist hover:text-ink">
-            <Plus className="h-4 w-4" aria-hidden />
-            <span className="hidden sm:inline">{t('محادثة جديدة', 'New chat')}</span>
-          </button>
-        </header>
+      <section className="relative flex min-w-0 flex-1 flex-col overflow-hidden rounded-panel bg-night/60 shadow-raised">
+        {/* Modes and «new chat» live in the sidebar; phones keep one button for earlier conversations. */}
+        <button type="button" onClick={() => setHistoryOpen(o => !o)} aria-expanded={historyOpen} className="absolute end-2 top-2 z-10 flex h-9 w-9 items-center justify-center rounded-[10px] bg-night/70 text-mist hover:text-ink lg:hidden">
+          <History className="h-[18px] w-[18px]" aria-hidden />
+          <span className="sr-only">{t('المحادثات السابقة', 'Previous conversations')}</span>
+        </button>
 
         {/* Conversation */}
         <div className="relative min-h-0 flex-1 overflow-y-auto px-4 py-6 sm:px-8" aria-live="polite">

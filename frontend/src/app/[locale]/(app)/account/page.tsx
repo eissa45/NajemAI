@@ -5,7 +5,6 @@ import { MemoryFiles } from '@/components/account/MemoryFiles';
 import { ContactChannels } from '@/components/account/ContactChannels';
 import { DeleteAccount } from '@/components/account/DeleteAccount';
 import { PlanPicker } from '@/components/account/PlanPicker';
-import { SavedWorkflows } from '@/components/account/SavedWorkflows';
 import { TeamMembers } from '@/components/account/TeamMembers';
 import { NeuroCard, NeuroSurface } from '@/components/neuromorphic/NeuroPrimitives';
 import { currentUser } from '@/lib/admin/session';
@@ -30,7 +29,7 @@ export default async function AccountPage({ params }: { params: Promise<{ locale
     <NeuroSurface className="mx-auto flex w-[min(52rem,calc(100%-1.5rem))] flex-col gap-6 pt-10">
       <header className="max-w-2xl">
         <h1 className="text-3xl font-semibold leading-snug">{tr(locale, 'الإعدادات', 'Settings')}</h1>
-        <p className="mt-3 text-base leading-8 text-mist">{tr(locale, 'حسابك وبيانات التواصل، وباقتك، وسير العمل الذي حفظته.', 'Your account and contact details, your plan, and the workflows you saved.')}</p>
+        <p className="mt-3 text-base leading-8 text-mist">{tr(locale, 'حسابك وبيانات التواصل وباقتك.', 'Your account, contact details and plan.')}</p>
       </header>
 
       <NeuroCard className="flex flex-col gap-4">
@@ -61,7 +60,6 @@ export default async function AccountPage({ params }: { params: Promise<{ locale
       </NeuroCard>
 
       <ContactChannels initial={account} />
-      <SavedWorkflows locale={locale} />
       <PlanPicker plans={plans} initial={account} payments={account?.payments_enabled ?? false} locale={locale} />
       {user.role !== 'admin' && <TeamMembers />}
       {user.role !== 'admin' && <MemoryFiles />}
