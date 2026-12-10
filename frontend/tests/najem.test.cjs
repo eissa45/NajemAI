@@ -529,6 +529,25 @@ test('skills audit 2026-12-10: every agent has a second skill and the UAE specif
     assert.ok(a && a.skills.length >= 2, `${t.id}: ${id}`);
   }
 });
+
+test('skills library holds more than 189 distinct skills, each held by an agent', () => {
+  const skills = NAJEM_CATALOG.skills;
+  assert.ok(skills.length > 189, `only ${skills.length} skills`);
+  for (const key of ['id', 'name_ar', 'name_en', 'guide_ar']) {
+    const seen = new Set();
+    for (const s of skills) { assert.ok(!seen.has(s[key]), `duplicate ${key}: ${s[key]}`); seen.add(s[key]); }
+  }
+  for (const s of skills) assert.ok(/^[a-z0-9-]+$/.test(s.id) && s.guide_ar.length >= 120, s.id);
+  const used = new Set(AGENTS_CATALOG.flatMap(a => a.skills));
+  for (const s of skills) if (s.id !== NAJEM_CATALOG.routing.core_skill) assert.ok(used.has(s.id), `${s.id} held by no agent`);
+  // Every company draws on its own specialist skills.
+  const byCompany = {};
+  for (const a of AGENTS_CATALOG) for (const s of a.skills) (byCompany[a.company] ??= new Set()).add(s);
+  for (const [company, set] of Object.entries(byCompany)) assert.ok(set.size >= 25, `${company}: ${set.size}`);
+  const has = (agent, skill) => assert.ok(AGENTS_CATALOG.find(a => a.id === agent).skills.includes(skill), `${agent} → ${skill}`);
+  has('FIN-013', 'wps-sif-file'); has('OPS-024', 'email-sorting'); has('RE-002', 'rent-index-increase');
+  has('MKT-007', 'influencer-agreements'); has('LGL-014', 'mohre-labour-complaint'); has('RE-001', 'ejari-registration');
+});
 test('marketing and real estate agents can be pinned through the BFF, with the wizard choices', () => {
   const route = fs.readFileSync(at('src', 'app', 'api', 'orchestrator', 'route.ts'), 'utf8');
   assert.match(route, /\(FIN\|LGL\|OPS\|MKT\|RE\)/);
