@@ -264,4 +264,33 @@ class PlanLimitsTest extends TestCase
         $this->deleteJson('/api/v1/account', ['user_id' => $holder->id, 'confirm_email' => $holder->email])->assertOk();
         $this->assertSame(1, \App\Models\MemoryFile::query()->count());
     }
+
+    public function test_a_pdf_memory_file_is_read_from_the_text_sent_with_it(): void
+    {
+        IlluminateSupportFacadesStorage::fake('local');
+        config(['najem_llm.providers.openai.key' => null, 'najem_llm.providers.anthropic.key' => null, 'najem_llm.providers.gemini.key' => null]);
+        $holder = $this->on('business');
+        $upload = fn (string $name, ?string $text) => $this->post('/api/v1/account/files', array_filter([
+            'user_id' => $holder->id,
+            'file' => IlluminateHttpUploadedFile::fake()->createWithContent($name, '%PDF-1.4 '.$name),
+            'text' => $text,
+        ]), ['Accept' => 'application/json']);
+        $ask = fn () => $this->postJson('/api/v1/chat', [
+            'messages' => [['role' => 'user', 'content' => 'ما سعر خدمة الزعفران الفاخر؟']],
+            'depth' => 'medium', 'mode' => 'chat', 'user_id' => $holder->id,
+        ])->assertOk()->json('sources');
+
+        // A scanned PDF arrives without text: it is kept, flagged, and not read.
+        $upload('scan.pdf', null)->assertCreated()->assertJsonPath('searchable', false);
+        $this->assertSame([], $ask());
+
+        $id = $upload('prices.pdf', 'سعر خدمة الزعفران الفاخر 450 درهماً للكيلو')->assertCreated()->assertJsonPath('searchable', true)->json('id');
+        $this->assertSame('prices.pdf', $ask()[0]['name']);
+
+        // Deleting the file removes the text kept beside it.
+        $memory = AppModelsMemoryFile::query()->findOrFail($id);
+        IlluminateSupportFacadesStorage::disk('local')->assertExists($memory->textPath());
+        $this->deleteJson("/api/v1/account/files/$id", ['user_id' => $holder->id])->assertOk();
+        IlluminateSupportFacadesStorage::disk('local')->assertMissing([$memory->stored_path, $memory->textPath()]);
+    }
 }

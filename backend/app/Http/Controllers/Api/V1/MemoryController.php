@@ -31,6 +31,8 @@ class MemoryController extends Controller
         $user = $this->user($request);
         $request->validate([
             'file' => ['required', 'file', 'max:'.SettingsController::MAX_FILE_KB],
+            // A PDF's text, read by the Next.js server; Laravel has no PDF parser.
+            'text' => ['sometimes', 'nullable', 'string'],
         ], ['file.max' => 'الحد الأقصى للملف 20 ميغابايت.']);
 
         $file = $request->file('file');
@@ -58,6 +60,7 @@ class MemoryController extends Controller
             'size' => $file->getSize(),
             'sha256' => $sha,
         ]);
+        $memory->keepText($request->input('text'));
 
         return response()->json($this->row($memory), 201);
     }
@@ -73,7 +76,7 @@ class MemoryController extends Controller
     public function destroy(Request $request, int $file): JsonResponse
     {
         $memory = $this->owned($request, $file);
-        Storage::disk('local')->delete($memory->stored_path);
+        $memory->removeStored();
         $memory->delete();
 
         return response()->json(['deleted' => true]);
@@ -83,7 +86,7 @@ class MemoryController extends Controller
     public static function purge(int $owner): void
     {
         foreach (MemoryFile::query()->where('user_id', $owner)->get() as $memory) {
-            Storage::disk('local')->delete($memory->stored_path);
+            $memory->removeStored();
             $memory->delete();
         }
     }
@@ -127,6 +130,7 @@ class MemoryController extends Controller
             'name' => $file->original_name,
             'extension' => $file->extension,
             'size' => $file->size,
+            'searchable' => $file->searchable(),
             'created_at' => $file->created_at?->toIso8601String(),
         ];
     }

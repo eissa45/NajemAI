@@ -55,7 +55,11 @@ export function MemoryFiles() {
         used += 1;
         const count = used;
         setMemory(previous => previous && { ...previous, used: count, files: [data as MemoryFileRow, ...previous.files] });
-        setNote({ ok: true, text: t(`أُضيف «${file.name}» إلى ملفات المنشأة.`, `“${file.name}” added to your organisation files.`) });
+        setNote(
+          (data as MemoryFileRow).searchable === false
+            ? { ok: false, text: t(`حُفظ «${file.name}»، لكنه PDF بلا نص مقروء (ممسوح ضوئياً أو محمي)، فلن يقرأ نجم منه. ارفع نسخة نصية منه.`, `“${file.name}” was saved, but it is a PDF with no readable text (scanned or protected), so Najem cannot read from it. Upload a text version.`) }
+            : { ok: true, text: t(`أُضيف «${file.name}» إلى ملفات المنشأة.`, `“${file.name}” added to your organisation files.`) },
+        );
       } else {
         setNote({ ok: false, text: data?.error ?? t(`تعذر رفع «${file.name}».`, `“${file.name}” couldn’t be uploaded.`) });
         if (data?.limit === 'files') break;

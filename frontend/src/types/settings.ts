@@ -60,6 +60,8 @@ export interface MemoryFileRow {
   name: string;
   extension: string;
   size: number;
+  /** False for a PDF with no readable text: kept, but memory search cannot read it. */
+  searchable?: boolean;
   created_at: string | null;
 }
 

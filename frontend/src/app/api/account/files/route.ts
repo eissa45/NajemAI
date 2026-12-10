@@ -2,6 +2,7 @@ import { NextRequest } from 'next/server';
 import { currentUser, userGuard } from '@/lib/admin/session';
 import { backendRaw, backendRequest } from '@/lib/api/client';
 import { forward } from '@/lib/api/forward';
+import { pdfMemoryText } from '@/lib/pdfText';
 import { MEMORY_EXTENSIONS, MEMORY_MAX_BYTES, firstError } from '@/types/settings';
 
 export const runtime = 'nodejs';
@@ -32,6 +33,10 @@ export async function POST(req: NextRequest) {
   const body = new FormData();
   body.set('user_id', String((await currentUser())!.id));
   body.set('file', file, file.name);
+  if (extension === 'pdf') {
+    const text = await pdfMemoryText(file);
+    if (text) body.set('text', text);
+  }
   const response = await backendRaw('account/files', { method: 'POST', body });
   if (!response) return Response.json({ error: UNREACHABLE }, { status: 503 });
 

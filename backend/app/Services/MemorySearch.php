@@ -34,7 +34,7 @@ final class MemorySearch
         }
 
         $sources = $extra;
-        $files = $owner === false ? [] : MemoryFile::query()->where('user_id', $owner)->whereIn('extension', DocumentText::EXTENSIONS)->get();
+        $files = $owner === false ? [] : MemoryFile::query()->where('user_id', $owner)->whereIn('extension', [...DocumentText::EXTENSIONS, 'pdf'])->get();
         foreach ($files as $file) {
             $text = $this->fileText($file);
             if ($text !== '') {
@@ -62,6 +62,10 @@ final class MemorySearch
     {
         return Cache::remember('memory-text:'.$file->sha256, now()->addDay(), function () use ($file): string {
             $disk = Storage::disk('local');
+            if ($file->extension === 'pdf') {
+                // Read by the Next.js server at upload and kept beside the file.
+                return $disk->exists($file->textPath()) ? (string) $disk->get($file->textPath()) : '';
+            }
             if (! $disk->exists($file->stored_path)) {
                 return '';
             }

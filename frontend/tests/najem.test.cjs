@@ -588,3 +588,12 @@ test('model answers never show Markdown marks: tables, quotes, rules, links and 
   assert.match(text, /قانون العمل/);
   assert.equal(cleanInline('**غامق** و*مائل*'), '**غامق** ومائل');
 });
+
+test('a PDF memory file gives its text, and a scanned or fake one gives none', async () => {
+  const { pdfMemoryText } = load('lib/pdfText.ts', { moduleMocks: { unpdf: await import('unpdf') }, Uint8Array, String });
+  const file = name => new File([fs.readFileSync(at('tests', 'fixtures', name))], name);
+  const text = await pdfMemoryText(file('supplier-invoice.pdf'));
+  assert.ok(text && text.length > 100);
+  assert.equal(await pdfMemoryText(file('scanned-invoice.pdf')), null);
+  assert.equal(await pdfMemoryText(new File(['not a pdf at all, only text'], 'notes.pdf')), null);
+});

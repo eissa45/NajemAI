@@ -86,6 +86,8 @@ class SettingsController extends Controller
     {
         $request->validate([
             'file' => ['required', 'file', 'max:'.self::MAX_FILE_KB],
+            // A PDF's text, read by the Next.js server; Laravel has no PDF parser.
+            'text' => ['sometimes', 'nullable', 'string'],
         ], ['file.max' => 'الحد الأقصى للملف 20 ميغابايت.']);
 
         $file = $request->file('file');
@@ -111,6 +113,7 @@ class SettingsController extends Controller
             'size' => $file->getSize(),
             'sha256' => $sha,
         ]);
+        $memory->keepText($request->input('text'));
 
         return response()->json($this->fileRow($memory), 201);
     }
@@ -127,7 +130,7 @@ class SettingsController extends Controller
     public function destroy(MemoryFile $file): JsonResponse
     {
         abort_unless($file->user_id === null, 404);
-        Storage::disk('local')->delete($file->stored_path);
+        $file->removeStored();
         $file->delete();
 
         return response()->json(['deleted' => true]);
@@ -154,6 +157,7 @@ class SettingsController extends Controller
             'name' => $file->original_name,
             'extension' => $file->extension,
             'size' => $file->size,
+            'searchable' => $file->searchable(),
             'created_at' => $file->created_at?->toIso8601String(),
         ];
     }

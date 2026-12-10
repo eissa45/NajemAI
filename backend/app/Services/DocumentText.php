@@ -6,7 +6,8 @@ use ZipArchive;
 
 /**
  * Plain text from Word, Excel and PowerPoint files (their XML inside the zip) and from
- * text files. PDFs are read by the Next.js server, which has a PDF parser.
+ * text files. PDFs are read by the Next.js server, which has a PDF parser; a memory file's
+ * PDF text is kept beside it at upload (MemoryFile::keepText).
  */
 final class DocumentText
 {
