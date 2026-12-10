@@ -59,6 +59,18 @@ class WorkflowAutomationTest extends TestCase
         $this->assertContains('uae-einvoicing', $skills);
     }
 
+    public function test_the_skills_audit_gives_every_agent_two_skills_and_uae_specifics(): void
+    {
+        $catalog = app(AgentCatalogService::class);
+        foreach ($catalog->agents() as $agent) {
+            $this->assertGreaterThanOrEqual(2, count($agent['skills']), $agent['id']);
+        }
+        $skills = array_column($catalog->skillsFor([$catalog->find('OPS-019')]), 'id');
+        $this->assertSame(['core-method', 'payroll-labour', 'visa-pro-ics'], $skills);
+        $lines = implode("\n", $catalog->briefLines([$catalog->find('RE-011')]));
+        $this->assertStringContainsString('Trakheesi', $lines);
+    }
+
     public function test_chat_sends_the_agents_skills_to_the_model(): void
     {
         $this->fakeClaude('جواب');
