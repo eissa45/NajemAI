@@ -142,6 +142,8 @@ function SidebarView({ locale, user, mode }: { locale: string; user: SessionUser
 
   async function signOut() {
     await fetch('/api/auth/session', { method: 'DELETE' }).catch(() => null);
+    // Chats are kept in this browser, not per account (components/chat/NajemChat.tsx).
+    localStorage.removeItem('najem-chats-v1');
     window.location.assign(`/${locale}`);
   }
 

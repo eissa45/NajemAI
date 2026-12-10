@@ -1,7 +1,9 @@
 /** Where to land after signing in: only a path on this site, never another host. */
 export function safeNextPath(value: string | null | undefined, fallback = '/ar/chat'): string {
   if (!value || typeof value !== 'string' || value.length > 300) return fallback;
-  if (!value.startsWith('/') || value.startsWith('//') || value.startsWith('/\\') || /[\r\n]/.test(value)) return fallback;
+  // Control characters and backslashes are refused anywhere: URL parsers drop tabs and newlines
+  // and read "\" as "/", so "/\t/evil.example" would otherwise become "//evil.example".
+  if (!value.startsWith('/') || value.startsWith('//') || value.startsWith('/\\') || /[\x00-\x1f\x7f\\]/.test(value)) return fallback;
   return value;
 }
 

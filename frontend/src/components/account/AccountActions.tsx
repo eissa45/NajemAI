@@ -35,6 +35,7 @@ export function AccountActions({ locale }: { locale: string }) {
 
   async function signOut() {
     await fetch('/api/auth/session', { method: 'DELETE' }).catch(() => null);
+    localStorage.removeItem(CHATS_KEY);
     window.location.assign(`/${locale}`);
   }
 
