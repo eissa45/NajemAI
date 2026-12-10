@@ -71,6 +71,20 @@ class WorkflowAutomationTest extends TestCase
         $this->assertStringContainsString('Trakheesi', $lines);
     }
 
+    public function test_the_library_holds_more_than_189_distinct_skills_each_held_by_an_agent(): void
+    {
+        $catalog = app(AgentCatalogService::class);
+        $skills = $catalog->skills();
+        $this->assertGreaterThan(189, count($skills));
+        foreach (['id', 'name_ar', 'name_en'] as $key) {
+            $values = array_column($skills, $key);
+            $this->assertSame(count($values), count(array_unique($values)), $key);
+        }
+        $held = array_unique(array_merge(...array_map(fn ($a) => $a['skills'], $catalog->agents())));
+        $this->assertSame(['core-method'], array_values(array_diff(array_column($skills, 'id'), $held)));
+        $this->assertContains('wps-sif-file', array_column($catalog->skillsFor([$catalog->find('FIN-013')]), 'id'));
+    }
+
     public function test_chat_sends_the_agents_skills_to_the_model(): void
     {
         $this->fakeClaude('جواب');
