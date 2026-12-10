@@ -96,6 +96,12 @@ class AuthController extends Controller
             // has to be NULL; it can still set a real one later.
             ?? new User(['email' => $email, 'name' => $data['name'] ?: Str::before($email, '@'), 'password' => Str::random(64)]);
 
+        // Public sign-up does not check the address, so a password set before Google vouched for
+        // it may be someone else's: it stops working once the address's owner signs in.
+        if ($user->exists && $user->google_sub === null && $user->email_verified_at === null) {
+            $user->password = Str::random(64);
+        }
+
         $user->forceFill([
             'google_sub' => $data['sub'],
             'email' => $email,

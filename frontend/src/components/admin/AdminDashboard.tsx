@@ -106,7 +106,9 @@ export function AdminDashboard() {
   }, [load]);
 
   async function signOut() {
-    await fetch('/api/admin/session', { method: 'DELETE' }).catch(() => null);
+    await fetch('/api/auth/session', { method: 'DELETE' }).catch(() => null);
+    // Chats are kept in this browser, not per account (components/chat/NajemChat.tsx).
+    localStorage.removeItem('najem-chats-v1');
     router.refresh();
   }
 
