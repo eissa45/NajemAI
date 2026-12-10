@@ -208,13 +208,14 @@ final class PlanLimits
 
     /**
      * The holder and plan the account works under as a team member, when the holder's plan is
-     * in force and the member is within the seats it covers (the earliest added come first).
+     * in force, the member has accepted the invitation, and is within the seats it covers (the
+     * earliest added come first).
      *
      * @return array{0: User, 1: NajemPlan}|null
      */
     private function seatedUnder(User $user): ?array
     {
-        $row = DB::table(self::TEAM_TABLE)->where('email', Str::lower($user->email))->first();
+        $row = DB::table(self::TEAM_TABLE)->where('email', Str::lower($user->email))->whereNotNull('accepted_at')->first();
         $owner = $row ? User::query()->find($row->owner_id) : null;
         $plan = $owner ? $this->activePlan($owner) : null;
         if ($plan === null) {
@@ -228,13 +229,14 @@ final class PlanLimits
     }
 
     /**
-     * The holder and the members within the plan's seats who have signed up.
+     * The holder and the members within the plan's seats who have signed up and accepted.
      *
      * @return list<int>
      */
     private function teamIds(User $holder, int $seats): array
     {
-        $emails = DB::table(self::TEAM_TABLE)->where('owner_id', $holder->id)->orderBy('id')->limit(max(0, $seats - 1))->pluck('email')->all();
+        $emails = DB::table(self::TEAM_TABLE)->where('owner_id', $holder->id)->orderBy('id')->limit(max(0, $seats - 1))->get(['email', 'accepted_at'])
+            ->whereNotNull('accepted_at')->pluck('email')->all();
         $members = $emails === [] ? [] : User::query()->whereIn(DB::raw('lower(email)'), $emails)->pluck('id')->all();
 
         return array_values(array_unique(array_merge([$holder->id], array_map('intval', $members))));

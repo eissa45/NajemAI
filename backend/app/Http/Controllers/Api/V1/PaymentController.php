@@ -114,7 +114,9 @@ class PaymentController extends Controller
             }
             // A completed payment for the wrong amount or currency never turns a plan on.
             $paid = $intent['status'] === NajemPayment::COMPLETED
-                && $intent['amount'] === $payment->total_fils && strtoupper((string) ($intent['currency_code'] ?? '')) === 'AED';
+                && $intent['amount'] === $payment->total_fils && strtoupper((string) ($intent['currency_code'] ?? '')) === 'AED'
+                // A test payment moves no money: once the gateway is live it never turns a plan on.
+                && (! $payment->test || $this->ziina->testMode());
             if (! $paid) {
                 $payment->update(['status' => $intent['status'] === NajemPayment::CANCELED ? NajemPayment::CANCELED : NajemPayment::FAILED]);
 

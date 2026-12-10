@@ -46,8 +46,9 @@ export interface MemoryFiles {
 
 export interface Team {
   seats: { used: number; limit: number };
-  members: { id: number; email: string; name: string | null; joined: boolean; covered: boolean }[];
-  member_of: { name: string; covered: boolean } | null;
+  members: { id: number; email: string; name: string | null; joined: boolean; accepted: boolean; covered: boolean }[];
+  /** The team the account was invited to; it shares nothing until accepted. */
+  member_of: { name: string; accepted: boolean; covered: boolean } | null;
 }
 
 export interface SavedWorkflow {

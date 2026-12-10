@@ -21,14 +21,14 @@ export function TeamMembers() {
   const COUNT = en ? COUNTS.en : COUNTS.ar;
   const [team, setTeam] = useState<Team | null>(null);
   const [email, setEmail] = useState('');
-  const [busy, setBusy] = useState<number | 'add' | 'leave' | null>(null);
+  const [busy, setBusy] = useState<number | 'add' | 'leave' | 'accept' | null>(null);
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
 
   useEffect(() => {
     call<Team>('/api/account/team').then(setTeam).catch(failure => setNote({ ok: false, text: messageOf(failure) }));
   }, []);
 
-  async function run(key: number | 'add' | 'leave', request: () => Promise<Team>, done: string) {
+  async function run(key: number | 'add' | 'leave' | 'accept', request: () => Promise<Team>, done: string) {
     setBusy(key);
     setNote(null);
     try {
@@ -59,20 +59,40 @@ export function TeamMembers() {
       {team?.member_of && (
         <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-night/40 p-3 text-sm shadow-well">
           <span className="min-w-0 flex-1 text-ink">
-            {team.member_of.covered
-              ? t(`حسابك يعمل ضمن باقة ${team.member_of.name}.`, `Your account works under ${team.member_of.name}’s plan.`)
-              : t(
-                  `أضافك ${team.member_of.name} إلى فريقه، لكن باقته لا تغطي حسابك الآن.`,
-                  `${team.member_of.name} added you to their team, but their plan doesn’t cover your account right now.`,
-                )}
+            {!team.member_of.accepted
+              ? t(
+                  `دعاك ${team.member_of.name} للعمل ضمن باقته. إن قبلت، تُحسب استخداماتك على باقته، وتصبح الملفات التي ترفعها ملفات الفريق ويستطيع ${team.member_of.name} قراءتها.`,
+                  `${team.member_of.name} invited you to work under their plan. If you accept, your usage counts against their plan, and the files you upload become the team’s files, which ${team.member_of.name} can read.`,
+                )
+              : team.member_of.covered
+                ? t(`حسابك يعمل ضمن باقة ${team.member_of.name}.`, `Your account works under ${team.member_of.name}’s plan.`)
+                : t(
+                    `أضافك ${team.member_of.name} إلى فريقه، لكن باقته لا تغطي حسابك الآن.`,
+                    `${team.member_of.name} added you to their team, but their plan doesn’t cover your account right now.`,
+                  )}
           </span>
+          {!team.member_of.accepted && (
+            <NeuroButton
+              tone="primary"
+              onClick={() => run('accept', () => call<Team>('/api/account/team', 'PUT'), t('قبلت الدعوة.', 'You accepted the invitation.'))}
+              disabled={busy !== null}
+              className="min-h-8 px-3 py-1 text-xs"
+            >
+              {busy === 'accept' && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />}
+              {t('اقبل الدعوة', 'Accept')}
+            </NeuroButton>
+          )}
           <NeuroButton
-            onClick={() => run('leave', () => call<Team>('/api/account/team', 'DELETE'), t('غادرت الفريق.', 'You left the team.'))}
+            onClick={() => run(
+              'leave',
+              () => call<Team>('/api/account/team', 'DELETE'),
+              team.member_of?.accepted ? t('غادرت الفريق.', 'You left the team.') : t('رفضت الدعوة.', 'You declined the invitation.'),
+            )}
             disabled={busy !== null}
             className="min-h-8 px-3 py-1 text-xs"
           >
             {busy === 'leave' && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />}
-            {t('غادر الفريق', 'Leave team')}
+            {team.member_of.accepted ? t('غادر الفريق', 'Leave team') : t('ارفض', 'Decline')}
           </NeuroButton>
         </div>
       )}
@@ -88,8 +108,8 @@ export function TeamMembers() {
       {seats && seats.limit > 1 && (
         <p className="text-sm leading-7 text-mist">
           {t(
-            'أضف زملاءك ببريدهم الإلكتروني. من يدخل بالبريد نفسه يعمل تحت باقتك، وحدود الباقة محسوبة على الفريق كله.',
-            'Add colleagues by email. Anyone who signs in with that email works under your plan, and plan limits count across the whole team.',
+            'أضف زملاءك ببريدهم الإلكتروني. يصلهم طلب في صفحة حسابهم، وبعد قبوله يعملون تحت باقتك، وحدود الباقة محسوبة على الفريق كله.',
+            'Add colleagues by email. They see an invitation on their account page, and once they accept they work under your plan. Plan limits count across the whole team.',
           )}
         </p>
       )}
@@ -104,8 +124,10 @@ export function TeamMembers() {
               </div>
               {!member.covered ? (
                 <NeuroPill tone="warning">{t('خارج عدد الباقة', 'Over plan limit')}</NeuroPill>
-              ) : member.joined ? (
+              ) : member.accepted ? (
                 <NeuroPill tone="success">{t('مفعّل', 'Active')}</NeuroPill>
+              ) : member.joined ? (
+                <NeuroPill tone="info">{t('بانتظار قبول الدعوة', 'Invitation pending')}</NeuroPill>
               ) : (
                 <NeuroPill tone="info">{t('لم يسجّل بعد', 'Not signed up yet')}</NeuroPill>
               )}
@@ -127,7 +149,7 @@ export function TeamMembers() {
         <form
           onSubmit={event => {
             event.preventDefault();
-            void run('add', () => call<Team>('/api/account/team', 'POST', { email }), t('أُضيف المستخدم إلى باقتك.', 'User added to your plan.'));
+            void run('add', () => call<Team>('/api/account/team', 'POST', { email }), t('أُضيفت الدعوة. ينضم المستخدم بعد قبولها من صفحة حسابه.', 'Invitation added. The user joins once they accept it.'));
           }}
           className="flex flex-wrap items-end gap-3"
         >

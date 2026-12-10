@@ -141,7 +141,14 @@ class PlanLimitsTest extends TestCase
         $member = User::factory()->create(['email' => 'Member@Example.test']);
         $this->postJson('/api/v1/account/team', ['user_id' => $holder->id, 'email' => ' member@example.test'])
             ->assertCreated()->assertJsonPath('seats', ['used' => 2, 'limit' => 5])
-            ->assertJsonPath('members.0.joined', true)->assertJsonPath('members.0.covered', true);
+            ->assertJsonPath('members.0.joined', true)->assertJsonPath('members.0.covered', true)->assertJsonPath('members.0.accepted', false);
+        // Being added is an invitation: until the member accepts, nothing is shared.
+        $this->getJson("/api/v1/account?user_id={$member->id}")->assertJsonPath('usage.tier', 'trial')->assertJsonPath('usage.team_owner', null);
+        $this->getJson("/api/v1/account/team?user_id={$member->id}")
+            ->assertJsonPath('member_of.name', $holder->name)->assertJsonPath('member_of.accepted', false)->assertJsonPath('member_of.covered', false);
+        $this->postJson('/api/v1/account/team/membership', ['user_id' => $holder->id])->assertNotFound();
+        $this->postJson('/api/v1/account/team/membership', ['user_id' => $member->id])
+            ->assertOk()->assertJsonPath('member_of.accepted', true)->assertJsonPath('member_of.covered', true);
         // An email belongs to one team, and a member cannot build a team of their own plan-less account.
         $this->postJson('/api/v1/account/team', ['user_id' => $this->on('business')->id, 'email' => 'member@example.test'])->assertStatus(422);
         $this->postJson('/api/v1/account/team', ['user_id' => $member->id, 'email' => 'x@example.test'])->assertStatus(403);
@@ -199,6 +206,9 @@ class PlanLimitsTest extends TestCase
         $holder = $this->on('business');
         $member = User::factory()->create(['email' => 'member@example.test']);
         $this->postJson('/api/v1/account/team', ['user_id' => $holder->id, 'email' => 'member@example.test'])->assertCreated();
+        // An invited member's uploads do not go to the holder before they accept.
+        $upload($member, 'early.txt', 'x')->assertStatus(403)->assertJsonPath('limit', 'files');
+        $this->postJson('/api/v1/account/team/membership', ['user_id' => $member->id])->assertOk();
         $id = $upload($member, 'prices.txt', 'سعر خدمة الزعفران الفاخر 450 درهماً للكيلو')->assertCreated()->json('id');
         $upload($holder, 'again.txt', 'سعر خدمة الزعفران الفاخر 450 درهماً للكيلو')->assertStatus(409);
         $upload($holder, 'b.txt', 'second file')->assertCreated();

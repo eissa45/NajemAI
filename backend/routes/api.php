@@ -110,6 +110,7 @@ Route::prefix('v1')
         Route::delete('account/files/{file}', [MemoryController::class, 'destroy'])->whereNumber('file')->name('account.files.destroy');
         Route::get('account/team', [TeamController::class, 'show'])->name('team.show');
         Route::post('account/team', [TeamController::class, 'store'])->name('team.store');
+        Route::post('account/team/membership', [TeamController::class, 'accept'])->name('team.accept');
         Route::delete('account/team/membership', [TeamController::class, 'leave'])->name('team.leave');
         Route::delete('account/team/{member}', [TeamController::class, 'destroy'])->whereNumber('member')->name('team.destroy');
 
