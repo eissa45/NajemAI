@@ -12,7 +12,8 @@ use Illuminate\Support\Str;
 
 /**
  * The users a plan covers. The plan's holder adds the others by email, up to the number of
- * users the plan includes; each works under the holder's plan once signed in with that email.
+ * users the plan includes. Being added is an invitation: the person works under the holder's
+ * plan, and shares its memory files, only after accepting it from their own account.
  * The BFF sends the signed-in account's id.
  */
 class TeamController extends Controller
@@ -64,7 +65,23 @@ class TeamController extends Controller
         return response()->json($this->team($user));
     }
 
-    /** A member leaves the team they were added to. */
+    /**
+     * The invited account accepts: from now on it works under the holder's plan, and the files
+     * it uploads are the team's, which the holder can read.
+     */
+    public function accept(Request $request): JsonResponse
+    {
+        $user = $this->user($request);
+        $updated = DB::table(PlanLimits::TEAM_TABLE)->where('email', Str::lower($user->email))->whereNull('accepted_at')
+            ->update(['accepted_at' => now(), 'updated_at' => now()]);
+        if ($updated === 0 && ! DB::table(PlanLimits::TEAM_TABLE)->where('email', Str::lower($user->email))->exists()) {
+            return response()->json(['message' => 'لا توجد دعوة لحسابك.'], 404);
+        }
+
+        return response()->json($this->team($user));
+    }
+
+    /** A member leaves the team they were added to, or turns the invitation down. */
     public function leave(Request $request): JsonResponse
     {
         $user = $this->user($request);
@@ -89,10 +106,15 @@ class TeamController extends Controller
                 'email' => $row->email,
                 'name' => $names[$row->email] ?? null,
                 'joined' => isset($names[$row->email]),
+                'accepted' => $row->accepted_at !== null,
                 // Members beyond the seats the plan covers now are kept but not covered.
                 'covered' => $index < $seats - 1,
             ]),
-            'member_of' => $owner ? ['name' => $owner->name, 'covered' => $this->limits->teamHolder($user) !== null] : null,
+            'member_of' => $owner ? [
+                'name' => $owner->name,
+                'accepted' => $membership->accepted_at !== null,
+                'covered' => $this->limits->teamHolder($user) !== null,
+            ] : null,
         ];
     }
 

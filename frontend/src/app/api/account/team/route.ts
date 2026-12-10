@@ -22,7 +22,14 @@ export async function POST(req: NextRequest) {
   return forward(await backendRequest('account/team', { method: 'POST', body: { user_id: (await currentUser())!.id, email } }));
 }
 
-/** The signed-in account leaves the team it was added to. */
+/** The signed-in account accepts the invitation to the team it was added to. */
+export async function PUT(req: NextRequest) {
+  const denied = await userGuard(req);
+  if (denied) return denied;
+  return forward(await backendRequest('account/team/membership', { method: 'POST', body: { user_id: (await currentUser())!.id } }));
+}
+
+/** The signed-in account leaves the team it was added to, or turns the invitation down. */
 export async function DELETE(req: NextRequest) {
   const denied = await userGuard(req);
   if (denied) return denied;

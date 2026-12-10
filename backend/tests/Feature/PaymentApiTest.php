@@ -139,4 +139,20 @@ class PaymentApiTest extends TestCase
         $this->getJson("/api/v1/account?user_id={$user->id}")->assertJsonPath('plan', null);
         $this->assertCount(0, $this->getJson("/api/v1/account/payments?user_id={$user->id}")->json('data'));
     }
+
+    public function test_a_test_payment_does_not_turn_a_plan_on_once_the_gateway_is_live(): void
+    {
+        $this->connect();
+        $user = User::factory()->create();
+        $plan = NajemPlan::query()->where('slug', 'starter')->firstOrFail();
+        // Started while the gateway was in test mode, paid with a test card after it went live.
+        $this->postJson('/api/v1/account/checkout', ['user_id' => $user->id, 'plan_id' => $plan->id, 'return_url' => self::BACK])->assertCreated();
+        $this->assertTrue(NajemPayment::sole()->test);
+        $this->putJson('/api/v1/admin/payment-gateway', ['test' => false])->assertOk()->assertJsonPath('test', false);
+
+        $this->intents['pi-1']['status'] = 'completed';
+        $this->postJson('/api/v1/payments/'.NajemPayment::sole()->id.'/confirm', ['user_id' => $user->id])
+            ->assertOk()->assertJsonPath('status', 'failed');
+        $this->getJson("/api/v1/account?user_id={$user->id}")->assertJsonPath('plan', null);
+    }
 }
