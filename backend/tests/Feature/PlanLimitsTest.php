@@ -61,6 +61,31 @@ class PlanLimitsTest extends TestCase
         $this->postJson('/api/v1/orchestrator/synthesize', ['prompt' => self::PLAIN, 'user_id' => $user->id])->assertStatus(403);
     }
 
+    public function test_an_administrator_can_lift_a_plans_limits_for_one_account(): void
+    {
+        $user = $this->on('starter');
+        $this->getJson("/api/v1/account?user_id={$user->id}")->assertOk()
+            ->assertJsonPath('usage.workflows.limit', 10)
+            ->assertJsonPath('usage.invoices.limit', 50);
+
+        $user->forceFill(['najem_limits_lifted' => true])->save();
+        $this->getJson("/api/v1/account?user_id={$user->id}")->assertOk()
+            ->assertJsonPath('usage.tier', 'starter')
+            ->assertJsonPath('usage.workflows.limit', null)
+            ->assertJsonPath('usage.invoices.limit', null)
+            ->assertJsonPath('usage.seats.limit', null)
+            ->assertJsonPath('usage.files.limit', null)
+            ->assertJsonPath('usage.legal', false);
+        foreach (range(1, 11) as $n) {
+            $this->postJson('/api/v1/orchestrator/synthesize', ['prompt' => self::PLAIN." $n", 'user_id' => $user->id])->assertCreated();
+        }
+
+        // The flag does nothing once the plan has run out: the account is on the trial again.
+        $user->forceFill(['najem_plan_until' => now()->subDay()->toDateString()])->save();
+        $this->getJson("/api/v1/account?user_id={$user->id}")->assertJsonPath('usage.tier', 'trial')->assertJsonPath('usage.invoices.limit', 5);
+        $this->postJson('/api/v1/orchestrator/synthesize', ['prompt' => self::PLAIN, 'user_id' => $user->id])->assertStatus(403);
+    }
+
     public function test_invoices_are_counted_per_account_per_month(): void
     {
         Http::fake();
