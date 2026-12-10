@@ -50,14 +50,14 @@ export function Markdown({ text }: { text: string }) {
           {header.length > 0 && (
             <thead>
               <tr className="bg-tint/[0.06]">
-                {header.map((cell, i) => <th key={i} scope="col" className="px-3 py-2 text-start font-semibold text-ink">{inline(cell, `${k}-h${i}`)}</th>)}
+                {header.map((cell, i) => <th key={i} scope="col" className="min-w-[8.5rem] px-3 py-2 text-start font-semibold text-ink">{inline(cell, `${k}-h${i}`)}</th>)}
               </tr>
             </thead>
           )}
           <tbody>
             {rows.map((row, r) => (
               <tr key={r} className="border-t border-tint/[0.1]">
-                {row.map((cell, c) => <td key={c} className="px-3 py-2 align-top leading-7">{inline(cell, `${k}-${r}-${c}`)}</td>)}
+                {row.map((cell, c) => <td key={c} className="min-w-[8.5rem] px-3 py-2 align-top leading-7">{inline(cell, `${k}-${r}-${c}`)}</td>)}
               </tr>
             ))}
           </tbody>
