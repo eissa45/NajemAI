@@ -1,14 +1,16 @@
 import type { Metadata, Viewport } from 'next';
-import { Montserrat, Playfair_Display, Readex_Pro } from 'next/font/google';
+import { IBM_Plex_Sans_Arabic, Montserrat, Playfair_Display } from 'next/font/google';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { THEME_SCRIPT, ThemedToaster } from '@/components/site/Theme';
 import { DIRECTION, LOCALES, isLocale } from '@/lib/i18n';
 import '../globals.css';
 
-const readex = Readex_Pro({
+// Arabic text: IBM Plex Sans Arabic, calm and open at small sizes.
+const arabic = IBM_Plex_Sans_Arabic({
   subsets: ['arabic', 'latin'],
-  variable: '--font-readex',
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-arabic',
   display: 'swap',
 });
 
@@ -41,7 +43,7 @@ export default async function LocaleLayout({ children, params }: { children: Rea
   if (!isLocale(locale)) notFound();
 
   return (
-    <html lang={locale} dir={DIRECTION[locale]} className={`${readex.variable} ${montserrat.variable} ${playfair.variable}`} suppressHydrationWarning>
+    <html lang={locale} dir={DIRECTION[locale]} className={`${arabic.variable} ${montserrat.variable} ${playfair.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>

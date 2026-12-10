@@ -14,10 +14,10 @@ const config: Config = {
   theme: {
     extend: {
       fontFamily: {
-        // Montserrat sets Latin and digits; Arabic falls through to Readex Pro.
-        sans: ['var(--font-montserrat)', 'var(--font-readex)', 'system-ui', 'sans-serif'],
-        // Playfair Display for the Latin wordmark and display figures.
-        display: ['var(--font-playfair)', 'var(--font-readex)', 'serif'],
+        // --font-ui puts IBM Plex Sans Arabic first on Arabic pages and Montserrat first on English ones (globals.css).
+        sans: ['var(--font-ui)', 'system-ui', 'sans-serif'],
+        // Playfair Display for the Latin wordmark and display figures; Arabic falls through.
+        display: ['var(--font-playfair)', 'var(--font-arabic)', 'serif'],
       },
       colors: {
         night: v('night'),

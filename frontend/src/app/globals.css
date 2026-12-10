@@ -65,6 +65,11 @@
   }
   html {
     background: rgb(var(--c-night));
+    --font-ui: var(--font-montserrat), var(--font-arabic);
+  }
+  /* Arabic pages: one family for letters and digits alike. */
+  html[lang='ar'] {
+    --font-ui: var(--font-arabic), var(--font-montserrat);
   }
   body {
     @apply min-h-screen bg-night font-sans text-ink antialiased;
