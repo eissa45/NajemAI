@@ -508,6 +508,27 @@ test('every agent holds skills from the 2026 skills library, with the core skill
   for (const id of ids) if (id !== NAJEM_CATALOG.routing.core_skill) assert.ok(used.has(id), id);
 });
 
+
+test('skills audit 2026-12-10: every agent has a second skill and the UAE specifics are covered', () => {
+  const byId = new Map(NAJEM_CATALOG.skills.map(s => [s.id, s]));
+  assert.ok(NAJEM_CATALOG.skills.length >= 47);
+  for (const a of AGENTS_CATALOG) assert.ok(a.skills.length >= 2, `${a.id} has only ${a.skills.join(',')}`);
+  // UAE topics the agents are sold for, each inside a skill guide.
+  const guides = NAJEM_CATALOG.skills.map(s => s.guide_ar).join(' ');
+  for (const topic of ['WPS', 'نافس', 'إيجاري', 'ريرا', 'تصريح المعلن', 'المرسوم بقانون اتحادي رقم 45 لسنة 2021', 'Trakheesi', 'توثيق', 'ICV', 'فيديك', 'goAML', 'Peppol'])
+    assert.ok(guides.includes(topic), topic);
+  const has = (agent, skill) => assert.ok(AGENTS_CATALOG.find(a => a.id === agent).skills.includes(skill), `${agent} → ${skill}`);
+  for (const [agent, skill] of [['OPS-019', 'visa-pro-ics'], ['OPS-020', 'emiratisation-nafis'], ['FIN-013', 'emiratisation-nafis'],
+    ['LGL-024', 'company-licensing'], ['LGL-033', 'ip-trademarks'], ['LGL-037', 'construction-fidic'], ['LGL-018', 'restructuring-insolvency'],
+    ['LGL-040', 'tenders-icv'], ['OPS-036', 'tenders-icv'], ['RE-011', 'real-estate-marketing'], ['RE-001', 'tenancy-other-emirates'],
+    ['MKT-015', 'reviews-reputation'], ['OPS-034', 'esg-hse'], ['RE-019', 'insurance-claims'], ['OPS-002', 'document-intelligence']])
+    { assert.ok(byId.has(skill), skill); has(agent, skill); }
+  // Every template's agents come with their full skill set (two or more each).
+  for (const t of AUTOMATION_TEMPLATES) for (const id of t.agents) {
+    const a = AGENTS_CATALOG.find(x => x.id === id);
+    assert.ok(a && a.skills.length >= 2, `${t.id}: ${id}`);
+  }
+});
 test('marketing and real estate agents can be pinned through the BFF, with the wizard choices', () => {
   const route = fs.readFileSync(at('src', 'app', 'api', 'orchestrator', 'route.ts'), 'utf8');
   assert.match(route, /\(FIN\|LGL\|OPS\|MKT\|RE\)/);

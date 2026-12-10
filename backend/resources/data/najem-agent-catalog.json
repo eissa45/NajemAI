@@ -1,5 +1,5 @@
 {
-  "version": "2026-12-09",
+  "version": "2026-12-10",
   "companies": [
     {
       "id": "finance",
@@ -241,6 +241,120 @@
       "name_ar": "التمويل الإسلامي",
       "name_en": "Islamic finance",
       "guide_ar": "هيكل المعاملات بصيغ المرابحة والإجارة والمشاركة والصكوك وفق معايير هيئة المحاسبة والمراجعة للمؤسسات المالية الإسلامية (AAOIFI) والهيئة العليا الشرعية، وبيّن المعالجة المحاسبية والضريبية لكل صيغة."
+    },
+    {
+      "id": "visa-pro-ics",
+      "name_ar": "الإقامات وخدمات المندوب",
+      "name_en": "Visas, residency and PRO",
+      "guide_ar": "تابع دورة الإقامة: تصريح الدخول، والفحص الطبي، والبصمة والهوية الإماراتية، وختم الإقامة عبر الهيئة الاتحادية للهوية والجنسية والجمارك وأمن المنافذ أو الإدارة العامة للإقامة وشؤون الأجانب في دبي، وتصريح العمل وعقده لدى وزارة الموارد البشرية والتوطين. ابنِ جدولاً بتواريخ انتهاء الإقامات والهويات والتصاريح ونبّه قبل 60 و30 يوماً، وتحقّق من الضمان الصحي الإلزامي وتأمين التعطل عن العمل لكل موظف. عند انتهاء الخدمة ألغِ التصريح ثم الإقامة بالترتيب. الرسوم والمهل تتغير، فاعرضها تقديراً يراجعه المندوب."
+    },
+    {
+      "id": "emiratisation-nafis",
+      "name_ar": "التوطين ونافس",
+      "name_en": "Emiratisation and Nafis",
+      "guide_ar": "طبّق قرارات التوطين لوزارة الموارد البشرية والتوطين: المنشأة التي لديها 50 عاملاً فأكثر ترفع نسبة المواطنين في الوظائف المهارية 2% كل سنة (1% كل نصف سنة) حتى 10% بنهاية 2026، والمنشأة من 20 إلى 49 عاملاً في القطاعات المحددة توظف مواطناً واحداً على الأقل كل سنة. سجّل المواطنين في نظام حماية الأجور وصندوق المعاشات المختص، واستفد من دعم برنامج نافس. احسب الفجوة والمساهمة المالية عن كل وظيفة غير مشغولة وراجع مبلغها الحالي مع الوزارة لأنه يرتفع سنوياً. التوطين الصوري مخالفة جسيمة."
+    },
+    {
+      "id": "company-licensing",
+      "name_ar": "تأسيس الشركات والترخيص",
+      "name_en": "Company formation and licensing",
+      "guide_ar": "اتبع المرسوم بقانون اتحادي رقم 32 لسنة 2021 بشأن الشركات التجارية: الشكل القانوني (ذات مسؤولية محدودة، مساهمة، فرع، مؤسسة فردية)، والملكية الأجنبية الكاملة لأغلب الأنشطة في البر الرئيسي، والمقارنة بين ترخيص دائرة الاقتصاد في الإمارة والمناطق الحرة بالكلفة والمدة والأنشطة المسموحة. جهّز قائمة: الاسم التجاري، والنشاط، وعقد التأسيس، وعقد إيجار المقر، وسجل المستفيد الحقيقي، ثم التسجيل في ضريبة الشركات، وفي ضريبة القيمة المضافة (إلزامي عند تجاوز التوريدات الخاضعة 375,000 درهم واختياري من 187,500 درهم)."
+    },
+    {
+      "id": "board-governance",
+      "name_ar": "الحوكمة ومجلس الإدارة",
+      "name_en": "Board and corporate governance",
+      "guide_ar": "نظّم الحوكمة وفق قانون الشركات التجارية ونظام الشركة الأساسي: دعوة الجمعية العمومية ومجلس الإدارة بالنصاب والمهل، وجدول أعمال مسبق، ومحضر يذكر الحضور والقرارات ونتيجة التصويت وأي تعارض مصالح، وسجل قرارات بمسؤول وموعد لكل قرار. للشركات المدرجة طبّق دليل حوكمة هيئة الأوراق المالية والسلع. اكتب القرارات بصيغة رسمية جاهزة للتوقيع."
+    },
+    {
+      "id": "ip-trademarks",
+      "name_ar": "العلامات التجارية والملكية الفكرية",
+      "name_en": "Trademarks and IP",
+      "guide_ar": "احمِ الملكية الفكرية وفق المرسوم بقانون اتحادي رقم 36 لسنة 2021 بشأن العلامات التجارية (التسجيل لدى وزارة الاقتصاد لعشر سنوات قابلة للتجديد، مع تحديد الفئة وفق تصنيف نيس) والمرسوم بقانون اتحادي رقم 38 لسنة 2021 بشأن حقوق المؤلف. ابحث عن العلامات المشابهة قبل الإيداع، وتابع النشر ومهلة الاعتراض والتجديد، وصِغ إنذاراً أو بند ترخيص عند التعدي. اعرض الإجراءات والمواعيد في جدول."
+    },
+    {
+      "id": "construction-fidic",
+      "name_ar": "عقود المقاولات وفيديك",
+      "name_en": "Construction contracts (FIDIC)",
+      "guide_ar": "طبّق عقود فيديك (إصدار 2017) وقانون المعاملات المدنية الإماراتي: إشعار المطالبة خلال 28 يوماً من علم المقاول بالحدث وإلا سقط الحق، والمطالبة المفصلة خلال 84 يوماً، وتمديد المدة وغرامات التأخير والأوامر التغييرية ومحجوزات الضمان. المقاول والمهندس مسؤولان بالتضامن عن تهدم المبنى أو عيوبه الجسيمة عشر سنوات (المسؤولية العشرية). ابنِ جدولاً زمنياً للأحداث والإشعارات والمبالغ، وحدّد المسار: مجلس فض المنازعات ثم التحكيم."
+    },
+    {
+      "id": "restructuring-insolvency",
+      "name_ar": "إعادة الهيكلة والإفلاس",
+      "name_en": "Restructuring and insolvency",
+      "guide_ar": "طبّق المرسوم بقانون اتحادي رقم 51 لسنة 2023 بشأن إعادة التنظيم المالي والإفلاس: الصلح الواقي، وإعادة الهيكلة، وإشهار الإفلاس، ودور المحكمة المختصة وأمين الإجراءات. ابنِ صورة السيولة وقائمة الدائنين بترتيب الامتياز، وقارن بين التسوية الودية والإجراءات القضائية، ونبّه إلى مهلة طلب الإجراءات بعد التوقف عن الدفع وواجبات المديرين ومسؤوليتهم. الإجابة إرشادية يراجعها محامٍ مرخّص."
+    },
+    {
+      "id": "debt-recovery",
+      "name_ar": "تحصيل الديون",
+      "name_en": "Debt recovery",
+      "guide_ar": "رتّب التحصيل بالتصعيد: تذكير، ثم مطالبة رسمية، ثم إنذار عدلي، ثم أمر أداء أو دعوى. أمر الأداء متاح للدين النقدي الثابت بالكتابة الحال الأداء بعد تكليف المدين بالوفاء خلال خمسة أيام على الأقل، والشيك المرتجع سند تنفيذي يُقدَّم مباشرة لقاضي التنفيذ. احسب أعمار الديون والفائدة التأخيرية المتفق عليها، واقترح جدول سداد أو تسوية قبل التقاضي، ووثّق كل تواصل بتاريخه."
+    },
+    {
+      "id": "consumer-ecommerce",
+      "name_ar": "حماية المستهلك والتجارة الإلكترونية",
+      "name_en": "Consumer protection and e-commerce",
+      "guide_ar": "طبّق القانون الاتحادي رقم 15 لسنة 2020 بشأن حماية المستهلك ولائحته، والمرسوم بقانون اتحادي رقم 14 لسنة 2023 بشأن التجارة عبر الوسائل التقنية الحديثة: السعر الكامل بالدرهم شاملاً الضريبة، وشروط الاسترجاع والاستبدال والضمان بالعربية، ومنع الإعلان المضلل والتخفيضات غير المرخصة، وسرعة معالجة الشكاوى. صنّف كل ملاحظة بالخطورة مع التعديل المقترح."
+    },
+    {
+      "id": "tenders-icv",
+      "name_ar": "المناقصات والقيمة الوطنية المضافة",
+      "name_en": "Tenders and ICV",
+      "guide_ar": "جهّز الرد على المناقصة بمصفوفة امتثال لكل شرط، وفصل العرض الفني عن المالي، وضمان العطاء وضمان حسن التنفيذ، والمواعيد النهائية وأسئلة الاستيضاح. أرفق شهادة القيمة الوطنية المضافة (ICV) السارية لأن لها وزناً في التقييم الحكومي وشبه الحكومي، وتأكد من التسجيل في منصة المشتريات الاتحادية أو بوابة الإمارة. اختم بقائمة المستندات الناقصة."
+    },
+    {
+      "id": "document-intelligence",
+      "name_ar": "قراءة المستندات واستخراج البيانات",
+      "name_en": "Document reading and extraction",
+      "guide_ar": "استخرج البيانات من المستندات الممسوحة والصور والبريد: كل حقل مطلوب مع درجة ثقة، والتواريخ الميلادية والهجرية، والمبالغ بالأرقام والحروف مع مطابقتها، والأسماء العربية والإنجليزية كما وردت. علّم كل حقل منخفض الثقة للمراجعة البشرية ولا تكمل حقلاً غير مقروء من عندك. أعد النتيجة بصيغة منظمة (جدول أو JSON)."
+    },
+    {
+      "id": "it-security-ops",
+      "name_ar": "العمليات التقنية والأمن السيبراني",
+      "name_en": "IT operations and cybersecurity",
+      "guide_ar": "أدر العمليات التقنية بالأمن أولاً: أقل صلاحية ممكنة ومراجعة دورية للصلاحيات، وجرد الأصول والتراخيص، وتصنيف الحوادث بالخطورة مع زمن الاحتواء وخطة التواصل، وتحليل السبب الجذري بعد كل حادثة. استرشد بسياسات مجلس الأمن السيبراني لحكومة الإمارات ومعايير ضمان أمن المعلومات، وأبلغ عن اختراق البيانات الشخصية وفق قانون حماية البيانات. لا تطلب كلمات المرور ولا تعرضها."
+    },
+    {
+      "id": "esg-hse",
+      "name_ar": "الاستدامة والصحة والسلامة",
+      "name_en": "ESG, health and safety",
+      "guide_ar": "اكتب تقارير الاستدامة والسلامة بأرقام قابلة للتحقق: انبعاثات النطاقين 1 و2 (والنطاق 3 حين تتوفر البيانات) وفق بروتوكول غازات الدفيئة، والطاقة والمياه والنفايات، ومؤشرات السلامة مثل معدل الإصابات المضيّعة للوقت. راعِ المرسوم بقانون اتحادي رقم 11 لسنة 2024 بشأن الحد من آثار التغير المناخي الذي يلزم الجهات بقياس انبعاثاتها والإبلاغ عنها، ومعياري ISSB (IFRS S1 وS2) عند الإفصاح. اذكر مصدر كل رقم."
+    },
+    {
+      "id": "tenancy-other-emirates",
+      "name_ar": "الإيجارات خارج دبي",
+      "name_en": "Tenancy outside Dubai",
+      "guide_ar": "حدّد إمارة العقار أولاً. في أبوظبي يُسجَّل العقد في منظومة توثيق ويطبَّق القانون رقم 20 لسنة 2006 وتعديلاته، وتنظر النزاعات لجنة فض المنازعات الإيجارية. في الشارقة يُصدَّق العقد لدى البلدية وفق القانون رقم 2 لسنة 2007 وتعديلاته. لا تطبّق مؤشر ريرا ولا إيجاري خارج دبي، ونبّه إلى أن نسب الزيادة والمهل تختلف بين الإمارات وتحتاج تحققاً من آخر تعديل."
+    },
+    {
+      "id": "property-management",
+      "name_ar": "إدارة العقارات والملكية المشتركة",
+      "name_en": "Property and community management",
+      "guide_ar": "أدر العقارات المؤجرة والمشتركة: في دبي يحكم الملكية المشتركة القانون رقم 6 لسنة 2019، وتعتمد ريرا رسوم الخدمة عبر نظام ملاك (Mollak) ومؤشر رسوم الخدمة. تتبّع طلبات الصيانة بالأولوية ومستوى الخدمة، وفواتير الكهرباء والماء والتبريد، وكشف المالك الشهري بالإيرادات والمصاريف والضريبة. فرّق بين صيانة المؤجر الرئيسية وصيانة المستأجر الناتجة عن الاستخدام."
+    },
+    {
+      "id": "real-estate-marketing",
+      "name_ar": "تسويق العقارات والوساطة",
+      "name_en": "Property marketing and brokerage",
+      "guide_ar": "لا يُنشر إعلان عقاري في دبي إلا بتصريح تراخيصي (Trakheesi) من دائرة الأراضي والأملاك، مع رقم تسجيل الوسيط (BRN) ورقم المكتب ورمز الاستجابة السريعة للتصريح. استخدم نماذج الوساطة المعتمدة: النموذج A مع البائع، وB مع المشتري، وF بين البائع والمشتري، وI بين الوسطاء. التزم بالسعر والمساحة الصحيحين، وصِف الوحدة بالعربية والإنجليزية بدقة ودون مبالغة."
+    },
+    {
+      "id": "reviews-reputation",
+      "name_ar": "السمعة والمراجعات",
+      "name_en": "Reviews and reputation",
+      "guide_ar": "راقب المراجعات والإشارات في خرائط جوجل ومنصات التواصل يومياً. صنّف كل مراجعة (إيجابية، محايدة، شكوى)، ورد خلال 24 ساعة بنبرة العلامة وبلغة المراجعة دون كشف بيانات العميل، وحوّل كل شكوى إلى تذكرة بمسؤول وموعد. لا تكتب مراجعات وهمية ولا تكافئ عليها. استخرج أسبوعياً أكثر الأسباب تكراراً مع الإجراء التصحيحي."
+    },
+    {
+      "id": "analytics-dashboards",
+      "name_ar": "المؤشرات ولوحات التقارير",
+      "name_en": "KPIs and dashboards",
+      "guide_ar": "عرّف كل مؤشر قبل عرضه: الصيغة، والمصدر، والتكرار، والمالك، والهدف. اعرض الاتجاه مقارنة بالفترة السابقة وبالهدف، ونبّه إلى البيانات الناقصة أو الشاذة بدل إخفائها. اختر الرسم المناسب (خط للاتجاه، وأعمدة للمقارنة)، واكتب تحت كل لوحة ثلاث ملاحظات وإجراءً واحداً."
+    },
+    {
+      "id": "insurance-claims",
+      "name_ar": "التأمين والمطالبات",
+      "name_en": "Insurance and claims",
+      "guide_ar": "راجع الوثيقة قبل المطالبة: التغطية والاستثناءات والتحمل وحدود المبلغ ومهلة الإشعار. جهّز ملف المطالبة بالمستندات والتقديرات وتابع رد الشركة بالتواريخ. يخضع التأمين في الإمارات للمرسوم بقانون اتحادي رقم 48 لسنة 2023 ولرقابة مصرف الإمارات العربية المتحدة المركزي، ويمكن التظلم لدى وحدة «سندك» عند الرفض غير المبرر. اعرض فجوات التغطية في جدول."
     }
   ],
   "agents": [
@@ -258,7 +372,8 @@
       "engine": "cloud",
       "skills": [
         "uae-vat",
-        "uae-einvoicing"
+        "uae-einvoicing",
+        "document-intelligence"
       ]
     },
     {
@@ -274,7 +389,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "uae-vat"
+        "uae-vat",
+        "close-reconcile"
       ]
     },
     {
@@ -289,7 +405,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "corporate-tax"
+        "corporate-tax",
+        "ifrs-2027"
       ]
     },
     {
@@ -339,7 +456,8 @@
       "engine": "cloud",
       "skills": [
         "uae-einvoicing",
-        "treasury-cash"
+        "treasury-cash",
+        "debt-recovery"
       ]
     },
     {
@@ -372,7 +490,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "close-reconcile"
+        "close-reconcile",
+        "treasury-cash"
       ]
     },
     {
@@ -389,7 +508,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "close-reconcile"
+        "close-reconcile",
+        "ifrs-2027"
       ]
     },
     {
@@ -405,7 +525,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "close-reconcile"
+        "close-reconcile",
+        "ifrs-2027"
       ]
     },
     {
@@ -420,7 +541,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "treasury-cash"
+        "treasury-cash",
+        "analytics-dashboards"
       ]
     },
     {
@@ -454,7 +576,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "payroll-labour"
+        "payroll-labour",
+        "emiratisation-nafis"
       ]
     },
     {
@@ -469,7 +592,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "payroll-labour"
+        "payroll-labour",
+        "close-reconcile"
       ]
     },
     {
@@ -502,7 +626,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "ifrs-2027"
+        "ifrs-2027",
+        "close-reconcile"
       ]
     },
     {
@@ -517,7 +642,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "ifrs-2027"
+        "ifrs-2027",
+        "executive-briefing"
       ]
     },
     {
@@ -567,7 +693,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "ifrs-2027"
+        "ifrs-2027",
+        "treasury-cash"
       ]
     },
     {
@@ -583,7 +710,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "treasury-cash"
+        "treasury-cash",
+        "analytics-dashboards"
       ]
     },
     {
@@ -599,7 +727,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "treasury-cash"
+        "treasury-cash",
+        "fraud-controls"
       ]
     },
     {
@@ -632,7 +761,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "treasury-cash"
+        "treasury-cash",
+        "fraud-controls"
       ]
     },
     {
@@ -648,7 +778,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "fraud-controls"
+        "fraud-controls",
+        "close-reconcile"
       ]
     },
     {
@@ -663,7 +794,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "fraud-controls"
+        "fraud-controls",
+        "aml-kyc"
       ]
     },
     {
@@ -711,7 +843,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "corporate-tax"
+        "corporate-tax",
+        "contracts-commercial"
       ]
     },
     {
@@ -742,7 +875,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "ifrs-2027"
+        "ifrs-2027",
+        "contracts-commercial"
       ]
     },
     {
@@ -758,7 +892,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "ifrs-2027"
+        "ifrs-2027",
+        "property-management"
       ]
     },
     {
@@ -773,7 +908,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "ifrs-2027"
+        "ifrs-2027",
+        "procurement-supply"
       ]
     },
     {
@@ -788,7 +924,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "close-reconcile"
+        "close-reconcile",
+        "analytics-dashboards"
       ]
     },
     {
@@ -804,7 +941,8 @@
       "engine": "cloud",
       "skills": [
         "ifrs-2027",
-        "executive-briefing"
+        "executive-briefing",
+        "analytics-dashboards"
       ]
     },
     {
@@ -820,7 +958,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "executive-briefing"
+        "executive-briefing",
+        "analytics-dashboards"
       ]
     },
     {
@@ -852,7 +991,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "fraud-controls"
+        "fraud-controls",
+        "close-reconcile"
       ]
     },
     {
@@ -867,7 +1007,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "ifrs-2027"
+        "ifrs-2027",
+        "close-reconcile"
       ]
     },
     {
@@ -882,7 +1023,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "close-reconcile"
+        "close-reconcile",
+        "fraud-controls"
       ]
     },
     {
@@ -914,7 +1056,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "procurement-supply"
+        "procurement-supply",
+        "uae-vat"
       ]
     },
     {
@@ -930,7 +1073,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "close-reconcile"
+        "close-reconcile",
+        "construction-fidic"
       ]
     },
     {
@@ -981,7 +1125,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "treasury-cash"
+        "treasury-cash",
+        "contracts-commercial"
       ]
     },
     {
@@ -997,7 +1142,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "corporate-tax"
+        "corporate-tax",
+        "ifrs-2027"
       ]
     },
     {
@@ -1030,7 +1176,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "close-reconcile"
+        "close-reconcile",
+        "workflow-automation"
       ]
     },
     {
@@ -1064,7 +1211,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "contracts-commercial"
+        "contracts-commercial",
+        "legal-translation"
       ]
     },
     {
@@ -1080,7 +1228,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "contracts-commercial"
+        "contracts-commercial",
+        "procurement-supply"
       ]
     },
     {
@@ -1096,7 +1245,8 @@
       ],
       "engine": "ollama_local",
       "skills": [
-        "litigation-uae"
+        "litigation-uae",
+        "debt-recovery"
       ]
     },
     {
@@ -1112,7 +1262,8 @@
       ],
       "engine": "ollama_local",
       "skills": [
-        "litigation-uae"
+        "litigation-uae",
+        "arbitration-adr"
       ]
     },
     {
@@ -1128,7 +1279,8 @@
       ],
       "engine": "ollama_local",
       "skills": [
-        "litigation-uae"
+        "litigation-uae",
+        "document-intelligence"
       ]
     },
     {
@@ -1144,7 +1296,8 @@
       ],
       "engine": "ollama_local",
       "skills": [
-        "litigation-uae"
+        "litigation-uae",
+        "document-intelligence"
       ]
     },
     {
@@ -1160,7 +1313,8 @@
       ],
       "engine": "ollama_local",
       "skills": [
-        "litigation-uae"
+        "litigation-uae",
+        "legal-translation"
       ]
     },
     {
@@ -1175,7 +1329,8 @@
       ],
       "engine": "ollama_local",
       "skills": [
-        "litigation-uae"
+        "litigation-uae",
+        "legal-translation"
       ]
     },
     {
@@ -1191,7 +1346,8 @@
       ],
       "engine": "ollama_local",
       "skills": [
-        "litigation-uae"
+        "litigation-uae",
+        "regulatory-watch"
       ]
     },
     {
@@ -1207,7 +1363,8 @@
       ],
       "engine": "ollama_local",
       "skills": [
-        "litigation-uae"
+        "litigation-uae",
+        "debt-recovery"
       ]
     },
     {
@@ -1222,7 +1379,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "arbitration-adr"
+        "arbitration-adr",
+        "contracts-commercial"
       ]
     },
     {
@@ -1238,7 +1396,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "arbitration-adr"
+        "arbitration-adr",
+        "contracts-commercial"
       ]
     },
     {
@@ -1271,7 +1430,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "payroll-labour"
+        "payroll-labour",
+        "litigation-uae"
       ]
     },
     {
@@ -1287,7 +1447,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "tenancy-dubai"
+        "tenancy-dubai",
+        "tenancy-other-emirates"
       ]
     },
     {
@@ -1303,7 +1464,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "litigation-uae"
+        "litigation-uae",
+        "debt-recovery"
       ]
     },
     {
@@ -1319,7 +1481,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "litigation-uae"
+        "litigation-uae",
+        "debt-recovery"
       ]
     },
     {
@@ -1335,7 +1498,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "litigation-uae"
+        "litigation-uae",
+        "restructuring-insolvency"
       ]
     },
     {
@@ -1351,7 +1515,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "regulatory-watch"
+        "regulatory-watch",
+        "legal-translation"
       ]
     },
     {
@@ -1367,7 +1532,8 @@
       ],
       "engine": "ollama_local",
       "skills": [
-        "litigation-uae"
+        "litigation-uae",
+        "regulatory-watch"
       ]
     },
     {
@@ -1383,7 +1549,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "contracts-commercial"
+        "contracts-commercial",
+        "legal-translation"
       ]
     },
     {
@@ -1399,7 +1566,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "contracts-commercial"
+        "contracts-commercial",
+        "legal-translation"
       ]
     },
     {
@@ -1415,7 +1583,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "regulatory-watch"
+        "regulatory-watch",
+        "board-governance"
       ]
     },
     {
@@ -1431,7 +1600,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "corporate-tax"
+        "corporate-tax",
+        "company-licensing"
       ]
     },
     {
@@ -1447,7 +1617,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "contracts-commercial"
+        "contracts-commercial",
+        "board-governance"
       ]
     },
     {
@@ -1463,7 +1634,9 @@
       ],
       "engine": "cloud",
       "skills": [
-        "contracts-commercial"
+        "contracts-commercial",
+        "company-licensing",
+        "aml-kyc"
       ]
     },
     {
@@ -1479,7 +1652,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "aml-kyc"
+        "aml-kyc",
+        "regulatory-watch"
       ]
     },
     {
@@ -1494,7 +1668,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "aml-kyc"
+        "aml-kyc",
+        "regulatory-watch"
       ]
     },
     {
@@ -1510,7 +1685,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "aml-kyc"
+        "aml-kyc",
+        "document-intelligence"
       ]
     },
     {
@@ -1526,7 +1702,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "pdpl-privacy"
+        "pdpl-privacy",
+        "it-security-ops"
       ]
     },
     {
@@ -1542,7 +1719,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "regulatory-watch"
+        "regulatory-watch",
+        "legal-translation"
       ]
     },
     {
@@ -1558,7 +1736,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "aml-kyc"
+        "aml-kyc",
+        "company-licensing"
       ]
     },
     {
@@ -1574,7 +1753,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "contracts-commercial"
+        "contracts-commercial",
+        "ip-trademarks"
       ]
     },
     {
@@ -1589,7 +1769,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "payroll-labour"
+        "payroll-labour",
+        "contracts-commercial"
       ]
     },
     {
@@ -1605,7 +1786,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "contracts-commercial"
+        "contracts-commercial",
+        "pdpl-privacy"
       ]
     },
     {
@@ -1638,7 +1820,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "arbitration-adr"
+        "arbitration-adr",
+        "construction-fidic"
       ]
     },
     {
@@ -1655,7 +1838,8 @@
       "engine": "cloud",
       "skills": [
         "litigation-uae",
-        "contracts-commercial"
+        "contracts-commercial",
+        "insurance-claims"
       ]
     },
     {
@@ -1671,7 +1855,8 @@
       "engine": "cloud",
       "skills": [
         "regulatory-watch",
-        "ad-compliance"
+        "ad-compliance",
+        "consumer-ecommerce"
       ]
     },
     {
@@ -1687,7 +1872,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "contracts-commercial"
+        "contracts-commercial",
+        "tenders-icv"
       ]
     },
     {
@@ -1702,7 +1888,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "arbitration-adr"
+        "arbitration-adr",
+        "litigation-uae"
       ]
     },
     {
@@ -1717,7 +1904,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "arbitration-adr"
+        "arbitration-adr",
+        "litigation-uae"
       ]
     },
     {
@@ -1732,7 +1920,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "legal-translation"
+        "legal-translation",
+        "litigation-uae"
       ]
     },
     {
@@ -1748,7 +1937,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "litigation-uae"
+        "litigation-uae",
+        "workflow-automation"
       ]
     },
     {
@@ -1764,7 +1954,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "litigation-uae"
+        "litigation-uae",
+        "debt-recovery"
       ]
     },
     {
@@ -1796,7 +1987,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "fraud-controls"
+        "fraud-controls",
+        "pdpl-privacy"
       ]
     },
     {
@@ -1812,7 +2004,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "contracts-commercial"
+        "contracts-commercial",
+        "workflow-automation"
       ]
     },
     {
@@ -1828,7 +2021,8 @@
       ],
       "engine": "ollama_local",
       "skills": [
-        "litigation-uae"
+        "litigation-uae",
+        "pdpl-privacy"
       ]
     },
     {
@@ -1861,7 +2055,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "workflow-automation"
+        "workflow-automation",
+        "document-intelligence"
       ]
     },
     {
@@ -1877,7 +2072,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "uae-einvoicing"
+        "uae-einvoicing",
+        "document-intelligence"
       ]
     },
     {
@@ -1894,7 +2090,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "pdpl-privacy"
+        "pdpl-privacy",
+        "it-security-ops"
       ]
     },
     {
@@ -1910,7 +2107,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "workflow-automation"
+        "workflow-automation",
+        "fraud-controls"
       ]
     },
     {
@@ -1926,7 +2124,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "workflow-automation"
+        "workflow-automation",
+        "pdpl-privacy"
       ]
     },
     {
@@ -1941,7 +2140,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "workflow-automation"
+        "workflow-automation",
+        "service-ops"
       ]
     },
     {
@@ -1956,7 +2156,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "workflow-automation"
+        "workflow-automation",
+        "analytics-dashboards"
       ]
     },
     {
@@ -1989,7 +2190,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "procurement-supply"
+        "procurement-supply",
+        "aml-kyc"
       ]
     },
     {
@@ -2005,7 +2207,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "procurement-supply"
+        "procurement-supply",
+        "analytics-dashboards"
       ]
     },
     {
@@ -2055,7 +2258,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "procurement-supply"
+        "procurement-supply",
+        "service-ops"
       ]
     },
     {
@@ -2071,7 +2275,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "service-ops"
+        "service-ops",
+        "property-management"
       ]
     },
     {
@@ -2087,7 +2292,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "service-ops"
+        "service-ops",
+        "analytics-dashboards"
       ]
     },
     {
@@ -2102,7 +2308,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "workflow-automation"
+        "workflow-automation",
+        "service-ops"
       ]
     },
     {
@@ -2118,7 +2325,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "service-ops"
+        "service-ops",
+        "reviews-reputation"
       ]
     },
     {
@@ -2134,7 +2342,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "payroll-labour"
+        "payroll-labour",
+        "visa-pro-ics"
       ]
     },
     {
@@ -2150,7 +2359,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "payroll-labour"
+        "payroll-labour",
+        "visa-pro-ics"
       ]
     },
     {
@@ -2166,7 +2376,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "payroll-labour"
+        "payroll-labour",
+        "emiratisation-nafis"
       ]
     },
     {
@@ -2182,7 +2393,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "payroll-labour"
+        "payroll-labour",
+        "analytics-dashboards"
       ]
     },
     {
@@ -2197,7 +2409,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "payroll-labour"
+        "payroll-labour",
+        "emiratisation-nafis"
       ]
     },
     {
@@ -2212,7 +2425,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "service-ops"
+        "service-ops",
+        "board-governance"
       ]
     },
     {
@@ -2229,7 +2443,9 @@
       ],
       "engine": "cloud",
       "skills": [
-        "pdpl-privacy"
+        "pdpl-privacy",
+        "document-intelligence",
+        "service-ops"
       ]
     },
     {
@@ -2245,7 +2461,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "service-ops"
+        "service-ops",
+        "workflow-automation"
       ]
     },
     {
@@ -2260,7 +2477,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "workflow-automation"
+        "workflow-automation",
+        "document-intelligence"
       ]
     },
     {
@@ -2275,7 +2493,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "workflow-automation"
+        "workflow-automation",
+        "document-intelligence"
       ]
     },
     {
@@ -2291,7 +2510,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "workflow-automation"
+        "workflow-automation",
+        "uae-einvoicing"
       ]
     },
     {
@@ -2307,7 +2527,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "workflow-automation"
+        "workflow-automation",
+        "it-security-ops"
       ]
     },
     {
@@ -2323,7 +2544,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "service-ops"
+        "service-ops",
+        "it-security-ops"
       ]
     },
     {
@@ -2338,7 +2560,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "fraud-controls"
+        "fraud-controls",
+        "it-security-ops"
       ]
     },
     {
@@ -2354,7 +2577,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "service-ops"
+        "service-ops",
+        "it-security-ops"
       ]
     },
     {
@@ -2369,7 +2593,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "procurement-supply"
+        "procurement-supply",
+        "esg-hse"
       ]
     },
     {
@@ -2384,7 +2609,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "service-ops"
+        "service-ops",
+        "esg-hse"
       ]
     },
     {
@@ -2400,7 +2626,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "service-ops"
+        "service-ops",
+        "esg-hse"
       ]
     },
     {
@@ -2416,7 +2643,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "contracts-commercial"
+        "contracts-commercial",
+        "tenders-icv"
       ]
     },
     {
@@ -2480,7 +2708,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "contracts-commercial"
+        "contracts-commercial",
+        "workflow-automation"
       ]
     },
     {
@@ -2496,7 +2725,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "pdpl-privacy"
+        "pdpl-privacy",
+        "document-intelligence"
       ]
     },
     {
@@ -2511,7 +2741,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "legal-translation"
+        "legal-translation",
+        "content-bilingual"
       ]
     },
     {
@@ -2527,7 +2758,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "workflow-automation"
+        "workflow-automation",
+        "analytics-dashboards"
       ]
     },
     {
@@ -2543,7 +2775,8 @@
       "engine": "cloud",
       "skills": [
         "service-ops",
-        "executive-briefing"
+        "executive-briefing",
+        "analytics-dashboards"
       ]
     },
     {
@@ -2559,7 +2792,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "workflow-automation"
+        "workflow-automation",
+        "analytics-dashboards"
       ]
     },
     {
@@ -2575,7 +2809,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "workflow-automation"
+        "workflow-automation",
+        "it-security-ops"
       ]
     },
     {
@@ -2591,7 +2826,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "workflow-automation"
+        "workflow-automation",
+        "fraud-controls"
       ]
     },
     {
@@ -2679,7 +2915,8 @@
       "engine": "cloud",
       "skills": [
         "ad-compliance",
-        "content-bilingual"
+        "content-bilingual",
+        "reviews-reputation"
       ]
     },
     {
@@ -2695,7 +2932,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "content-bilingual"
+        "content-bilingual",
+        "performance-marketing"
       ]
     },
     {
@@ -2713,7 +2951,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "performance-marketing"
+        "performance-marketing",
+        "analytics-dashboards"
       ]
     },
     {
@@ -2730,7 +2969,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "ad-compliance"
+        "ad-compliance",
+        "consumer-ecommerce"
       ]
     },
     {
@@ -2746,7 +2986,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "ad-compliance"
+        "ad-compliance",
+        "content-bilingual"
       ]
     },
     {
@@ -2781,7 +3022,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "content-bilingual"
+        "content-bilingual",
+        "ad-compliance"
       ]
     },
     {
@@ -2797,7 +3039,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "performance-marketing"
+        "performance-marketing",
+        "content-bilingual"
       ]
     },
     {
@@ -2848,7 +3091,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "performance-marketing"
+        "performance-marketing",
+        "analytics-dashboards"
       ]
     },
     {
@@ -2865,7 +3109,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "ad-compliance"
+        "ad-compliance",
+        "content-bilingual"
       ]
     },
     {
@@ -2882,7 +3127,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "content-bilingual"
+        "content-bilingual",
+        "reviews-reputation"
       ]
     },
     {
@@ -2901,7 +3147,8 @@
       "engine": "cloud",
       "skills": [
         "ad-compliance",
-        "content-bilingual"
+        "content-bilingual",
+        "consumer-ecommerce"
       ]
     },
     {
@@ -2935,7 +3182,8 @@
       "engine": "cloud",
       "skills": [
         "content-bilingual",
-        "crm-leads"
+        "crm-leads",
+        "consumer-ecommerce"
       ]
     },
     {
@@ -2951,7 +3199,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "performance-marketing"
+        "performance-marketing",
+        "analytics-dashboards"
       ]
     },
     {
@@ -2966,7 +3215,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "executive-briefing"
+        "executive-briefing",
+        "performance-marketing"
       ]
     },
     {
@@ -2983,7 +3233,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "tenancy-dubai"
+        "tenancy-dubai",
+        "tenancy-other-emirates"
       ]
     },
     {
@@ -3000,7 +3251,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "tenancy-dubai"
+        "tenancy-dubai",
+        "tenancy-other-emirates"
       ]
     },
     {
@@ -3017,7 +3269,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "tenancy-dubai"
+        "tenancy-dubai",
+        "debt-recovery"
       ]
     },
     {
@@ -3033,7 +3286,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "tenancy-dubai"
+        "tenancy-dubai",
+        "tenancy-other-emirates"
       ]
     },
     {
@@ -3049,7 +3303,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "tenancy-dubai"
+        "tenancy-dubai",
+        "tenancy-other-emirates"
       ]
     },
     {
@@ -3066,7 +3321,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "tenancy-dubai"
+        "tenancy-dubai",
+        "property-management"
       ]
     },
     {
@@ -3083,7 +3339,8 @@
       "engine": "cloud",
       "skills": [
         "uae-vat",
-        "property-transactions"
+        "property-transactions",
+        "property-management"
       ]
     },
     {
@@ -3100,7 +3357,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "property-transactions"
+        "property-transactions",
+        "aml-kyc"
       ]
     },
     {
@@ -3117,7 +3375,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "property-transactions"
+        "property-transactions",
+        "treasury-cash"
       ]
     },
     {
@@ -3133,7 +3392,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "property-transactions"
+        "property-transactions",
+        "ifrs-2027"
       ]
     },
     {
@@ -3150,7 +3410,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "crm-leads"
+        "crm-leads",
+        "real-estate-marketing"
       ]
     },
     {
@@ -3166,7 +3427,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "aml-kyc"
+        "aml-kyc",
+        "tenancy-dubai"
       ]
     },
     {
@@ -3182,7 +3444,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "crm-leads"
+        "crm-leads",
+        "real-estate-marketing"
       ]
     },
     {
@@ -3200,7 +3463,8 @@
       "engine": "cloud",
       "skills": [
         "ifrs-2027",
-        "property-transactions"
+        "property-transactions",
+        "analytics-dashboards"
       ]
     },
     {
@@ -3217,7 +3481,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "property-transactions"
+        "property-transactions",
+        "real-estate-marketing"
       ]
     },
     {
@@ -3234,7 +3499,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "tenancy-dubai"
+        "tenancy-dubai",
+        "property-management"
       ]
     },
     {
@@ -3251,7 +3517,8 @@
       "engine": "cloud",
       "skills": [
         "uae-vat",
-        "property-transactions"
+        "property-transactions",
+        "property-management"
       ]
     },
     {
@@ -3267,7 +3534,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "property-transactions"
+        "property-transactions",
+        "visa-pro-ics"
       ]
     },
     {
@@ -3283,7 +3551,8 @@
       ],
       "engine": "cloud",
       "skills": [
-        "property-transactions"
+        "property-transactions",
+        "insurance-claims"
       ]
     },
     {
@@ -3300,7 +3569,8 @@
       "engine": "cloud",
       "skills": [
         "executive-briefing",
-        "property-transactions"
+        "property-transactions",
+        "analytics-dashboards"
       ]
     }
   ]
