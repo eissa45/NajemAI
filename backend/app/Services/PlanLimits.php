@@ -20,6 +20,11 @@ use Illuminate\Support\Str;
  * (najem_team_members); they work under the holder's plan, and the plan's limits are counted
  * across the whole team. A member with a paid plan of their own uses their own plan.
  *
+ * An administrator can lift a plan's limits for one account (users.najem_limits_lifted), for
+ * example a testing account: its plan then has no ceiling on workflows, invoices, files or
+ * users, for the holder and the team alike. What the plan includes (legal, WhatsApp) and the
+ * day it runs out are unchanged, and it does nothing for an account with no plan in force.
+ *
  * Memory files are kept under the plan's holder, so a team shares one set. A plan that does
  * not include them (a limit of 0) keeps none, and Najem does not read any for that account.
  *
@@ -31,6 +36,9 @@ final class PlanLimits
     public const TRIAL = 'trial';
 
     public const TEAM_TABLE = 'najem_team_members';
+
+    /** Users a plan with lifted limits covers: enough never to be reached. */
+    private const LIFTED_SEATS = 100000;
 
     /** @return array{tier: string, tier_name: string, unlimited: bool, workflows: ?int, invoices: ?int, seats: ?int, legal: bool, whatsapp: bool} */
     public function for(?User $user): array
@@ -153,7 +161,7 @@ final class PlanLimits
     {
         $plan = $this->activePlan($user);
 
-        return (int) (config('najem_orchestrator.plan_limits.'.($plan?->slug ?? self::TRIAL).'.seats') ?? 1);
+        return $plan ? $this->seats($user, $plan) : (int) (config('najem_orchestrator.plan_limits.'.self::TRIAL.'.seats') ?? 1);
     }
 
     /** The plan holder the account works under through a team, or null. */
@@ -188,21 +196,23 @@ final class PlanLimits
 
         $tiers = config('najem_orchestrator.plan_limits');
         $limits = $tiers[$plan?->slug ?? self::TRIAL] ?? $tiers[self::TRIAL];
+        $lifted = $plan !== null && $this->lifted($holder);
+        $seats = $plan ? $this->seats($holder, $plan) : (int) ($limits['seats'] ?? 1);
 
         return [
             'limits' => [
                 'tier' => $plan?->slug ?? self::TRIAL,
                 'tier_name' => $plan?->name_ar ?? 'التجربة المجانية',
                 'unlimited' => false,
-                'workflows' => $limits['workflows'],
-                'invoices' => $limits['invoices'],
-                'seats' => (int) ($limits['seats'] ?? 1),
-                'files' => (int) ($limits['files'] ?? 0),
+                'workflows' => $lifted ? null : $limits['workflows'],
+                'invoices' => $lifted ? null : $limits['invoices'],
+                'seats' => $lifted ? null : $seats,
+                'files' => $lifted ? null : (int) ($limits['files'] ?? 0),
                 'legal' => (bool) $limits['legal'],
                 'whatsapp' => (bool) $limits['whatsapp'],
             ],
             'holder' => $holder,
-            'ids' => $plan ? $this->teamIds($holder, (int) ($limits['seats'] ?? 1)) : [$user->id],
+            'ids' => $plan ? $this->teamIds($holder, $seats) : [$user->id],
         ];
     }
 
@@ -222,7 +232,7 @@ final class PlanLimits
             return null;
         }
 
-        $seats = (int) (config("najem_orchestrator.plan_limits.{$plan->slug}.seats") ?? 1);
+        $seats = $this->seats($owner, $plan);
         $ahead = DB::table(self::TEAM_TABLE)->where('owner_id', $owner->id)->where('id', '<', $row->id)->count();
 
         return $ahead < $seats - 1 ? [$owner, $plan] : null;
@@ -245,6 +255,20 @@ final class PlanLimits
     private function memberCount(User $holder): int
     {
         return DB::table(self::TEAM_TABLE)->where('owner_id', $holder->id)->count();
+    }
+
+    /** Whether an administrator lifted the plan's limits for this holder. */
+    private function lifted(User $holder): bool
+    {
+        return (bool) ($holder->najem_limits_lifted ?? false);
+    }
+
+    /** How many users the holder's plan covers, the holder included. */
+    private function seats(User $holder, NajemPlan $plan): int
+    {
+        return $this->lifted($holder)
+            ? self::LIFTED_SEATS
+            : (int) (config("najem_orchestrator.plan_limits.{$plan->slug}.seats") ?? 1);
     }
 
     private function activePlan(User $user): ?NajemPlan
