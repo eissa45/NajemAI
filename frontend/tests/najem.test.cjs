@@ -377,7 +377,7 @@ test('account sessions are signed, and only @najemai.ae accounts are administrat
 
 test('after sign-in only paths on this site are followed, and Google tokens are checked', () => {
   assert.equal(safeNextPath('/ar/workflow?x=1'), '/ar/workflow?x=1');
-  for (const bad of ['https://evil.test', '//evil.test', '/\\evil.test', 'javascript:alert(1)', null]) assert.equal(safeNextPath(bad), '/ar/chat');
+  for (const bad of ['https://evil.test', '//evil.test', '/\\evil.test', '/\t/evil.test', '/\n/evil.test', '/x\\y', 'javascript:alert(1)', null]) assert.equal(safeNextPath(bad), '/ar/chat');
   const now = 1_800_000_000_000;
   const token = claims => `h.${Buffer.from(JSON.stringify(claims)).toString('base64url')}.s`;
   const good = { iss: 'https://accounts.google.com', aud: 'cid', exp: now / 1000 + 60, sub: '1', email: 'a@najemai.ae', email_verified: true, hd: 'najemai.ae' };

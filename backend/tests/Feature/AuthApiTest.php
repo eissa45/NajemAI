@@ -50,6 +50,32 @@ class AuthApiTest extends TestCase
         $google(['sub' => 'g-4', 'email' => 'b@gmail.com', 'email_verified' => false])->assertStatus(422);
     }
 
+    public function test_google_sign_in_ends_a_password_set_before_the_address_was_verified(): void
+    {
+        // Someone registers an address that is not theirs.
+        $this->postJson('/api/v1/auth/register', ['name' => 'x', 'email' => 'owner@example.com', 'password' => 'squatter-password'])
+            ->assertCreated();
+
+        // The address's real owner signs in with Google and gets the same account.
+        $this->postJson('/api/v1/auth/google', ['sub' => 'g-owner', 'email' => 'owner@example.com', 'email_verified' => true, 'name' => 'Owner'])
+            ->assertOk()->assertJsonPath('user.email', 'owner@example.com');
+
+        $this->postJson('/api/v1/auth/login', ['email' => 'owner@example.com', 'password' => 'squatter-password'])
+            ->assertUnauthorized();
+    }
+
+    public function test_google_keeps_the_password_of_an_already_verified_account(): void
+    {
+        $this->artisan('najem:admin', ['email' => 'chief@najemai.ae'])
+            ->expectsQuestion('Password (at least 12 characters)', 'a-very-long-password')
+            ->assertSuccessful();
+        $this->postJson('/api/v1/auth/google', ['sub' => 'g-chief', 'email' => 'chief@najemai.ae', 'email_verified' => true, 'hd' => 'najemai.ae'])
+            ->assertOk();
+
+        $this->postJson('/api/v1/auth/login', ['email' => 'chief@najemai.ae', 'password' => 'a-very-long-password'])
+            ->assertOk();
+    }
+
     public function test_najem_admin_command_only_accepts_the_domain(): void
     {
         $this->artisan('najem:admin', ['email' => 'x@gmail.com'])->assertFailed();
