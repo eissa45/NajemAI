@@ -4,12 +4,15 @@ namespace Tests\Feature;
 
 use App\Models\AutomationRun;
 use App\Models\AutomationWorkflow;
+use App\Models\MemoryFile;
+use App\Models\NajemPlan;
 use App\Models\User;
 use App\Services\AgentCatalogService;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class WorkflowAutomationTest extends TestCase
@@ -204,6 +207,31 @@ class WorkflowAutomationTest extends TestCase
         $this->assertSame('2027-01-01 04:00', AutomationWorkflow::nextRun('monthly', $now)->format('Y-m-d H:i'));
         // 07:00 UAE on a day: today's 08:00 is still ahead.
         $this->assertSame('2026-12-09 04:00', AutomationWorkflow::nextRun('daily', CarbonImmutable::parse('2026-12-09 03:00:00', 'UTC'))->format('Y-m-d H:i'));
+    }
+
+    public function test_a_run_reads_the_owners_memory_files_when_the_plan_includes_them(): void
+    {
+        $this->fakeClaude();
+        Storage::fake('local');
+        Storage::disk('local')->put('memory/policy.txt', "سياسة الموردين\nتدقيق فواتير الموردين: لا تُعتمد فاتورة بلا أمر شراء، والآيبان AE070331234567890123456 للسداد.");
+        $holder = User::factory()->create();
+        $holder->forceFill(['najem_plan_id' => NajemPlan::query()->where('slug', 'business')->value('id'), 'najem_plan_until' => now()->addMonth()->toDateString()])->save();
+        MemoryFile::create(['user_id' => $holder->id, 'original_name' => 'سياسة الموردين.txt', 'stored_path' => 'memory/policy.txt', 'extension' => 'txt', 'size' => 100, 'sha256' => str_repeat('b', 64)]);
+
+        $id = $this->workflow($holder);
+        $run = $this->postJson("/api/v1/workflows/{$id}/run", ['user_id' => $holder->id])->assertCreated()->json('run');
+
+        $this->assertStringContainsString('الملفات التي قُرئت من ذاكرة المنشأة: سياسة الموردين.txt', $run['output']);
+        Http::assertSent(fn (HttpRequest $r) => str_contains($r['system'], 'لا تُعتمد فاتورة بلا أمر شراء')
+            && str_contains($r['system'], '(سياسة الموردين.txt)')
+            && ! str_contains($r['system'], 'AE070331234567890123456'));
+
+        // An account whose plan has no memory files reads none, its own or anyone else's.
+        Http::fake(['api.anthropic.com/*' => Http::response(['content' => [['type' => 'text', 'text' => 'تقرير']], 'stop_reason' => 'end_turn'])]);
+        $trial = User::factory()->create();
+        $other = $this->workflow($trial);
+        $plain = $this->postJson("/api/v1/workflows/{$other}/run", ['user_id' => $trial->id])->assertCreated()->json('run');
+        $this->assertStringNotContainsString('ذاكرة المنشأة', $plain['output']);
     }
 
     public function test_the_scheduler_runs_due_workflows_and_moves_them_on(): void

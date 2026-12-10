@@ -18,7 +18,8 @@ use Throwable;
  * trigger → privacy guard → agents (with their skills) → decision gate → saved run → notification.
  *
  * Input is masked before anything else sees it. A workflow in a legal context only ever runs on
- * the local model. Amounts above the workflow's limit wait for approval: the approver is asked
+ * the local model. The agents also read the passages of the organisation's memory files that fit
+ * the task, when the owner's plan includes them. Amounts above the workflow's limit wait for approval: the approver is asked
  * on WhatsApp and nothing is marked done. Every run is recorded, including the failed ones.
  */
 final class WorkflowRunner
@@ -26,12 +27,18 @@ final class WorkflowRunner
     // Mailers that keep mail on the server instead of sending it.
     private const NOT_SENDING = ['log', 'array'];
 
+    // Memory passages read for one run, and how much of the task and input is used to find them.
+    private const MEMORY_PASSAGES = 6;
+
+    private const MEMORY_QUERY_CHARS = 4000;
+
     public function __construct(
         private readonly AgentCatalogService $catalog,
         private readonly PrivacyGuardService $privacy,
         private readonly LlmGateway $llm,
         private readonly WhatsAppEscalationService $whatsapp,
         private readonly PlanLimits $limits,
+        private readonly MemorySearch $memory,
     ) {}
 
     /** Why this workflow may not run now, or null. */
@@ -64,12 +71,13 @@ final class WorkflowRunner
         $agents = array_values(array_filter(array_map(fn (string $id) => $this->catalog->find($id), $workflow->agents ?? [])));
         $skills = $this->catalog->skillsFor($agents);
         $legal = $workflow->engine === 'ollama_local';
+        $sources = $this->memorySources($workflow, $input);
 
         $answer = null;
         $providers = $legal ? ['ollama'] : $this->llm->available();
         foreach ($providers as $provider) {
             try {
-                $answer = $this->llm->complete($provider, 'medium', $this->systemPrompt($workflow, $agents), [
+                $answer = $this->llm->complete($provider, 'medium', $this->systemPrompt($workflow, $agents, $sources), [
                     ['role' => 'user', 'content' => $input !== '' ? $input : $this->scheduledAsk($workflow)],
                 ]);
                 break;
@@ -86,7 +94,7 @@ final class WorkflowRunner
             default => AutomationRun::COMPLETED,
         };
         $output = $answer !== null
-            ? $this->privacy->mask($answer['text'])
+            ? $this->privacy->mask($answer['text']).$this->memoryNote($sources)
             : ($legal
                 ? 'لم يعمل سير العمل: النموذج المحلي غير جاهز الآن، ونجم لا يرسل المواد القانونية إلى أي نموذج خارجي.'
                 : 'لم يعمل سير العمل: لم يُضبط نموذج لغوي على الخادم بعد. يستطيع المسؤول إضافته من لوحة الإدارة.');
@@ -167,7 +175,39 @@ final class WorkflowRunner
         return WhatsAppEscalationService::SENT;
     }
 
-    private function systemPrompt(AutomationWorkflow $workflow, array $agents): string
+    /**
+     * The passages of the owner's memory files that share the most words with the task and this
+     * run's input. None when the plan does not include memory files. Masked like any other input.
+     *
+     * @return list<array{name: string, excerpt: string, score: int}>
+     */
+    private function memorySources(AutomationWorkflow $workflow, string $input): array
+    {
+        $owner = $workflow->user_id ? User::query()->find($workflow->user_id) : null;
+        if ($workflow->user_id && $owner === null) {
+            return [];
+        }
+        $memory = $this->limits->memory($owner);
+        if (! $memory['included']) {
+            return [];
+        }
+        $query = mb_substr($workflow->prompt_masked."\n".$input, 0, self::MEMORY_QUERY_CHARS);
+
+        return array_map(
+            fn (array $source) => ['excerpt' => $this->privacy->mask($source['excerpt'])] + $source,
+            $this->memory->search($query, self::MEMORY_PASSAGES, [], $memory['owner']),
+        );
+    }
+
+    /** A closing line naming the memory files the run read, so the owner can see the link at work. */
+    private function memoryNote(array $sources): string
+    {
+        $names = array_values(array_unique(array_column($sources, 'name')));
+
+        return $names === [] ? '' : "\n\nالملفات التي قُرئت من ذاكرة المنشأة: ".implode('، ', $names).'.';
+    }
+
+    private function systemPrompt(AutomationWorkflow $workflow, array $agents, array $sources = []): string
     {
         $org = OrganizationSetting::query()->first();
         $lines = [
@@ -182,7 +222,15 @@ final class WorkflowRunner
             $lines[] = 'حد الاعتماد التلقائي '.number_format((int) $workflow->threshold_aed).' درهم؛ نبّه بوضوح إلى أي مبلغ يتجاوزه.';
         }
 
-        return implode("\n", array_merge($lines, $this->catalog->briefLines($agents)));
+        $lines = array_merge($lines, $this->catalog->briefLines($agents));
+        if ($sources !== []) {
+            $lines[] = "\nمقاطع من ملفات المنشأة وذاكرتها (مرقمة). استند إليها حيث تتصل بالمهمة واذكر اسم الملف، ولا تنسب إليها ما ليس فيها:";
+            foreach ($sources as $i => $source) {
+                $lines[] = '['.($i + 1)."] ({$source['name']})\n{$source['excerpt']}";
+            }
+        }
+
+        return implode("\n", $lines);
     }
 
     private function scheduledAsk(AutomationWorkflow $workflow): string
