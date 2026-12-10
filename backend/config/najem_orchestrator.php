@@ -21,6 +21,9 @@ return [
 
     'vat_rate_percent' => 5,
 
+    // Runs of one saved workflow in 24 hours (by hand, webhook and schedule together); each run uses model credit.
+    'max_runs_per_day' => (int) env('NAJEM_MAX_WORKFLOW_RUNS_PER_DAY', 24),
+
     // VAT added to a plan's price at checkout. Set to 0 if the business is not VAT registered.
     'plan_vat_percent' => (float) env('NAJEM_PLAN_VAT_PERCENT', 5),
 

@@ -69,6 +69,7 @@ final class WorkflowSynthesizer
                 'engine' => $agent['engine'],
                 'score' => $agent['score'],
                 'matched' => $agent['matched'],
+                'skills' => $agent['skills'] ?? [],
             ], $agents),
             'threshold_aed' => $threshold,
             'stages' => $stages,

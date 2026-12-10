@@ -45,5 +45,23 @@ cd backend;  php vendor/phpunit/phpunit/phpunit
 cd frontend; npm test; npx tsc --noEmit
 ```
 
+## Agent skills and automations
+
+- Every agent carries `skills`: ids from the `skills` library in the catalog (28 skills, 2026 UAE
+  rules: VAT, e-invoicing, corporate tax, IFRS 18, labour law, PDPL, tenancy, advertiser permit…).
+  The core skill `core-method` applies to all. Chat and workflow runs send the agents' skills to the
+  model as instructions (`AgentCatalogService::briefLines`).
+- A saved workflow has a trigger (`upload`, `message`, `daily`, `weekly`, `monthly`), a channel
+  (`whatsapp`, `email`, `both`) and an on/off switch, set in Settings → Saved workflows.
+  - **Run now:** `POST /api/workflows/{id}/run`, always available to the owner.
+  - **Webhook** (switched-on workflows): `POST /api/hooks/workflows/{token}` with
+    `{ "text", "amount_aed", "data" }`, all optional. The 48-character token is the credential.
+  - **Schedule** (switched-on daily, weekly or monthly workflows): 08:00 UAE time, run by
+    `php artisan najem:run-workflows` every five minutes through Laravel's scheduler. The server
+    needs one cron line: `* * * * * cd <backend> && php artisan schedule:run >> /dev/null 2>&1`.
+- Each run is masked, stored in `automation_runs`, sent above the workflow's limit to the
+  approver on WhatsApp, and reported to the owner. At most `NAJEM_MAX_WORKFLOW_RUNS_PER_DAY`
+  runs (default 24) per workflow in 24 hours.
+
 The agent catalog lives in `backend/resources/data/najem-agent-catalog.json`;
 `frontend/src/data/` holds a copy, and a frontend test fails if the two differ.

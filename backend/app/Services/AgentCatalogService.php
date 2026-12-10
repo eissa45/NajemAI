@@ -60,6 +60,61 @@ final class AgentCatalogService
         return $this->catalog()['routing'];
     }
 
+    /**
+     * The skills library: each skill is an instruction given to the model when an agent
+     * that holds it takes part.
+     *
+     * @return list<array{id: string, name_ar: string, name_en: string, guide_ar: string}>
+     */
+    public function skills(): array
+    {
+        return $this->catalog()['skills'] ?? [];
+    }
+
+    /**
+     * The skills these agents bring, the core skill first, each once.
+     *
+     * @param  list<array<string, mixed>>  $agents
+     * @return list<array{id: string, name_ar: string, name_en: string, guide_ar: string}>
+     */
+    public function skillsFor(array $agents): array
+    {
+        $byId = array_column($this->skills(), null, 'id');
+        $wanted = [$this->routing()['core_skill'] ?? 'core-method'];
+        foreach ($agents as $agent) {
+            foreach ($agent['skills'] ?? [] as $id) {
+                $wanted[] = $id;
+            }
+        }
+
+        return array_values(array_filter(array_map(fn (string $id) => $byId[$id] ?? null, array_unique($wanted))));
+    }
+
+    /**
+     * The agents and their skills as lines of a system prompt, in Arabic.
+     *
+     * @param  list<array<string, mixed>>  $agents
+     * @return list<string>
+     */
+    public function briefLines(array $agents): array
+    {
+        if ($agents === []) {
+            return [];
+        }
+        $byId = array_column($this->skills(), null, 'id');
+        $lines = ["\nوكلاء نجم المكلّفون بهذا الطلب — أجب بخبرتهم:"];
+        foreach ($agents as $agent) {
+            $names = array_map(fn (string $id) => $byId[$id]['name_ar'] ?? $id, $agent['skills'] ?? []);
+            $lines[] = '- '.($agent['name_ar'] ?? $agent['id']).($names !== [] ? ' (مهاراته: '.implode('، ', $names).')' : '');
+        }
+        $lines[] = "\nالمهارات المفعّلة — اتبعها:";
+        foreach ($this->skillsFor($agents) as $skill) {
+            $lines[] = "- {$skill['name_ar']}: {$skill['guide_ar']}";
+        }
+
+        return $lines;
+    }
+
     /** @return array<string, mixed>|null */
     public function find(string $id): ?array
     {

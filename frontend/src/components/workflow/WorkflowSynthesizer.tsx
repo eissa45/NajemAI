@@ -8,7 +8,7 @@ import { SandboxModal } from '@/components/workflow/SandboxModal';
 import { TemplateGallery } from '@/components/workflow/TemplateGallery';
 import { AutomationWizard } from '@/components/workflow/AutomationWizard';
 import { DEFAULT_SETUP, agentRole, stageSentence, stageTitles, type WorkflowSetup } from '@/lib/agents/plainWords';
-import { AGENTS_CATALOG, COMPANIES, NAJEM_CATALOG, findAgent } from '@/lib/agents/catalog';
+import { AGENTS_CATALOG, COMPANIES, NAJEM_CATALOG, findAgent, agentSkills } from '@/lib/agents/catalog';
 import { buildDag, normalize } from '@/lib/agents/semanticRouter';
 import { editDag, lockReasonText, stagePolicy, type LockReason } from '@/lib/agents/dagEdit';
 import { COMPANY_SHORT, COMPANY_SHORT_EN } from '@/lib/agents/companyStyle';
@@ -130,7 +130,7 @@ export function WorkflowSynthesizer() {
       const response = await fetch('/api/orchestrator', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prompt: routePrompt, force_local_ollama: forceLocal, threshold_aed: threshold, agent_ids: pinned }),
+        body: JSON.stringify({ prompt: routePrompt, force_local_ollama: forceLocal, threshold_aed: threshold, agent_ids: pinned, trigger: setup.trigger, notify: setup.notify }),
       });
       const body = await response.json().catch(() => null);
       if (!response.ok || !body) throw new Error(typeof body?.error === 'string' ? body.error : t('تعذر إنشاء سير العمل.', 'Could not create the workflow.'));
@@ -420,7 +420,7 @@ function DagView({
                   const name = en ? agent.name_en : agent.name_ar;
                   return (
                     <li key={agent.id}>
-                      <NeuroPill className="max-w-full gap-1 pe-1 font-medium" title={agentRole(findAgent(agent.id)?.keywords ?? [], locale)}>
+                      <NeuroPill className="max-w-full gap-1 pe-1 font-medium" title={agentSkills(findAgent(agent.id)?.skills ?? [], locale) || agentRole(findAgent(agent.id)?.keywords ?? [], locale)}>
                         <span className="truncate">{name}</span>
                         {dag.agents.length > 1 && (
                           <button
@@ -515,7 +515,7 @@ function AgentPicker({ pinned, onToggle }: { pinned: string[]; onToggle: (id: st
               >
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-semibold">{en ? agent.name_en : agent.name_ar}</span>
-                  <span className="block truncate text-xs text-mist">{agentRole(agent.keywords, locale)}</span>
+                  <span className="block truncate text-xs text-mist">{agentSkills(agent.skills, locale) || agentRole(agent.keywords, locale)}</span>
                 </span>
                 <span className="shrink-0 font-mono text-[11px] text-mist" dir="ltr">{agent.id}</span>
                 {selected && <X className="h-3.5 w-3.5 shrink-0" aria-label={t('إزالة', 'Remove')} />}

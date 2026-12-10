@@ -25,7 +25,9 @@ class OrchestratorController extends Controller
             'force_local_ollama' => ['sometimes', 'boolean'],
             'threshold_aed' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:100000000'],
             'agent_ids' => ['sometimes', 'array', 'max:4'],
-            'agent_ids.*' => ['string', 'regex:/^(FIN|LGL|OPS)-\d{3}$/'],
+            'agent_ids.*' => ['string', 'regex:/^(FIN|LGL|OPS|MKT|RE)-\d{3}$/'],
+            'trigger' => ['sometimes', 'in:'.implode(',', AutomationWorkflow::TRIGGERS)],
+            'notify' => ['sometimes', 'in:'.implode(',', AutomationWorkflow::NOTIFY)],
             // Set by the BFF from the session, so the workflow shows in its owner's settings.
             'user_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
         ]);
@@ -56,6 +58,8 @@ class OrchestratorController extends Controller
             'threshold_aed' => $result['threshold_aed'],
             'agents' => array_column($result['agents'], 'id'),
             'dag' => ['stages' => $result['stages'], 'edges' => $result['edges']],
+            'trigger' => $data['trigger'] ?? 'upload',
+            'notify' => $data['notify'] ?? 'whatsapp',
         ]);
 
         return response()->json(['workflow_id' => $workflow->id] + $result, 201);

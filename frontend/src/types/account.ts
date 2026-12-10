@@ -57,7 +57,15 @@ export interface SavedWorkflow {
   engine: string;
   legal_context: boolean;
   threshold_aed: number;
-  agents: { id: string; name_ar: string }[];
+  status: string;
+  trigger: import('./automation').WorkflowTrigger;
+  notify: import('./automation').WorkflowNotify;
+  active: boolean;
+  /** The webhook's credential; only set while the workflow is switched on. */
+  webhook_token: string | null;
+  next_run_at: string | null;
+  last_run_at: string | null;
+  agents: { id: string; name_ar: string; name_en?: string; skills?: string[] }[];
   created_at: string | null;
   updated_at: string | null;
 }

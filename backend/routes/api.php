@@ -90,6 +90,10 @@ Route::prefix('v1')
         Route::get('workflows', [WorkflowController::class, 'index'])->name('workflows.index');
         Route::put('workflows/{workflow}', [WorkflowController::class, 'update'])->whereNumber('workflow')->name('workflows.update');
         Route::delete('workflows/{workflow}', [WorkflowController::class, 'destroy'])->whereNumber('workflow')->name('workflows.destroy');
+        Route::post('workflows/{workflow}/run', [WorkflowController::class, 'run'])->whereNumber('workflow')->middleware('throttle:workflow-runs')->name('workflows.run');
+        Route::get('workflows/{workflow}/runs', [WorkflowController::class, 'runs'])->whereNumber('workflow')->name('workflows.runs');
+        // Forwarded by the BFF's public /api/hooks/workflows/{token}; the token is the credential.
+        Route::post('hooks/workflows/{token}', [WorkflowController::class, 'hook'])->where('token', '[A-Za-z0-9]{48}')->middleware('throttle:workflow-hooks')->name('workflows.hook');
 
         // Plans on sale, and an account's own contact channels and plan.
         Route::get('plans', [AccountController::class, 'plans'])->name('plans');

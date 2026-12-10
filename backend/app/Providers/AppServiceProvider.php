@@ -2,6 +2,9 @@
 
 namespace App\Providers;
 
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -19,6 +22,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        // Every call reaches the API from the BFF's one address, so a plain throttle:N,1 would
+        // share one count across all users. These count per workflow and per webhook instead.
+        RateLimiter::for('workflow-runs', fn (Request $request) => Limit::perMinute(6)
+            ->by('workflow-run:'.$request->route('workflow')));
+        RateLimiter::for('workflow-hooks', fn (Request $request) => Limit::perMinute(20)
+            ->by('workflow-hook:'.sha1((string) $request->route('token'))));
     }
 }

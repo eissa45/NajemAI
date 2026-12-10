@@ -10,6 +10,9 @@ const input = z.object({
   name: z.string().trim().max(120).nullable().optional(),
   prompt: z.string().trim().min(3).max(4000).optional(),
   threshold_aed: z.number().int().min(0).max(100_000_000).optional(),
+  trigger: z.enum(['message', 'upload', 'daily', 'weekly', 'monthly']).optional(),
+  notify: z.enum(['whatsapp', 'email', 'both']).optional(),
+  active: z.boolean().optional(),
 }).strict();
 
 type Context = { params: Promise<{ id: string }> };
