@@ -266,8 +266,8 @@ function Kpis({ overview }: { overview: AdminOverview }) {
       label: t('سير عمل محفوظ', 'Saved workflows'),
       count: overview.workflows.count,
       note: t(
-        `${overview.workflows.legal} بسياق قضائي على النموذج المحلي`,
-        `${overview.workflows.legal} with legal context on the local model`,
+        `${overview.workflows.legal} بسياق قانوني`,
+        `${overview.workflows.legal} with legal context`,
       ),
     },
   ];
