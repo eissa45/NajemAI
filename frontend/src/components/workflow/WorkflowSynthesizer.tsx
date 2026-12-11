@@ -176,8 +176,8 @@ export function WorkflowSynthesizer() {
                 if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) synthesize();
               }}
               placeholder={t(
-                'مثال: أريد تدقيق عقد توريد تجاري وتجهيز صحيفة دعوى للمحكمة، أو اختر نموذجاً من المكتبة',
-                'For example: review a commercial supply contract and prepare a statement of claim for court, or pick a template from the library',
+                'مثال: أريد تدقيق عقد توريد تجاري وتجهيز صحيفة دعوى ثم قيد الدعوى، أو اختر نموذجاً من المكتبة',
+                'For example: review a commercial supply contract and prepare a statement of claim, then file the claim, or pick a template from the library',
               )}
               className={cn('pb-12', dragging && 'ring-2 ring-accent')}
             />
@@ -349,8 +349,8 @@ function DagView({
       {dag.legal_context && (
         <p className="text-xs text-mist">
           {en
-            ? `Legal request (${dag.legal_keywords.join(', ')}): handled on the in-country court model, and the text never goes to any cloud service.`
-            : `طلب قانوني (${dag.legal_keywords.join('، ')}): يُعالَج على النموذج القضائي داخل الدولة، ولا يخرج النص إلى أي خدمة سحابية.`}
+            ? `Legal request (${dag.legal_keywords.join(', ')}): answered from your organisation’s files on cloud models, after Emirates ID and account numbers are hidden.`
+            : `طلب قانوني (${dag.legal_keywords.join('، ')}): يُجاب بالاستناد إلى ملفات منشأتك على نماذج سحابية، بعد إخفاء أرقام الهوية والحسابات.`}
         </p>
       )}
 

@@ -3,7 +3,7 @@
  *
  * Two kinds:
  *  - scenarios: hand-written, multi-agent workflows people actually run
- *    (month-end close, debt to court, new hire...). `agents` lists the agents
+ *    (month-end close, debt to claim, new hire...). `agents` lists the agents
  *    the router must pick for the prompt; tests/najem.test.cjs checks it.
  *  - one per agent: built from each agent's own keywords, so every agent can be
  *    started in one click.
@@ -95,7 +95,7 @@ const FINANCE: Scenario[] = [
 ];
 
 const LEGAL: Scenario[] = [
-  ['lgl-supply-claim', 'عقد توريد إلى صحيفة دعوى', 'أريد تدقيق عقد توريد تجاري وتجهيز صحيفة دعوى للمحكمة', ['LGL-002', 'LGL-003', 'LGL-005']],
+  ['lgl-supply-claim', 'عقد توريد إلى صحيفة دعوى', 'أريد تدقيق عقد توريد تجاري وتجهيز صحيفة دعوى ثم قيد الدعوى', ['LGL-002', 'LGL-003', 'LGL-005']],
   ['lgl-commercial-review', 'مراجعة عقد تجاري', 'مراجعة عقد تجاري جديد واستخراج التزامات تعاقدية وغرامة تأخير وتقدير مخاطر قانونية', ['LGL-001', 'LGL-048', 'LGL-013']],
   ['lgl-appeal', 'الطعن على حكم ابتدائي', 'دراسة الحكم وإعداد صحيفة استئناف مع مذكرة دفاع ومراجعة سوابق قضائية', ['LGL-008', 'LGL-007', 'LGL-020']],
   ['lgl-cassation', 'الطعن بالتمييز', 'مراجعة أسباب الطعن بالتمييز أو النقض وتحديد موعد الجلسة', ['LGL-009', 'LGL-044']],
@@ -103,7 +103,7 @@ const LEGAL: Scenario[] = [
   ['lgl-arbitration', 'إدارة قضية تحكيم', 'إدارة قضية تحكيم تجاري وتجهيز حافظة مستندات بالأدلة ومحاولة وساطة قبل الجلسة', ['LGL-011', 'LGL-006', 'LGL-012', 'LGL-044']],
   ['lgl-labour', 'شكوى عمالية', 'الرد على شكوى عمالية في mohre ومراجعة عقد عمل الموظف وحساب نهاية الخدمة', ['LGL-014', 'LGL-034', 'FIN-014']],
   ['lgl-rent', 'نزاع إيجاري', 'تجهيز ملف نزاع إيجاري أمام مركز فض المنازعات الإيجارية مع إنذار عدلي للمستأجر', ['LGL-015', 'LGL-045']],
-  ['lgl-cheque', 'قضية شيك مرتجع', 'متابعة قضية شيك مرتجع وقيد الدعوى في المحكمة ثم تنفيذ الحكم', ['LGL-017', 'LGL-005', 'LGL-010']],
+  ['lgl-cheque', 'قضية شيك مرتجع', 'متابعة قضية شيك مرتجع وقيد الدعوى ثم تنفيذ الحكم', ['LGL-017', 'LGL-005', 'LGL-010']],
   ['lgl-formation', 'تأسيس شركة جديدة', 'تأسيس شركة ذات مسؤولية محدودة وإصدار رخصة تجارية وصياغة اتفاقية مساهمين وإقرار المستفيد الحقيقي', ['LGL-024', 'LGL-025', 'LGL-032']],
   ['lgl-due-diligence', 'فحص نافي للجهالة', 'فحص نافي للجهالة قبل استحواذ أو اندماج مع تقييم الشركة المستهدفة وفحص قوائم العقوبات', ['LGL-026', 'FIN-045', 'LGL-028']],
   ['lgl-kyc-aml', 'اعرف عميلك ومكافحة غسل الأموال', 'فحص اعرف عميلك والتحقق من الهوية لكل عميل جديد ومطابقته مع قوائم العقوبات ومؤشرات غسل الأموال', ['LGL-029', 'OPS-039', 'LGL-028', 'LGL-027']],
@@ -114,8 +114,8 @@ const LEGAL: Scenario[] = [
   ['lgl-property', 'نقل ملكية ومطالبة مقاول', 'إجراءات نقل ملكية عقار تجاري ومراجعة مطالبة مقاول عن أعمال مقاولات متأخرة', ['LGL-036', 'LGL-037']],
   ['lgl-insurance', 'مطالبة تأمين وشكوى مستهلك', 'تجهيز مطالبة تأمين عن ضرر في البضاعة والرد على شكوى حماية المستهلك', ['LGL-038', 'LGL-039']],
   ['lgl-tender', 'دخول مناقصة حكومية', 'مراجعة شروط مناقصة حكومية وإعداد رد على مناقصة مع عرض سعر', ['LGL-040', 'OPS-036', 'OPS-038']],
-  ['lgl-difc', 'قضية في محاكم مركز دبي المالي', 'تجهيز قضية أمام محاكم مركز دبي المالي difc مع ترجمة قانونية للمستندات', ['LGL-041', 'LGL-043']],
-  ['lgl-adgm', 'نزاع في محاكم سوق أبوظبي', 'متابعة نزاع أمام محاكم سوق أبوظبي adgm', ['LGL-042', 'LGL-013']],
+  ['lgl-difc', 'قضية في مركز دبي المالي', 'تجهيز قضية في مركز دبي المالي difc مع ترجمة قانونية للمستندات', ['LGL-041', 'LGL-043']],
+  ['lgl-adgm', 'نزاع في سوق أبوظبي العالمي', 'متابعة نزاع في سوق أبوظبي العالمي adgm', ['LGL-042', 'LGL-013']],
   ['lgl-restructuring', 'إعادة هيكلة متعثرة', 'دراسة خيار إعادة هيكلة أو إفلاس ومراجعة تعهدات القرض مع الدائنين', ['LGL-018', 'FIN-046']],
   ['lgl-board', 'اجتماع مجلس الإدارة', 'تجهيز اجتماع مجلس الإدارة ومراجعة الحوكمة وكتابة محضر اجتماع', ['LGL-023', 'OPS-023']],
   ['lgl-whistleblowing', 'معالجة بلاغ مخالفة', 'استلام بلاغ مخالفة سري وتقييم مخاطر الاحتيال وإحاطة المستشار القانوني', ['LGL-047', 'FIN-026', 'LGL-050']],
@@ -156,7 +156,7 @@ const CROSS: Scenario[] = [
   ['x-invoice-gate', 'فاتورة مع بوابة القرار', 'تدقيق فاتورة مورد مع ضريبة القيمة المضافة، وإن تجاوزت الحد يرسل تصعيد واتساب للإدارة', ['FIN-001', 'FIN-002', 'OPS-005']],
   ['x-supplier-breach', 'مورد أخلّ بالعقد', 'مورد أخلّ بعقد توريد: تجميع الأدلة وإرسال إنذار عدلي واحتساب غرامة تأخير', ['LGL-002', 'LGL-045', 'LGL-048']],
   ['x-employee-exit', 'مغادرة موظف', 'إنهاء خدمة موظف: حساب نهاية الخدمة وإلغاء الإقامة وسحب صلاحيات الأنظمة', ['FIN-014', 'OPS-019', 'OPS-031']],
-  ['x-debt-to-court', 'من الدين المتأخر إلى المحكمة', 'ذمم مدينة لم تُسدَّد: تذكير، ثم أمر أداء عبر محامي تحصيل دين، ثم قيد الدعوى', ['FIN-006', 'LGL-016', 'LGL-005']],
+  ['x-debt-to-court', 'من الدين المتأخر إلى الدعوى', 'ذمم مدينة لم تُسدَّد: تذكير، ثم أمر أداء عبر محامي تحصيل دين، ثم قيد الدعوى', ['FIN-006', 'LGL-016', 'LGL-005']],
   ['x-import', 'استيراد شحنة', 'شحنة مستوردة: تتبع الشحن وتسوية رسوم جمركية ثم استلام البضاعة في المستودع', ['OPS-012', 'FIN-028', 'OPS-011']],
   ['x-new-customer', 'عميل جديد بامتثال كامل', 'عميل جديد: اعرف عميلك ثم حد ائتماني ثم عقد تجاري موقّع', ['OPS-039', 'LGL-029', 'FIN-022', 'LGL-001']],
   ['x-contract-renewal', 'تجديد عقد تجاري', 'عقد تجاري قارب انتهاء العقد: مراجعة البنود ثم تجديد العقد بعد موافقة الإدارة', ['LGL-001', 'OPS-040', 'OPS-047']],
@@ -253,7 +253,7 @@ const SCENARIO_EN: Record<string, [title: string, prompt: string]> = {
   'fin-vendor-master': ['Supplier data update', 'Update supplier details and verify the IBAN before any payment'],
   'fin-cfo-brief': ['Daily CFO briefing', "Morning briefing for the CFO with today's liquidity and the dashboard KPIs"],
 
-  'lgl-supply-claim': ['Supply contract to statement of claim', 'Review a commercial supply contract and prepare a statement of claim for court'],
+  'lgl-supply-claim': ['Supply contract to statement of claim', 'Review a commercial supply contract and prepare a statement of claim, then file the claim'],
   'lgl-commercial-review': ['Commercial contract review', 'Review a new commercial contract, extract the obligations and late penalties, and assess the legal risk'],
   'lgl-appeal': ['Appeal a first-instance judgment', 'Study the judgment and prepare an appeal with a defence memo and a review of case law'],
   'lgl-cassation': ['Cassation appeal', 'Review the grounds for a cassation appeal and set the hearing date'],
@@ -261,7 +261,7 @@ const SCENARIO_EN: Record<string, [title: string, prompt: string]> = {
   'lgl-arbitration': ['Arbitration case management', 'Manage a commercial arbitration case, prepare the evidence bundle and try mediation before the hearing'],
   'lgl-labour': ['Labour complaint', "Respond to a labour complaint at MOHRE, review the employee's contract and calculate end-of-service gratuity"],
   'lgl-rent': ['Rental dispute', 'Prepare a rental dispute file for the Rental Dispute Centre with a notarised notice to the tenant'],
-  'lgl-cheque': ['Bounced cheque case', 'Follow a bounced cheque case, file the claim in court, then enforce the judgment'],
+  'lgl-cheque': ['Bounced cheque case', 'Follow a bounced cheque case, file the claim, then enforce the judgment'],
   'lgl-formation': ['New company formation', "Set up an LLC, issue the trade licence, draft a shareholders' agreement and file the UBO declaration"],
   'lgl-due-diligence': ['Due diligence', 'Due diligence before an acquisition or merger, with a valuation of the target and a sanctions list check'],
   'lgl-kyc-aml': ['KYC and anti-money laundering', 'Run KYC and identity checks on every new customer and match them against sanctions lists and money laundering red flags'],
@@ -272,13 +272,13 @@ const SCENARIO_EN: Record<string, [title: string, prompt: string]> = {
   'lgl-property': ['Property transfer and contractor claim', 'Transfer ownership of a commercial property and review a contractor claim for delayed works'],
   'lgl-insurance': ['Insurance claim and consumer complaint', 'Prepare an insurance claim for damaged goods and respond to a consumer protection complaint'],
   'lgl-tender': ['Government tender bid', 'Review the terms of a government tender and prepare the tender response with a quotation'],
-  'lgl-difc': ['DIFC Courts case', 'Prepare a case before the DIFC Courts with a legal translation of the documents'],
-  'lgl-adgm': ['ADGM Courts dispute', 'Follow a dispute before the ADGM Courts'],
+  'lgl-difc': ['DIFC case', 'Prepare a case in the DIFC with a legal translation of the documents'],
+  'lgl-adgm': ['ADGM dispute', 'Follow a dispute in the ADGM'],
   'lgl-restructuring': ['Distressed restructuring', 'Weigh restructuring or bankruptcy and review loan covenants with the creditors'],
   'lgl-board': ['Board meeting', 'Prepare the board meeting, review governance and write the minutes'],
   'lgl-whistleblowing': ['Whistleblowing report', 'Receive a confidential whistleblowing report, assess the fraud risk and brief the general counsel'],
   'lgl-litigation': ['Litigation plan', 'Set the defence plan and litigation strategy for a possible dispute'],
-  'lgl-sovereign': ['Analyse a confidential document with organisation memory', "Analyse a confidential court document grounded in the organisation's memory, with Emirates ID and IBAN masked"],
+  'lgl-sovereign': ['Analyse a confidential document with organisation memory', "Analyse a confidential legal document grounded in the organisation's memory, with Emirates ID and IBAN masked"],
 
   'ops-invoice-intake': ['Invoice intake from email', 'Receive invoices by email, extract the text with OCR and mask sensitive data'],
   'ops-procurement': ['From purchase request to warehouse', 'A new purchase request goes through the approval chain, then the goods are received at the warehouse'],
@@ -310,7 +310,7 @@ const SCENARIO_EN: Record<string, [title: string, prompt: string]> = {
   'x-invoice-gate': ['Invoice with a decision gate', 'Audit a supplier invoice with VAT; if it is over the limit, escalate to management on WhatsApp'],
   'x-supplier-breach': ['Supplier breached the contract', 'A supplier breached a supply contract: gather the evidence, send a notarised notice and calculate the late penalty'],
   'x-employee-exit': ['Employee exit', "End an employee's service: calculate gratuity, cancel the residency and remove system access"],
-  'x-debt-to-court': ['From overdue debt to court', 'Unpaid receivables: a reminder, then a payment order through a debt collection lawyer, then filing the case'],
+  'x-debt-to-court': ['From overdue debt to a claim', 'Unpaid receivables: a reminder, then a payment order through a debt collection lawyer, then filing the case'],
   'x-import': ['Import a shipment', 'Imported shipment: track it, settle customs duties, then receive the goods at the warehouse'],
   'x-new-customer': ['New customer, fully compliant', 'New customer: KYC, then a credit limit, then a signed commercial contract'],
   'x-contract-renewal': ['Commercial contract renewal', 'A commercial contract is close to expiry: review the terms, then renew it after management approval'],

@@ -36,7 +36,7 @@ const ar = (f: Facts) => ({
   },
   product: {
     label: 'ردّ نجم على طلب قانوني',
-    prompt: 'أريد تدقيق عقد توريد تجاري وتجهيز صحيفة دعوى للمحكمة',
+    prompt: 'أريد تدقيق عقد توريد تجاري وتجهيز صحيفة دعوى ثم قيد الدعوى',
     stages: 'مراحل سير العمل',
     stage: (order: number) => `المرحلة ${order}`,
     agents: 'الوكلاء المختارون',
@@ -139,7 +139,7 @@ const en = (f: Facts): Copy => ({
   },
   product: {
     label: "Najem's answer to a legal request",
-    prompt: 'Audit a commercial contract and prepare a statement of claim for the court filing',
+    prompt: 'Audit a commercial contract and prepare a statement of claim, then file the claim',
     stages: 'Workflow stages',
     stage: (order: number) => `Stage ${order}`,
     agents: 'Selected agents',

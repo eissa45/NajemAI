@@ -134,7 +134,7 @@
     },
     {
       "id": "litigation-uae",
-      "name_ar": "التقاضي أمام محاكم الدولة",
+      "name_ar": "التقاضي داخل الدولة",
       "name_en": "UAE litigation",
       "guide_ar": "اتبع قانون الإجراءات المدنية (المرسوم بقانون اتحادي رقم 42 لسنة 2022) وقانون المعاملات التجارية (رقم 50 لسنة 2022). رتّب الوقائع زمنياً، وحدّد الطلبات والأسانيد والمواعيد الإجرائية (الاستئناف والنقض والتمييز)، وجهّز حافظة مستندات مرقمة. الشيك المرتجع سند تنفيذي يمكن تنفيذه مباشرة. الإجابة إرشادية ويراجعها محامٍ مرخّص."
     },
@@ -681,7 +681,7 @@
     {
       "id": "court-e-filing",
       "name_ar": "القيد الإلكتروني للدعاوى",
-      "name_en": "Electronic court filing",
+      "name_en": "Electronic claim filing",
       "guide_ar": "حدّد الجهة القضائية المختصة (محاكم دبي، أو دائرة القضاء في أبوظبي، أو المحاكم الاتحادية، أو محاكم المراكز المالية) وقدّم عبر منصتها الإلكترونية. جهّز المستندات بصيغة مقبولة ومترجمة ترجمة قانونية حين تكون بلغة أجنبية، وسدّد الرسوم، وتابع رقم القيد وموعد الجلسة."
     },
     {
@@ -818,14 +818,14 @@
     },
     {
       "id": "difc-courts-practice",
-      "name_ar": "التقاضي في محاكم مركز دبي المالي",
-      "name_en": "DIFC Courts practice",
+      "name_ar": "التقاضي في مركز دبي المالي",
+      "name_en": "DIFC litigation practice",
       "guide_ar": "محاكم مركز دبي المالي العالمي تعمل بالإنجليزية وبنظام قريب من القانون العام، ولها اختصاص بالاتفاق أو بارتباط النزاع بالمركز، ومحكمة للمطالبات الصغيرة. راعِ قواعدها الإجرائية في الإفصاح عن المستندات والشهود، والرسوم وتحميل التكاليف للخاسر."
     },
     {
       "id": "adgm-courts-practice",
-      "name_ar": "التقاضي في محاكم سوق أبوظبي العالمي",
-      "name_en": "ADGM Courts practice",
+      "name_ar": "التقاضي في سوق أبوظبي العالمي",
+      "name_en": "ADGM litigation practice",
       "guide_ar": "سوق أبوظبي العالمي يطبّق القانون العام الإنجليزي مباشرة في المسائل المدنية والتجارية، ومحاكمه تعمل بالإنجليزية. حدّد أساس الاختصاص، وراعِ قواعده الإجرائية والرسوم، وطرق تنفيذ أحكامه أمام محاكم أبوظبي."
     },
     {
@@ -2242,12 +2242,13 @@
       "id": "LGL-005",
       "company": "legal",
       "domain": "Judicial, Legal & Compliance",
-      "name_ar": "وكيل قيد الدعاوى في محاكم الدولة",
-      "name_en": "UAE Courts Filing Agent",
+      "name_ar": "وكيل قيد الدعاوى",
+      "name_en": "Claims Filing Agent",
       "keywords": [
         "قيد الدعوى",
         "محكمة",
-        "court filing"
+        "court filing",
+        "file the claim"
       ],
       "engine": "ollama_local",
       "skills": [
@@ -2876,8 +2877,8 @@
       "id": "LGL-041",
       "company": "legal",
       "domain": "Judicial, Legal & Compliance",
-      "name_ar": "أخصائي محاكم مركز دبي المالي العالمي",
-      "name_en": "DIFC Courts Specialist",
+      "name_ar": "أخصائي التقاضي في مركز دبي المالي العالمي",
+      "name_en": "DIFC Litigation Specialist",
       "keywords": [
         "محاكم مركز دبي المالي",
         "difc"
@@ -2894,8 +2895,8 @@
       "id": "LGL-042",
       "company": "legal",
       "domain": "Judicial, Legal & Compliance",
-      "name_ar": "أخصائي محاكم سوق أبوظبي العالمي",
-      "name_en": "ADGM Courts Specialist",
+      "name_ar": "أخصائي التقاضي في سوق أبوظبي العالمي",
+      "name_en": "ADGM Litigation Specialist",
       "keywords": [
         "محاكم سوق أبوظبي",
         "adgm"
@@ -3019,7 +3020,7 @@
       "company": "legal",
       "domain": "Judicial, Legal & Compliance",
       "name_ar": "وكيل الملفات القضائية مع ذاكرة المنشأة",
-      "name_en": "Court File Agent (organisation memory)",
+      "name_en": "Legal File Agent (organisation memory)",
       "keywords": [
         "ملف قضائي",
         "قضائي",
