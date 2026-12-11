@@ -35,7 +35,7 @@ export function PlanUsage({ usage, locale }: { usage: Usage; locale: string }) {
       {(!usage.legal || !usage.whatsapp || usage.files?.limit === 0) && (
         <ul className="flex flex-col gap-1 text-xs leading-6 text-mist">
           {usage.files?.limit === 0 && <li>{t('ملفات المنشأة وذاكرتها: من باقة الأعمال فأعلى.', 'Organisation files and memory: Business plan and above.')}</li>}
-          {!usage.legal && <li>{t('السياق القانوني على النموذج المحلي: من باقة الأعمال فأعلى.', 'Legal context on the local model: Business plan and above.')}</li>}
+          {!usage.legal && <li>{t('الأسئلة القانونية مع ذاكرة المنشأة: من باقة الأعمال فأعلى.', 'Legal questions with organisation memory: Business plan and above.')}</li>}
           {!usage.whatsapp && <li>{t('تصعيد الاعتماد عبر واتساب: في باقة المؤسسات.', 'Approval escalation on WhatsApp: Enterprise plan.')}</li>}
         </ul>
       )}

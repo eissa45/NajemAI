@@ -238,7 +238,7 @@ export function WorkflowSynthesizer() {
           <div className="flex flex-wrap items-center gap-3">
             <NeuroButton active={forceLocal} onClick={() => setForceLocal(value => !value)}>
               <ShieldCheck className="h-4 w-4" />
-              {t('فرض النموذج المحلي', 'Force the local model')}
+              {t('سياق قانوني', 'Legal context')}
             </NeuroButton>
             <label className="flex min-w-0 max-w-full items-center gap-2 text-sm">
               <span className="whitespace-nowrap">{t('حد الاعتماد (درهم)', 'Approval limit (AED)')}</span>
@@ -354,7 +354,7 @@ function DagView({
           <ShieldCheck className="h-3.5 w-3.5" aria-hidden />
           {engineBadge}
         </NeuroPill>
-        {local && health && (
+        {local && dag.engine.model === 'uae-court' && health && (
           <NeuroPill tone={health.model ? 'success' : 'warning'}>
             {health.model ? t('النموذج المحلي جاهز', 'Local model ready') : t('النموذج المحلي غير متصل', 'Local model offline')}
           </NeuroPill>
