@@ -32,5 +32,23 @@ class AppServiceProvider extends ServiceProvider
             ->by('workflow-run:'.$request->route('workflow')));
         RateLimiter::for('workflow-hooks', fn (Request $request) => Limit::perMinute(20)
             ->by('workflow-hook:'.sha1((string) $request->route('token'))));
+
+        // Workspace tools: per signed-in person; public pages per link and per visitor address
+        // (the BFF passes the visitor's address in X-Najem-Client-Ip).
+        $visitor = fn (Request $request) => substr((string) $request->header('X-Najem-Client-Ip', 'unknown'), 0, 64);
+        RateLimiter::for('workspace-user', fn (Request $request) => Limit::perMinute(240)
+            ->by('ws-user:'.(int) $request->input('user_id')));
+        RateLimiter::for('workspace-upload', fn (Request $request) => Limit::perMinute(30)
+            ->by('ws-upload:'.(int) $request->input('user_id')));
+        RateLimiter::for('share-link', fn (Request $request) => Limit::perMinute(60)
+            ->by('share:'.sha1((string) $request->route('token'))));
+        RateLimiter::for('booking-page', fn (Request $request) => Limit::perMinute(60)
+            ->by('book-page:'.$request->route('slug').':'.$visitor($request)));
+        RateLimiter::for('booking-submit', fn (Request $request) => [
+            Limit::perMinute(5)->by('book-submit:'.$request->route('slug').':'.$visitor($request)),
+            Limit::perHour(200)->by('book-submit-page:'.$request->route('slug')),
+        ]);
+        RateLimiter::for('guest-link', fn (Request $request) => Limit::perMinute(20)
+            ->by('guest:'.sha1((string) $request->route('token'))));
     }
 }

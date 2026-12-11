@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Http\Controllers\Api\V1\Concerns\GuardsTools;
 use App\Http\Controllers\Api\V1\Concerns\WorkspaceActor;
 use App\Http\Controllers\Controller;
 use App\Models\Doc;
@@ -11,7 +12,6 @@ use App\Models\DocVersion;
 use App\Models\User;
 use App\Services\Docs\DocService;
 use App\Services\Tools\Registry\ToolRefusal;
-use App\Services\Tools\ToolInputError;
 use App\Services\Workspace\Links;
 use App\Services\Workspace\ShareLinks;
 use App\Services\Workspace\Workspace;
@@ -22,6 +22,7 @@ use Illuminate\Http\Request;
 /** Documents and knowledge for the screens: folders, pages, versions, sharing, links, search. */
 class DocsController extends Controller
 {
+    use GuardsTools;
     use WorkspaceActor;
 
     public function __construct(private readonly DocService $docs) {}
@@ -256,18 +257,5 @@ class DocsController extends Controller
             'links' => Links::described($ws, 'doc', $doc->id),
             'members' => User::query()->whereIn('id', $ws->memberIds)->get(['id', 'name']),
         ];
-    }
-
-    private function guard(callable $work): JsonResponse
-    {
-        try {
-            return $work();
-        } catch (ToolRefusal $e) {
-            return response()->json(['message' => $e->getMessage(), 'code' => $e->kind], match ($e->kind) {
-                'not_found' => 404, 'not_permitted' => 403, 'version_conflict' => 409, default => 422,
-            });
-        } catch (ToolInputError $e) {
-            return response()->json(['message' => 'محتوى المستند غير صالح: '.$e->getMessage(), 'code' => 'bad_input'], 422);
-        }
     }
 }
