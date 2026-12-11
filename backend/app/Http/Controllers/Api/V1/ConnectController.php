@@ -26,12 +26,15 @@ class ConnectController extends Controller
     public function storeKey(Request $request): JsonResponse
     {
         $user = $this->owner($request);
-        $data = $request->validate(['name' => ['required', 'string', 'max:80']], ['name.required' => 'اكتب اسماً للمفتاح، مثل «تطبيق Claude».']);
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:80'],
+            'access' => ['sometimes', 'string', 'in:'.implode(',', array_keys(NajemApiKey::ACCESS))],
+        ], ['name.required' => 'اكتب اسماً للمفتاح، مثل «تطبيق Claude».', 'access.in' => 'اختر صلاحية المفتاح: قراءة، أو تشغيل، أو تشغيل واعتماد.']);
         $active = NajemApiKey::query()->where('user_id', $user->id)->whereNull('revoked_at')->count();
         if ($active >= NajemApiKey::MAX_ACTIVE) {
             return response()->json(['message' => 'لديك '.NajemApiKey::MAX_ACTIVE.' مفاتيح فعّالة. ألغِ مفتاحاً لا تستخدمه أولاً.'], 422);
         }
-        [$record, $key] = NajemApiKey::issue($user->id, trim($data['name']));
+        [$record, $key] = NajemApiKey::issue($user->id, trim($data['name']), $data['access'] ?? 'run');
 
         return response()->json(['key' => $key, 'record' => $this->keyRow($record), 'state' => $this->state($user)], 201);
     }
@@ -60,7 +63,13 @@ class ConnectController extends Controller
             $record->forceFill(['last_used_at' => now()])->save();
         }
 
-        return response()->json(['user_id' => $user->id, 'admin' => ($user->role ?? 'user') === 'admin', 'name' => $user->name]);
+        return response()->json([
+            'user_id' => $user->id,
+            'admin' => ($user->role ?? 'user') === 'admin',
+            'name' => $user->name,
+            'key_id' => $record->id,
+            'scopes' => $record->scopeList(),
+        ]);
     }
 
     public function updateWebhook(Request $request): JsonResponse
@@ -137,6 +146,7 @@ class ConnectController extends Controller
             'id' => $key->id,
             'name' => $key->name,
             'prefix' => $key->prefix,
+            'access' => $key->access(),
             'last_used_at' => $key->last_used_at?->toIso8601String(),
             'created_at' => $key->created_at?->toIso8601String(),
         ];

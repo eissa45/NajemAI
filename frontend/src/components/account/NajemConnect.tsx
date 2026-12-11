@@ -7,7 +7,15 @@ import { NeuroButton, NeuroCard, NeuroInput, NeuroPill } from '@/components/neur
 import { call, messageOf } from '@/lib/api/call';
 import { useT } from '@/lib/useT';
 
-type ApiKey = { id: number; name: string; prefix: string; last_used_at: string | null; created_at: string | null };
+type Access = 'read' | 'run' | 'approve';
+type ApiKey = { id: number; name: string; prefix: string; access?: Access; last_used_at: string | null; created_at: string | null };
+
+const ACCESS: Record<Access, { ar: string; en: string }> = {
+  read: { ar: 'قراءة فقط', en: 'Read only' },
+  run: { ar: 'قراءة وتشغيل', en: 'Read and run' },
+  approve: { ar: 'تشغيل واعتماد', en: 'Run and approve' },
+};
+const SELECT = 'min-h-10 rounded-[14px] bg-night/60 px-3 py-2 text-sm text-ink shadow-well focus:outline-none focus-visible:ring-2 focus-visible:ring-accent';
 type State = { keys: ApiKey[]; max_keys: number; webhook: { url: string | null; has_secret: boolean } };
 type Note = { ok: boolean; text: string } | null;
 
@@ -68,6 +76,7 @@ export function NajemConnect({ locale }: { locale: string }) {
   const [state, setState] = useState<State | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [name, setName] = useState('');
+  const [access, setAccess] = useState<Access>('run');
   const [fresh, setFresh] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [keyNote, setKeyNote] = useState<Note>(null);
@@ -95,7 +104,7 @@ export function NajemConnect({ locale }: { locale: string }) {
     setBusy('create');
     setKeyNote(null);
     try {
-      const result = await call<{ key: string; state: State }>('/api/account/connect/keys', 'POST', { name: name.trim() || t('مفتاح نجم', 'Najem key') });
+      const result = await call<{ key: string; state: State }>('/api/account/connect/keys', 'POST', { name: name.trim() || t('مفتاح نجم', 'Najem key'), access });
       setFresh(result.key);
       setState(result.state);
       setName('');
@@ -203,11 +212,20 @@ export function NajemConnect({ locale }: { locale: string }) {
             aria-label={t('اسم المفتاح', 'Key name')}
             className="min-w-0 flex-1"
           />
+          <select className={SELECT} value={access} onChange={event => setAccess(event.target.value as Access)} aria-label={t('صلاحية المفتاح', 'Key permission')}>
+            {(Object.keys(ACCESS) as Access[]).map(option => <option key={option} value={option}>{t(ACCESS[option].ar, ACCESS[option].en)}</option>)}
+          </select>
           <NeuroButton type="submit" tone="primary" disabled={busy !== null || !state || state.keys.length >= state.max_keys}>
             {busy === 'create' ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <KeyRound className="h-4 w-4" aria-hidden />}
             {t('أنشئ مفتاحاً', 'Create key')}
           </NeuroButton>
         </form>
+        <p className="text-xs leading-6 text-mist">
+          {t(
+            'قراءة فقط: يرى سير العمل ونتائجها وطلبات الاعتماد. قراءة وتشغيل: يشغّل سير العمل أيضاً. تشغيل واعتماد: يعتمد أو يرفض التشغيل الذي ينتظر موافقتك، فأعطه فقط لمساعد يسألك قبل كل قرار.',
+            'Read only: sees workflows, their results and approval requests. Read and run: also runs workflows. Run and approve: also approves or rejects runs waiting for you, so give it only to an assistant that asks you before every decision.',
+          )}
+        </p>
 
         {fresh && (
           <div role="status" className="flex flex-col gap-2 rounded-xl p-3 ring-1 ring-gold/40">
@@ -227,6 +245,8 @@ export function NajemConnect({ locale }: { locale: string }) {
                   <span className="truncate text-xs text-mist">
                     <span dir="ltr">{key.prefix}…</span>
                     {' · '}
+                    {t(ACCESS[key.access ?? 'run'].ar, ACCESS[key.access ?? 'run'].en)}
+                    {' · '}
                     {key.last_used_at ? t(`آخر استخدام ${when(key.last_used_at, locale)}`, `Last used ${when(key.last_used_at, locale)}`) : t('لم يُستخدم بعد', 'Not used yet')}
                   </span>
                 </span>
@@ -245,8 +265,8 @@ export function NajemConnect({ locale }: { locale: string }) {
         icon={<Plug className="h-4 w-4 text-accent" aria-hidden />}
         title={t('٢. MCP: لمساعدات الذكاء الاصطناعي', '2. MCP: for AI assistants')}
         intro={t(
-          'يضيف نجم إلى المساعد ست أدوات: اسأل نجم، وسير العمل المحفوظ، وشغّل سير عمل، ونتائج التشغيل، وابحث في الوكلاء، والحساب. بعد إضافته من الكمبيوتر يظهر في تطبيق الجوال للحساب نفسه.',
-          'Adds six Najem tools to the assistant: ask Najem, saved workflows, run a workflow, run results, find agents, and account. Once added on the computer it appears in the phone app of the same account.',
+          'يضيف نجم إلى المساعد تسع أدوات: اسأل نجم، وسير العمل المحفوظ، وشغّل سير عمل، ونتائج التشغيل، وطلبات الاعتماد، واعتمد أو ارفض تشغيلاً، وابحث في الوكلاء، والحساب. الاعتماد والرفض يحتاجان مفتاحاً بصلاحية «تشغيل واعتماد». بعد إضافته من الكمبيوتر يظهر في تطبيق الجوال للحساب نفسه.',
+          'Adds nine Najem tools to the assistant: ask Najem, saved workflows, run a workflow, run results, approval requests, approve or reject a run, find agents, and account. Approving and rejecting need a key with “Run and approve”. Once added on the computer it appears in the phone app of the same account.',
         )}
       >
         <div className="flex flex-col gap-1.5">

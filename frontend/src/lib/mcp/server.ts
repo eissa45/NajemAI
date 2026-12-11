@@ -1,5 +1,5 @@
 import {
-  ask, DEPTHS, isActor, listAgents, listWorkflows, me, resolveKey, runWorkflow, workflowRuns,
+  ask, decideApproval, DEPTHS, isActor, listAgents, listApprovals, listWorkflows, me, resolveKey, runWorkflow, workflowRuns,
   type Actor, type Outcome,
 } from '@/lib/connect/core';
 
@@ -16,6 +16,8 @@ const INSTRUCTIONS =
   'Najem (نجم) is a UAE business assistant with 189 specialist agents. ' +
   'Use najem_ask for questions about UAE business, tax, HR, legal, real estate and marketing, answered from the account\'s own organisation memory. ' +
   'Use najem_list_workflows, then najem_run_workflow to run one of the account\'s saved automations; najem_workflow_runs reads past results. ' +
+  'A run whose amount is above the workflow\'s limit waits for approval: najem_list_pending_approvals lists them, and najem_approve_run or najem_reject_run decides one, ' +
+  'only when the user has clearly said so for that exact request; never decide on your own. ' +
   'Answers are in Arabic unless asked otherwise. Personal data such as Emirates ID and IBAN is masked by the server.';
 
 type Json = Record<string, unknown>;
@@ -74,6 +76,52 @@ export const TOOLS = [
     annotations: { readOnlyHint: true, openWorldHint: false },
   },
   {
+    name: 'najem_list_pending_approvals',
+    title: 'Runs waiting for approval',
+    description: 'Runs of the account\'s workflows that wait for approval because their amount is above the workflow\'s limit, newest first: approval_id, workflow, amount in AED, an Arabic and English summary, when it was asked and when it expires. Needs a key with approvals:read.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        limit: { type: 'integer', minimum: 1, maximum: 50, description: 'How many to return; 20 by default.' },
+        cursor: { type: 'integer', minimum: 1, description: 'next_cursor from the previous page.' },
+      },
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  },
+  {
+    name: 'najem_approve_run',
+    title: 'Approve a waiting run',
+    description: 'Approves one run that waits for approval. Use only when the user has explicitly approved this exact request (show them the amount and summary first). It can be decided once; repeating the call with the same idempotency_key returns the same result. Needs a key with approvals:write.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        approval_id: { type: 'integer', minimum: 1, description: 'From najem_list_pending_approvals.' },
+        idempotency_key: { type: 'string', minLength: 8, maxLength: 100, pattern: '^[A-Za-z0-9._:-]+$', description: 'A unique text for this decision, such as a UUID; reuse it only to retry the same call.' },
+        note: { type: 'string', maxLength: 500, description: 'Optional note kept with the decision.' },
+      },
+      required: ['approval_id', 'idempotency_key'],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+  },
+  {
+    name: 'najem_reject_run',
+    title: 'Reject a waiting run',
+    description: 'Rejects one run that waits for approval; it is stopped for good and cannot be approved later. Use only when the user has explicitly asked to reject this exact request. Repeating the call with the same idempotency_key returns the same result. Needs a key with approvals:write.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        approval_id: { type: 'integer', minimum: 1, description: 'From najem_list_pending_approvals.' },
+        idempotency_key: { type: 'string', minLength: 8, maxLength: 100, pattern: '^[A-Za-z0-9._:-]+$', description: 'A unique text for this decision, such as a UUID; reuse it only to retry the same call.' },
+        reason: { type: 'string', maxLength: 500, description: 'Optional reason kept with the decision.' },
+      },
+      required: ['approval_id', 'idempotency_key'],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
+  },
+  {
     name: 'najem_list_agents',
     title: 'Find Najem agents',
     description: 'Searches Najem\'s 189 specialist agents by words (Arabic or English), such as "VAT" or "عقود".',
@@ -127,6 +175,22 @@ async function callTool(actor: Actor, name: unknown, args: Json): Promise<Json> 
       const id = whole(args.workflow_id);
       if (!id) return toolResult({ ok: false, status: 422, error: 'workflow_id must be a positive whole number.' });
       return toolResult(await workflowRuns(actor, id));
+    }
+    case 'najem_list_pending_approvals': {
+      const limit = whole(args.limit);
+      const cursor = whole(args.cursor);
+      return toolResult(await listApprovals(actor, { limit: limit ? Math.min(limit, 50) : undefined, cursor: cursor ?? undefined }));
+    }
+    case 'najem_approve_run':
+    case 'najem_reject_run': {
+      const id = whole(args.approval_id);
+      if (!id) return toolResult({ ok: false, status: 422, error: 'approval_id must be a positive whole number.' });
+      const key = typeof args.idempotency_key === 'string' ? args.idempotency_key.trim() : '';
+      const text = name === 'najem_approve_run' ? args.note : args.reason;
+      return toolResult(await decideApproval(actor, id, name === 'najem_approve_run' ? 'approve' : 'reject', {
+        idempotency_key: key,
+        note: typeof text === 'string' ? text : undefined,
+      }));
     }
     case 'najem_list_agents':
       return toolResult(await listAgents(typeof args.query === 'string' ? args.query.slice(0, 200) : ''));

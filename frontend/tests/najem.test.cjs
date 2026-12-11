@@ -644,7 +644,7 @@ test('the public API is described by an OpenAPI file with a bearer key', () => {
   const spec = plain(openApi('https://najemai.ae'));
   assert.equal(spec.servers[0].url, 'https://najemai.ae/api/public/v1');
   assert.equal(spec.components.securitySchemes.najemKey.scheme, 'bearer');
-  assert.deepEqual(Object.keys(spec.paths).sort(), ['/agents', '/ask', '/me', '/workflows', '/workflows/{id}/run', '/workflows/{id}/runs']);
+  assert.deepEqual(Object.keys(spec.paths).sort(), ['/agents', '/approvals', '/approvals/{id}/approve', '/approvals/{id}/reject', '/ask', '/me', '/workflows', '/workflows/{id}/run', '/workflows/{id}/runs']);
   const ids = Object.values(spec.paths).flatMap(item => Object.values(item).map(op => op.operationId));
   assert.equal(new Set(ids).size, ids.length);
 });
@@ -677,4 +677,46 @@ test('a Najem key is read as «Bearer nj_…», as a bare token (the xAI API) or
   assert.equal(keyFrom(new Headers({ 'x-najem-key': key })), key);
   assert.equal(keyFrom(new Headers({ authorization: 'Basic abc' })), null);
   assert.equal(keyFrom(new Headers({ authorization: 'nj_short' })), null);
+});
+
+test('MCP approval tools follow the key scopes, send the key id and need an idempotency key', async () => {
+  const APPROVER = 'nj_' + 'C'.repeat(40);
+  const READER = 'nj_' + 'D'.repeat(40);
+  const calls = [];
+  const backendRequest = async (pathName, init = {}) => {
+    calls.push({ pathName, body: init.body });
+    if (pathName === 'connect/resolve') {
+      if (init.body.key === APPROVER) return { ok: true, status: 200, data: { user_id: 7, admin: false, name: 'عيسى', key_id: 31, scopes: ['workflows:read', 'workflows:run', 'approvals:read', 'approvals:write'] } };
+      if (init.body.key === READER) return { ok: true, status: 200, data: { user_id: 7, admin: false, name: 'عيسى', key_id: 32, scopes: ['workflows:read', 'approvals:read'] } };
+      return { ok: false, status: 401, message: 'x', reachable: true };
+    }
+    if (pathName.startsWith('approvals?')) return { ok: true, status: 200, data: { approvals: [{ approval_id: 9, amount_aed: 1050, status: 'pending' }], next_cursor: null } };
+    if (pathName === 'approvals/9/approve') return { ok: true, status: 200, data: { approval: { approval_id: 9, status: 'approved' }, replayed: false } };
+    return { ok: false, status: 404, message: 'x', reachable: true };
+  };
+  const { serveMcp, TOOLS } = load('lib/mcp/server.ts', { moduleMocks: { '@/lib/api/client': { backendRequest } }, Request, Headers });
+  const call = async (key, name, args) => (await (await serveMcp(new Request('https://najemai.ae/api/mcp', { method: 'POST', body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }) }), key)).json()).result;
+
+  const names = TOOLS.map(tool => tool.name);
+  for (const name of ['najem_list_pending_approvals', 'najem_approve_run', 'najem_reject_run']) assert.ok(names.includes(name));
+
+  const listed = await call(READER, 'najem_list_pending_approvals', { limit: 5 });
+  assert.equal(listed.structuredContent.approvals[0].amount_aed, 1050);
+  assert.ok(calls.some(c => c.pathName === 'approvals?user_id=7&key_id=32&limit=5'));
+
+  const refused = await call(READER, 'najem_approve_run', { approval_id: 9, idempotency_key: 'approve-0001' });
+  assert.equal(refused.isError, true);
+  assert.ok(!calls.some(c => c.pathName === 'approvals/9/approve'));
+  assert.equal((await call(READER, 'najem_run_workflow', { workflow_id: 3 })).isError, true);
+  assert.ok(!calls.some(c => c.pathName === 'workflows/3/run'));
+
+  assert.equal((await call(APPROVER, 'najem_approve_run', { approval_id: 9 })).isError, true);
+  assert.equal((await call(APPROVER, 'najem_approve_run', { approval_id: 9, idempotency_key: 'short' })).isError, true);
+  const approved = await call(APPROVER, 'najem_approve_run', { approval_id: 9, idempotency_key: 'approve-0001', note: 'تمام' });
+  assert.equal(approved.structuredContent.approval.status, 'approved');
+  const sent = calls.find(c => c.pathName === 'approvals/9/approve').body;
+  assert.equal(sent.key_id, 31);
+  assert.equal(sent.user_id, 7);
+  assert.equal(sent.idempotency_key, 'approve-0001');
+  assert.equal(sent.note, 'تمام');
 });

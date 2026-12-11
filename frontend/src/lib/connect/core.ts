@@ -5,7 +5,26 @@ import { backendRequest, type BackendResult } from '@/lib/api/client';
  * (/api/public/v1) and the MCP server (/api/mcp): both resolve the key first, then act as its owner.
  */
 
-export type Actor = { user_id: number; admin: boolean; name: string };
+export const SCOPES = ['workflows:read', 'workflows:run', 'approvals:read', 'approvals:write'] as const;
+export type Scope = (typeof SCOPES)[number];
+
+/** The key's owner, the key's id, and what the key may do (keys made before scopes may read and run). */
+export type Actor = { user_id: number; admin: boolean; name: string; key_id?: number; scopes?: string[] };
+
+const LEGACY: Scope[] = ['workflows:read', 'workflows:run', 'approvals:read'];
+
+export const can = (actor: Actor, scope: Scope) => (actor.scopes ?? LEGACY).includes(scope);
+
+const SCOPE_REFUSAL: Record<Scope, string> = {
+  'workflows:read': 'هذا المفتاح لا يملك صلاحية قراءة سير العمل.',
+  'workflows:run': 'هذا المفتاح للقراءة فقط، ولا يستطيع تشغيل سير العمل.',
+  'approvals:read': 'هذا المفتاح لا يملك صلاحية قراءة طلبات الاعتماد.',
+  'approvals:write': 'هذا المفتاح لا يملك صلاحية الاعتماد أو الرفض. أنشئ مفتاحاً بصلاحية «تشغيل واعتماد» من الإعدادات ← طريقة ربط نجم.',
+};
+
+/** A 403 when the key may not do this, or null. */
+export const refusal = (actor: Actor, scope: Scope): Failure | null =>
+  can(actor, scope) ? null : { ok: false, status: 403, error: SCOPE_REFUSAL[scope] };
 
 export type Failure = { ok: false; status: number; error: string };
 export type Outcome = { ok: true; status: number; data: unknown } | Failure;
@@ -66,26 +85,65 @@ const workflowRow = (w: Workflow) => ({
 const runRow = (r: Run) => ({ id: r.id, source: r.source, status: r.status, decision: r.decision, amount_aed: r.amount_aed, output: r.output, created_at: r.created_at });
 
 export function me(actor: Actor): Outcome {
-  return { ok: true, status: 200, data: { name: actor.name, role: actor.admin ? 'admin' : 'user' } };
+  return { ok: true, status: 200, data: { name: actor.name, role: actor.admin ? 'admin' : 'user', scopes: actor.scopes ?? LEGACY } };
 }
 
 export async function listWorkflows(actor: Actor): Promise<Outcome> {
+  const denied = refusal(actor, 'workflows:read');
+  if (denied) return denied;
   const result = await backendRequest<{ data: Workflow[]; total: number }>(`workflows?user_id=${actor.user_id}${actor.admin ? '&admin=1' : ''}`);
   return outcome(result, data => ({ total: data.total, workflows: data.data.map(workflowRow) }));
 }
 
 export async function runWorkflow(actor: Actor, id: number, input: { text?: string; amount_aed?: number }): Promise<Outcome> {
+  const denied = refusal(actor, 'workflows:run');
+  if (denied) return denied;
   const result = await backendRequest<{ run: Run; workflow: Workflow }>(`workflows/${id}/run`, {
     method: 'POST',
-    body: { ...input, user_id: actor.user_id, admin: actor.admin },
+    body: { ...input, user_id: actor.user_id, admin: actor.admin, ...(actor.key_id ? { key_id: actor.key_id } : {}) },
     timeoutMs: 200_000,
   });
   return outcome(result, data => ({ run: runRow(data.run), workflow: workflowRow(data.workflow) }));
 }
 
 export async function workflowRuns(actor: Actor, id: number): Promise<Outcome> {
+  const denied = refusal(actor, 'workflows:read');
+  if (denied) return denied;
   const result = await backendRequest<{ data: Run[] }>(`workflows/${id}/runs?user_id=${actor.user_id}${actor.admin ? '&admin=1' : ''}`);
   return outcome(result, data => ({ runs: data.data.map(runRow) }));
+}
+
+type Approval = {
+  approval_id: number; run_id: number; workflow_id: number; workflow_name: string; amount_aed: number | null; currency: string;
+  limit_aed: number; summary_ar: string; summary_en: string; requested_at: string | null; expires_at: string | null;
+  status: string; decided_at: string | null; note: string | null;
+};
+
+const actorQuery = (actor: Actor) => `user_id=${actor.user_id}&key_id=${actor.key_id ?? 0}${actor.admin ? '&admin=1' : ''}`;
+
+/** Runs of the account's workflows that wait for approval, newest first. */
+export async function listApprovals(actor: Actor, page: { limit?: number; cursor?: number } = {}): Promise<Outcome> {
+  const denied = refusal(actor, 'approvals:read');
+  if (denied) return denied;
+  const extra = (page.limit ? `&limit=${page.limit}` : '') + (page.cursor ? `&cursor=${page.cursor}` : '');
+  const result = await backendRequest<{ approvals: Approval[]; next_cursor: number | null }>(`approvals?${actorQuery(actor)}${extra}`);
+  return outcome(result);
+}
+
+export const IDEMPOTENCY_KEY = /^[A-Za-z0-9._:-]{8,100}$/;
+
+/** Approves or rejects one waiting run, once; repeating it with the same idempotency key changes nothing. */
+export async function decideApproval(actor: Actor, id: number, decision: 'approve' | 'reject', input: { idempotency_key: string; note?: string }): Promise<Outcome> {
+  const denied = refusal(actor, 'approvals:write');
+  if (denied) return denied;
+  if (!IDEMPOTENCY_KEY.test(input.idempotency_key)) {
+    return { ok: false, status: 422, error: 'idempotency_key نص فريد من 8 إلى 100 حرف: أحرف إنجليزية وأرقام و . _ : - فقط.' };
+  }
+  const result = await backendRequest<{ approval: Approval; replayed: boolean }>(`approvals/${id}/${decision}`, {
+    method: 'POST',
+    body: { user_id: actor.user_id, key_id: actor.key_id ?? 0, admin: actor.admin, idempotency_key: input.idempotency_key, ...(input.note ? { note: input.note.slice(0, 500) } : {}) },
+  });
+  return outcome(result);
 }
 
 export const DEPTHS = ['low', 'medium', 'high'] as const;
