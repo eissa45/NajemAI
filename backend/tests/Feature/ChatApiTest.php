@@ -144,6 +144,40 @@ class ChatApiTest extends TestCase
         Http::assertNotSent(fn (Request $r) => str_contains($r->url(), '127.0.0.1:11434'));
     }
 
+    public function test_a_sensitive_conversation_reaches_no_model(): void
+    {
+        config(['najem_llm.providers.anthropic.key' => 'a', 'najem_llm.providers.openai.key' => 'o']);
+        Http::fake();
+
+        $this->ask('راتب الموظف أحمد 18,000 درهم، صِغ له خطاب زيادة', ['private' => true, 'attachments' => [['name' => 'رواتب.txt', 'text' => 'سلم الرواتب: الدرجة الخامسة 18,000 درهم']]])
+            ->assertOk()
+            ->assertJsonPath('private', true)
+            ->assertJsonPath('provider', 'extractive')
+            ->assertJsonPath('answer', fn (string $a) => str_contains($a, 'داخل خادم نجم'));
+
+        Http::assertNothingSent();
+    }
+
+    public function test_cards_mobiles_and_emails_are_masked_but_tax_numbers_are_kept(): void
+    {
+        $privacy = app(\App\Services\PrivacyGuardService::class);
+        $text = 'البطاقة 4111 1111 1111 1111 والجوال +971 50 123 4567 أو 0551234567، البريد ahmed.ali@gulf-supply.ae، الرقم الضريبي 100234567890003، الفاتورة INV-2026-0042 بمبلغ 55,000 درهم';
+        $masked = $privacy->mask($text);
+
+        $this->assertStringContainsString('**** **** **** 1111', $masked);
+        $this->assertStringNotContainsString('4111 1111', $masked);
+        $this->assertStringContainsString('+971 5* *** **67', $masked);
+        $this->assertStringNotContainsString('0551234567', $masked);
+        $this->assertStringContainsString('a***@gulf-supply.ae', $masked);
+        $this->assertStringContainsString('100234567890003', $masked);
+        $this->assertStringContainsString('INV-2026-0042', $masked);
+        $this->assertStringContainsString('55,000', $masked);
+        $this->assertSame(1, $privacy->findings($text)['card']);
+        $this->assertSame(2, $privacy->findings($text)['mobile']);
+        // A long number that fails the card check stays.
+        $this->assertSame('رقم الشحنة 1234567890123', $privacy->mask('رقم الشحنة 1234567890123'));
+    }
+
     public function test_legal_history_or_files_keep_a_follow_up_legal_and_nothing_goes_to_a_local_model(): void
     {
         // A server that still has the retired NAJEM_LEGAL_ROUTE=local set behaves the same way.

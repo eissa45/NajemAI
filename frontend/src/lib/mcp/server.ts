@@ -31,6 +31,7 @@ export const TOOLS = [
       properties: {
         question: { type: 'string', description: 'The question or task, in Arabic or English.', maxLength: 20000 },
         depth: { type: 'string', enum: [...DEPTHS], description: 'low = quick, medium = default, high = thorough and slower.' },
+        private: { type: 'boolean', description: "true keeps the question on Najem's own server: no model sees it, and the answer comes from the account's files only." },
       },
       required: ['question'],
       additionalProperties: false,
@@ -110,7 +111,7 @@ async function callTool(actor: Actor, name: unknown, args: Json): Promise<Json> 
       const question = typeof args.question === 'string' ? args.question.trim() : '';
       if (!question) return toolResult({ ok: false, status: 422, error: 'question is required.' });
       const depth = DEPTHS.includes(args.depth as (typeof DEPTHS)[number]) ? (args.depth as (typeof DEPTHS)[number]) : 'medium';
-      return toolResult(await ask(actor, question, depth));
+      return toolResult(await ask(actor, question, depth, args.private === true));
     }
     case 'najem_list_workflows':
       return toolResult(await listWorkflows(actor));

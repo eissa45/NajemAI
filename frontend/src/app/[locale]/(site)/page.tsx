@@ -208,7 +208,7 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
             <h1 className="mt-4 text-balance text-4xl font-semibold leading-snug sm:text-6xl sm:leading-[1.25]">{t.hero.title}</h1>
             <p className="mt-6 text-pretty text-base leading-8 text-ink/90 sm:text-lg sm:leading-9">{t.hero.lead}</p>
             <Link
-              href={`${app}/workflow`}
+              href={`${app}/invoices/audit`}
               className="mt-8 inline-block rounded-[14px] bg-accent px-7 py-3 text-sm font-semibold text-night shadow-glow transition-colors hover:bg-accent-hover active:bg-accent-press"
             >
               {t.hero.action}

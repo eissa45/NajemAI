@@ -63,7 +63,7 @@ class WorkflowController extends Controller
         if ($prompt !== $record->prompt_masked || $threshold !== $record->threshold_aed) {
             // The description or the limit changed: build the steps again from the new values.
             $result = $this->synthesizer->synthesize($prompt, $record->engine === 'ollama_local' && ! $record->legal_context, $threshold);
-            // Turning a saved workflow into a legal one needs a plan that includes the local model.
+            // Turning a saved workflow into a legal one needs a plan that includes legal questions.
             $becomesLocal = $result['engine']['mode'] === 'ollama_local' && $record->engine !== 'ollama_local';
             $owner = $actor['admin'] ? null : $this->limits->userOf($actor['id']);
             if ($becomesLocal && ($refusal = $this->limits->legalRefusal($owner))) {

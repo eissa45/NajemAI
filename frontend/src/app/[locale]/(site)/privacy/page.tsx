@@ -15,8 +15,8 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   };
 }
 
-const UPDATED = '8 ديسمبر 2026';
-const UPDATED_EN = '8 December 2026';
+const UPDATED = '11 ديسمبر 2026';
+const UPDATED_EN = '11 December 2026';
 const CONTACT = 'admin@najemai.ae';
 
 /** Plain statement of what the app stores. Keep it in step with the code (and both languages) when storage changes. */
@@ -57,9 +57,37 @@ function Arabic() {
         </p>
         <p>
           لإنتاج الإجابة يُرسَل نص رسالتك ومرفقاتها إلى مزوّد نموذج الذكاء الاصطناعي الذي يعالج الطلب: Anthropic أو
-          OpenAI أو Google. قبل الإرسال نُخفي أرقام الهوية الإماراتية وأرقام الحسابات المصرفية (IBAN) التي ترد في النص.
-          هذه الشركات تعالج النص على خوادمها خارج دولة الإمارات وفق سياساتها.
+          OpenAI أو Google. قبل الإرسال نُخفي ما يرد في النص من أرقام الهوية الإماراتية والحسابات المصرفية (IBAN) وبطاقات
+          الدفع والهواتف المتحركة وعناوين البريد. هذه الشركات تعالج النص على خوادمها خارج دولة الإمارات وفق سياساتها.
         </p>
+      </Section>
+
+      <Section title="مسار بياناتك">
+        <ul className="list-disc space-y-2 pr-5">
+          <li>
+            <strong className="font-semibold text-ink">ما نُخفيه دائماً</strong> قبل أن يغادر النص خادمنا: رقم الهوية
+            الإماراتية، ورقم الحساب المصرفي (IBAN)، ورقم بطاقة الدفع (تبقى آخر أربعة أرقام)، ورقم الهاتف المتحرك، وعنوان البريد.
+          </li>
+          <li>
+            <strong className="font-semibold text-ink">ما لا نُخفيه</strong>: الأسماء، والرواتب والمبالغ، والرقم الضريبي
+            للمورّدين، لأن الإجابة تحتاجها. إن كان في سؤالك ما لا تريد أن يخرج، فعّل «حساس».
+          </li>
+          <li>
+            <strong className="font-semibold text-ink">المحادثة العادية</strong> تذهب بعد الإخفاء إلى أحد نماذج الذكاء
+            الاصطناعي السحابية المذكورة أعلاه.
+          </li>
+          <li>
+            <strong className="font-semibold text-ink">عند تفعيل «حساس»</strong> بجانب مربع الكتابة، لا يُرسل السؤال إلى
+            أي نموذج لغوي، وتأتي الإجابة من مقتطفات ملفاتك فقط.
+          </li>
+          <li>
+            <strong className="font-semibold text-ink">الأسئلة القانونية</strong> تُجاب من ملفات منشأتك وذاكرتها عبر النماذج
+            السحابية نفسها، بعد الإخفاء نفسه. ولإبقائها على خادمنا فعّل «حساس».
+          </li>
+          <li>
+            <strong className="font-semibold text-ink">نص المحادثات</strong> يبقى في متصفحك، ولا نحفظه على خادمنا.
+          </li>
+        </ul>
       </Section>
 
       <Section title="بيانات شركتك وملفاتها">
@@ -165,9 +193,40 @@ function English() {
         </p>
         <p>
           To produce an answer, the text of your message and its attachments are sent to the AI model provider that handles the
-          request: Anthropic, OpenAI or Google. Before sending, we mask any Emirates ID numbers and bank account numbers (IBAN) in
-          the text. These companies process the text on their servers outside the UAE under their own policies.
+          request: Anthropic, OpenAI or Google. Before sending, we mask any Emirates ID numbers, bank account numbers (IBAN),
+          payment card numbers, mobile numbers and email addresses in the text. These companies process the text on their servers
+          outside the UAE under their own policies.
         </p>
+      </Section>
+
+      <Section title="Where your data goes">
+        <ul className="list-disc space-y-2 pl-5">
+          <li>
+            <strong className="font-semibold text-ink">Always masked</strong> before text leaves our server: Emirates ID numbers,
+            bank account numbers (IBAN), payment card numbers (the last four digits stay), mobile numbers and email addresses.
+          </li>
+          <li>
+            <strong className="font-semibold text-ink">Not masked</strong>: names, salaries and amounts, and suppliers’ tax
+            registration numbers, because the answer needs them. If your question holds something that must not leave, turn on
+            “Sensitive”.
+          </li>
+          <li>
+            <strong className="font-semibold text-ink">An ordinary chat</strong> goes, after masking, to one of the cloud AI models
+            named above.
+          </li>
+          <li>
+            <strong className="font-semibold text-ink">With “Sensitive” on</strong>, beside the message box, the question is not
+            sent to any language model, and the answer comes from excerpts of your files only.
+          </li>
+          <li>
+            <strong className="font-semibold text-ink">Legal questions</strong> are answered from your organisation’s files and
+            memory through the same cloud models, after the same masking. To keep one on our server, turn on “Sensitive”.
+          </li>
+          <li>
+            <strong className="font-semibold text-ink">The text of your chats</strong> stays in your browser; we do not keep it on
+            our server.
+          </li>
+        </ul>
       </Section>
 
       <Section title="Your company’s details and files">
