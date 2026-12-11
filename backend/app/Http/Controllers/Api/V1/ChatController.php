@@ -180,7 +180,7 @@ class ChatController extends Controller
                 'label_ar' => $call['label_ar'],
                 'label_en' => $call['label_en'],
                 'ok' => ! isset($call['output']['error']),
-            ], $tools->calls()),
+            ], $tools->shownCalls()),
             'latency_ms' => $latency,
         ]);
     }

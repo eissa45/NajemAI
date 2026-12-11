@@ -184,6 +184,23 @@ final class NajemTools
         return $this->calls;
     }
 
+    /**
+     * The calls to show the person. A call refused because a figure was missing (the model then
+     * asks for it) is left out: nothing was calculated, and a struck-out tool reads as a fault.
+     *
+     * @return list<array{name: string, label_ar: string, label_en: string, input: array, output: array}>
+     */
+    public function shownCalls(): array
+    {
+        return array_values(array_filter(
+            $this->calls,
+            static fn (array $call) => ! str_contains((string) ($call['output']['error'] ?? ''), self::ASK_PERSON),
+        ));
+    }
+
+    /** Every refusal for a missing figure says this, so the model asks and the chat hides the call. */
+    private const ASK_PERSON = 'ask the person';
+
     /** For tests: the day the tools treat as today. */
     public function asOf(string $date): self
     {
@@ -275,7 +292,7 @@ final class NajemTools
 
         if ($in['small_business_relief'] ?? false) {
             if (! isset($in['revenue'])) {
-                throw new ToolInputError('revenue is needed for Small Business Relief');
+                throw new ToolInputError('revenue is needed for Small Business Relief; ask the person for it');
             }
             $revenue = $this->fils($in, 'revenue');
             if ($revenue <= 0) {

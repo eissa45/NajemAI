@@ -221,6 +221,27 @@ class NajemToolsTest extends TestCase
         $this->assertSame(['type' => 'none'], $sent[NajemTools::MAX_ROUNDS]['tool_choice']);
     }
 
+    public function test_a_call_refused_for_a_missing_figure_is_not_shown(): void
+    {
+        config(['najem_llm.providers.anthropic.key' => 'k']);
+        Http::fake(['api.anthropic.com/*' => Http::sequence()
+            ->push(['content' => [
+                ['type' => 'tool_use', 'id' => 't1', 'name' => 'dubai_transfer_fee', 'input' => ['sale_price' => 0]],
+                ['type' => 'tool_use', 'id' => 't2', 'name' => 'trn_format_check', 'input' => ['trn' => '100123456789012']],
+                ['type' => 'tool_use', 'id' => 't3', 'name' => 'date_add_days', 'input' => ['start_date' => 'غداً', 'days' => 3]],
+            ], 'stop_reason' => 'tool_use'])
+            ->push(['content' => [['type' => 'text', 'text' => 'الرسوم 4% من سعر البيع. ما السعر؟']], 'stop_reason' => 'end_turn'])]);
+
+        $tools = $this->postJson('/api/v1/chat', ['messages' => [['role' => 'user', 'content' => 'كم رسوم نقل ملكية عقار في دبي؟']], 'depth' => 'low', 'mode' => 'chat'])
+            ->assertOk()->json('tools');
+
+        // The refused price is hidden; a call that ran stays, and so does a different failure.
+        $this->assertSame(['trn_format_check', 'date_add_days'], array_column($tools, 'name'));
+        $this->assertSame([true, false], array_column($tools, 'ok'));
+        // The model still got the refusal, so it knows to ask.
+        $this->assertStringContainsString('ask the person', json_encode(Http::recorded()[1][0]->data(), JSON_UNESCAPED_UNICODE));
+    }
+
     public function test_openai_gemini_and_openrouter_run_the_same_loop(): void
     {
         config(['najem_llm.providers.openai.key' => 'o']);
