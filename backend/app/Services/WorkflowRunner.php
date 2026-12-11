@@ -17,8 +17,9 @@ use Throwable;
  * Runs a saved workflow for real, the same six stages the builder shows:
  * trigger → privacy guard → agents (with their skills) → decision gate → saved run → notification.
  *
- * Input is masked before anything else sees it. A workflow in a legal context only ever runs on
- * the local model. The agents also read the passages of the organisation's memory files that fit
+ * Input is masked before anything else sees it. A workflow in a legal context runs on the cloud
+ * models grounded in the organisation's memory, or only on the local model when
+ * NAJEM_LEGAL_ROUTE=local. The agents also read the passages of the organisation's memory files that fit
  * the task, when the owner's plan includes them. Amounts above the workflow's limit wait for approval: the approver is asked
  * on WhatsApp and nothing is marked done. Every run is recorded, including the failed ones.
  */
@@ -74,7 +75,8 @@ final class WorkflowRunner
         $sources = $this->memorySources($workflow, $input);
 
         $answer = null;
-        $providers = $legal ? ['ollama'] : $this->llm->available();
+        $local = $legal && $this->llm->legalIsLocal();
+        $providers = $legal ? $this->llm->legalProviders() : $this->llm->available();
         foreach ($providers as $provider) {
             try {
                 $answer = $this->llm->complete($provider, 'medium', $this->systemPrompt($workflow, $agents, $sources), [
@@ -95,7 +97,7 @@ final class WorkflowRunner
         };
         $output = $answer !== null
             ? $this->privacy->mask($answer['text']).$this->memoryNote($sources)
-            : ($legal
+            : ($local
                 ? 'لم يعمل سير العمل: النموذج المحلي غير جاهز الآن، ونجم لا يرسل المواد القانونية إلى أي نموذج خارجي.'
                 : 'لم يعمل سير العمل: لم يُضبط نموذج لغوي على الخادم بعد. يستطيع المسؤول إضافته من لوحة الإدارة.');
 
@@ -220,6 +222,10 @@ final class WorkflowRunner
         ];
         if ((int) $workflow->threshold_aed > 0) {
             $lines[] = 'حد الاعتماد التلقائي '.number_format((int) $workflow->threshold_aed).' درهم؛ نبّه بوضوح إلى أي مبلغ يتجاوزه.';
+        }
+
+        if ($workflow->engine === 'ollama_local' && ! $this->llm->legalIsLocal()) {
+            $lines[] = 'هذا سير عمل قانوني: اعتمد أولاً على مقاطع ذاكرة المنشأة واذكر اسم الملف، واذكر اسم القانون أو المرسوم ورقمه فقط حين تكون متأكداً منه، ولا تخترع مواد أو أرقام قوانين. إن لم تجد سنداً فقل ذلك صراحة.';
         }
 
         $lines = array_merge($lines, $this->catalog->briefLines($agents));

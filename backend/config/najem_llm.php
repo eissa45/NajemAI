@@ -20,6 +20,11 @@ return [
     // Tried in this order when the user leaves the choice to Najem.
     'order' => $list((string) env('NAJEM_LLM_ORDER', 'anthropic,openai,gemini')),
 
+    // Where legal questions and legal workflows go. 'memory' (default): the cloud models above,
+    // grounded in the organisation's memory files; everything is masked first. 'local': only the
+    // local Ollama model (uae-court), so legal material never leaves the server.
+    'legal_route' => env('NAJEM_LEGAL_ROUTE', 'memory') === 'local' ? 'local' : 'memory',
+
     'timeout' => (int) env('NAJEM_LLM_TIMEOUT', 180),
 
     'max_output_tokens' => (int) env('NAJEM_LLM_MAX_OUTPUT_TOKENS', 16000),

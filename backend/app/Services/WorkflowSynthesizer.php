@@ -31,8 +31,8 @@ final class WorkflowSynthesizer
         $engine = $local
             ? [
                 'mode' => 'ollama_local',
-                'model' => (string) config('najem_orchestrator.ollama.model', $routing['local_model']),
-                'badge_ar' => 'محلي سيادي (uae-court)',
+                'model' => config('najem_llm.legal_route') === 'local' ? (string) config('najem_orchestrator.ollama.model', $routing['local_model']) : 'org-memory',
+                'badge_ar' => config('najem_llm.legal_route') === 'local' ? 'محلي سيادي (uae-court)' : 'قانوني · ذاكرة المنشأة',
                 'reason' => $forceLocal ? 'forced' : 'legal_context',
             ]
             : ['mode' => 'cloud', 'model' => null, 'badge_ar' => 'سحابي', 'reason' => 'default'];

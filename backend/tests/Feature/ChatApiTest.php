@@ -114,9 +114,39 @@ class ChatApiTest extends TestCase
         Http::assertNotSent(fn (Request $r) => str_contains($r->url(), 'anthropic'));
     }
 
-    public function test_a_legal_question_never_reaches_a_cloud_model(): void
+    public function test_by_default_a_legal_question_is_answered_from_the_organisation_memory_on_the_cloud(): void
     {
-        config(['najem_llm.providers.anthropic.key' => 'a', 'najem_llm.providers.openai.key' => 'o']);
+        Storage::fake('local');
+        Storage::disk('local')->put('memory/lease.txt', "عقد الإيجار\nيلتزم المستأجر بإخطار المؤجر قبل تسعين يوماً من انتهاء العقد. هوية المستأجر ".self::EID);
+        MemoryFile::create(['original_name' => 'عقد الإيجار.txt', 'stored_path' => 'memory/lease.txt', 'extension' => 'txt', 'size' => 100, 'sha256' => str_repeat('b', 64)]);
+        config(['najem_llm.order' => ['openai'], 'najem_llm.providers.openai.key' => 'o']);
+        Http::fake([
+            'api.openai.com/*' => Http::response(['output' => [
+                ['type' => 'message', 'content' => [['type' => 'output_text', 'text' => 'إخطار قبل تسعين يوماً [1]']]],
+            ]]),
+            '*' => Http::response([], 500),
+        ]);
+
+        $this->ask('ما مدة إخطار المؤجر قبل انتهاء عقد الإيجار؟ هل أرفع دعوى أمام المحكمة؟')
+            ->assertOk()
+            ->assertJsonPath('legal_context', true)
+            ->assertJsonPath('provider', 'openai')
+            ->assertJsonPath('sources.0.name', 'عقد الإيجار.txt');
+
+        Http::assertSent(function (Request $r) {
+            $body = json_encode($r->data(), JSON_UNESCAPED_UNICODE);
+
+            return str_contains($r->url(), 'api.openai.com')
+                && str_contains($body, 'ذاكرة المنشأة')
+                && str_contains($body, 'تسعين يوماً')
+                && ! str_contains($body, self::EID);
+        });
+        Http::assertNotSent(fn (Request $r) => str_contains($r->url(), '127.0.0.1:11434'));
+    }
+
+    public function test_with_the_local_route_a_legal_question_never_reaches_a_cloud_model(): void
+    {
+        config(['najem_llm.legal_route' => 'local', 'najem_llm.providers.anthropic.key' => 'a', 'najem_llm.providers.openai.key' => 'o']);
         Http::fake(['127.0.0.1:11434/*' => Http::response(['error' => 'model not found'], 404), '*' => Http::response([], 500)]);
 
         $this->ask('هل أرفع دعوى أمام المحكمة بسبب العقد؟')
@@ -128,9 +158,9 @@ class ChatApiTest extends TestCase
         Http::assertNotSent(fn (Request $r) => ! str_contains($r->url(), '127.0.0.1:11434'));
     }
 
-    public function test_legal_history_or_files_keep_a_plain_follow_up_off_the_cloud(): void
+    public function test_with_the_local_route_legal_history_or_files_keep_a_plain_follow_up_off_the_cloud(): void
     {
-        config(['najem_llm.providers.anthropic.key' => 'a', 'najem_llm.providers.openai.key' => 'o']);
+        config(['najem_llm.legal_route' => 'local', 'najem_llm.providers.anthropic.key' => 'a', 'najem_llm.providers.openai.key' => 'o']);
         Http::fake(['127.0.0.1:11434/*' => Http::response(['error' => 'model not found'], 404), '*' => Http::response([], 500)]);
 
         $this->ask('اختصرها في ثلاث نقاط', ['messages' => [

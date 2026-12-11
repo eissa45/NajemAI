@@ -34,6 +34,18 @@ final class LlmGateway
         return array_values(array_filter($order, fn (string $id) => ProviderKey::secretFor($id) !== null));
     }
 
+    /** True when legal material must stay on the local model (NAJEM_LEGAL_ROUTE=local). */
+    public function legalIsLocal(): bool
+    {
+        return config('najem_llm.legal_route') === 'local';
+    }
+
+    /** Where a legal question goes: the local model only, or the cloud models with the organisation's memory. */
+    public function legalProviders(): array
+    {
+        return $this->legalIsLocal() ? ['ollama'] : $this->available();
+    }
+
     public function label(string $provider): string
     {
         return $provider === 'ollama' ? 'نموذج نجم المحلي' : (string) config("najem_llm.providers.$provider.label", $provider);

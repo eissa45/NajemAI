@@ -13,7 +13,7 @@ const DATES = {
   en: new Intl.DateTimeFormat('en-AE', { dateStyle: 'medium' }),
 };
 const ENGINE: Record<string, { ar: string; en: string }> = {
-  ollama_local: { ar: 'محلي سيادي', en: 'Sovereign local' },
+  ollama_local: { ar: 'قانوني · ذاكرة المنشأة', en: 'Legal · organisation memory' },
   cloud: { ar: 'سحابي', en: 'Cloud' },
 };
 

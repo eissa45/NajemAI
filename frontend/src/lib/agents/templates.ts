@@ -120,7 +120,7 @@ const LEGAL: Scenario[] = [
   ['lgl-board', 'اجتماع مجلس الإدارة', 'تجهيز اجتماع مجلس الإدارة ومراجعة الحوكمة وكتابة محضر اجتماع', ['LGL-023', 'OPS-023']],
   ['lgl-whistleblowing', 'معالجة بلاغ مخالفة', 'استلام بلاغ مخالفة سري وتقييم مخاطر الاحتيال وإحاطة المستشار القانوني', ['LGL-047', 'FIN-026', 'LGL-050']],
   ['lgl-litigation', 'خطة التقاضي', 'وضع خطة الدفاع واستراتيجية التقاضي في نزاع محتمل', ['LGL-004', 'LGL-013']],
-  ['lgl-sovereign', 'تحليل مستند سري محلياً', 'تحليل مستند قضائي سري على النموذج المحلي uae-court دون خروج البيانات', ['LGL-049']],
+  ['lgl-sovereign', 'تحليل مستند سري مع ذاكرة المنشأة', 'تحليل مستند قضائي سري بالاستناد إلى ذاكرة المنشأة، بعد إخفاء رقم الهوية والآيبان', ['LGL-049']],
 ];
 
 const OPERATIONS: Scenario[] = [
@@ -278,7 +278,7 @@ const SCENARIO_EN: Record<string, [title: string, prompt: string]> = {
   'lgl-board': ['Board meeting', 'Prepare the board meeting, review governance and write the minutes'],
   'lgl-whistleblowing': ['Whistleblowing report', 'Receive a confidential whistleblowing report, assess the fraud risk and brief the general counsel'],
   'lgl-litigation': ['Litigation plan', 'Set the defence plan and litigation strategy for a possible dispute'],
-  'lgl-sovereign': ['Analyse a confidential document locally', 'Analyse a confidential court document on the local uae-court model, without the data leaving'],
+  'lgl-sovereign': ['Analyse a confidential document with organisation memory', "Analyse a confidential court document grounded in the organisation's memory, with Emirates ID and IBAN masked"],
 
   'ops-invoice-intake': ['Invoice intake from email', 'Receive invoices by email, extract the text with OCR and mask sensitive data'],
   'ops-procurement': ['From purchase request to warehouse', 'A new purchase request goes through the approval chain, then the goods are received at the warehouse'],

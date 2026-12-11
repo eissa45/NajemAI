@@ -68,7 +68,8 @@ export function buildDag(
   const local = Boolean(options.forceLocal) || legalKeywords.length > 0;
 
   const engine: Engine = local
-    ? { mode: 'ollama_local', model: catalog.routing.local_model, badge_ar: 'محلي سيادي (uae-court)', reason: options.forceLocal ? 'forced' : 'legal_context' }
+    // Legal work is grounded in the organisation's memory (the server's default legal route).
+    ? { mode: 'ollama_local', model: 'org-memory', badge_ar: 'قانوني · ذاكرة المنشأة', reason: options.forceLocal ? 'forced' : 'legal_context' }
     : { mode: 'cloud', model: null, badge_ar: 'سحابي', reason: 'default' };
 
   const stages: DagStage[] = [

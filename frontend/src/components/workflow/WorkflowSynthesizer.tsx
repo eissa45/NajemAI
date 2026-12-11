@@ -339,7 +339,9 @@ function DagView({
   const local = dag.engine.mode === 'ollama_local';
   const missing = all.filter(stage => !dag.stages.some(s => s.key === stage.key));
   // The engine badge comes from the router in Arabic only; English names the same two engines.
-  const engineBadge = en ? (local ? `Sovereign local (${dag.engine.model ?? 'uae-court'})` : 'Cloud') : dag.engine.badge_ar;
+  const engineBadge = en
+    ? (local ? (dag.engine.model === 'uae-court' ? 'Sovereign local (uae-court)' : 'Legal · organisation memory') : 'Cloud')
+    : dag.engine.badge_ar;
   return (
     <NeuroCard className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center gap-2">

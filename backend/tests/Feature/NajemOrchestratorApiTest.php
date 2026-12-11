@@ -35,8 +35,19 @@ class NajemOrchestratorApiTest extends TestCase
         $this->getJson('/api/v1/orchestrator/catalog')->assertOk()->assertJsonPath('agent_count', 189);
     }
 
+    public function test_by_default_a_legal_prompt_is_marked_for_the_organisation_memory(): void
+    {
+        $this->postJson('/api/v1/orchestrator/synthesize', ['prompt' => self::LEGAL_PROMPT])
+            ->assertCreated()
+            ->assertJsonPath('legal_context', true)
+            ->assertJsonPath('engine.mode', 'ollama_local')
+            ->assertJsonPath('engine.model', 'org-memory')
+            ->assertJsonPath('engine.badge_ar', 'قانوني · ذاكرة المنشأة');
+    }
+
     public function test_legal_prompt_routes_to_the_local_uae_court_model(): void
     {
+        config(['najem_llm.legal_route' => 'local']);
         $response = $this->postJson('/api/v1/orchestrator/synthesize', ['prompt' => self::LEGAL_PROMPT])
             ->assertCreated()
             ->assertJsonPath('legal_context', true)

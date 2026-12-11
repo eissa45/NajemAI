@@ -39,11 +39,11 @@ test('the frontend catalog is the same file the Laravel backend reads', () => {
   assert.equal(sha(at('src', 'data', 'najem-agent-catalog.json')), sha(backendCatalog));
 });
 
-test('the legal acceptance prompt routes to the local uae-court model', () => {
+test('the legal acceptance prompt routes to the organisation memory', () => {
   const dag = buildDag(LEGAL_PROMPT, NAJEM_CATALOG);
   assert.equal(dag.engine.mode, 'ollama_local');
-  assert.equal(dag.engine.model, 'uae-court');
-  assert.equal(dag.engine.badge_ar, 'محلي سيادي (uae-court)');
+  assert.equal(dag.engine.model, 'org-memory');
+  assert.equal(dag.engine.badge_ar, 'قانوني · ذاكرة المنشأة');
   assert.ok(dag.legal_keywords.includes('دعوى'));
   assert.deepEqual(plain(dag.stages.map(s => s.key)), ['trigger', 'privacy_guard', 'agent_core', 'decision_gate', 'system_sync', 'notification']);
   assert.ok(dag.agents.length >= 1 && dag.agents.length <= 4);

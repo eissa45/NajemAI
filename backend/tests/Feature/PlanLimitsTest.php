@@ -267,12 +267,12 @@ class PlanLimitsTest extends TestCase
 
     public function test_a_pdf_memory_file_is_read_from_the_text_sent_with_it(): void
     {
-        IlluminateSupportFacadesStorage::fake('local');
+        \Illuminate\Support\Facades\Storage::fake('local');
         config(['najem_llm.providers.openai.key' => null, 'najem_llm.providers.anthropic.key' => null, 'najem_llm.providers.gemini.key' => null]);
         $holder = $this->on('business');
         $upload = fn (string $name, ?string $text) => $this->post('/api/v1/account/files', array_filter([
             'user_id' => $holder->id,
-            'file' => IlluminateHttpUploadedFile::fake()->createWithContent($name, '%PDF-1.4 '.$name),
+            'file' => \Illuminate\Http\UploadedFile::fake()->createWithContent($name, '%PDF-1.4 '.$name),
             'text' => $text,
         ]), ['Accept' => 'application/json']);
         $ask = fn () => $this->postJson('/api/v1/chat', [
@@ -288,9 +288,9 @@ class PlanLimitsTest extends TestCase
         $this->assertSame('prices.pdf', $ask()[0]['name']);
 
         // Deleting the file removes the text kept beside it.
-        $memory = AppModelsMemoryFile::query()->findOrFail($id);
-        IlluminateSupportFacadesStorage::disk('local')->assertExists($memory->textPath());
+        $memory = \App\Models\MemoryFile::query()->findOrFail($id);
+        \Illuminate\Support\Facades\Storage::disk('local')->assertExists($memory->textPath());
         $this->deleteJson("/api/v1/account/files/$id", ['user_id' => $holder->id])->assertOk();
-        IlluminateSupportFacadesStorage::disk('local')->assertMissing([$memory->stored_path, $memory->textPath()]);
+        \Illuminate\Support\Facades\Storage::disk('local')->assertMissing([$memory->stored_path, $memory->textPath()]);
     }
 }
