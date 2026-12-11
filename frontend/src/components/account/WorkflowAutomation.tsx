@@ -30,6 +30,7 @@ const CHANNEL: Record<string, { ar: string; en: string }> = {
   email: { ar: 'البريد', en: 'Email' },
   whatsapp: { ar: 'واتساب', en: 'WhatsApp' },
   approver: { ar: 'المعتمِد', en: 'Approver' },
+  webhook: { ar: 'رابطك (Webhook)', en: 'Your webhook' },
 };
 const CHANNEL_STATUS: Record<ChannelStatus, { ar: string; en: string }> = {
   sent: { ar: 'أُرسل', en: 'sent' },

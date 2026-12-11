@@ -39,6 +39,7 @@ final class WorkflowRunner
         private readonly WhatsAppEscalationService $whatsapp,
         private readonly PlanLimits $limits,
         private readonly MemorySearch $memory,
+        private readonly ResultWebhook $webhook,
     ) {}
 
     /** Why this workflow may not run now, or null. */
@@ -148,6 +149,22 @@ final class WorkflowRunner
                 ! $this->limits->whatsappAllowed($owner) => 'not_in_plan',
                 default => $this->whatsapp->send((string) $owner->najem_phone, $body, ['workflow_id' => $workflow->id, 'run_id' => $run->id]),
             };
+        }
+
+        // The owner's own receiving address (Settings → Connect Najem), whatever the channel choice.
+        if ($owner?->najem_webhook_url) {
+            $result['webhook'] = $this->webhook->deliver($owner, 'run.finished', [
+                'workflow' => ['id' => $workflow->id, 'name' => $workflow->name],
+                'run' => [
+                    'id' => $run->id,
+                    'source' => $run->source,
+                    'status' => $run->status,
+                    'decision' => $run->decision,
+                    'amount_aed' => $run->amount_aed,
+                    'output' => $run->output_masked,
+                    'created_at' => $run->created_at?->toIso8601String(),
+                ],
+            ]);
         }
 
         return $result;

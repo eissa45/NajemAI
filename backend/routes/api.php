@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\V1\AccountController;
 use App\Http\Controllers\Api\V1\AdminController;
 use App\Http\Controllers\Api\V1\ChannelTestController;
+use App\Http\Controllers\Api\V1\ConnectController;
 use App\Http\Controllers\Api\V1\WorkflowController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\ProviderKeyController;
@@ -94,6 +95,18 @@ Route::prefix('v1')
         Route::get('workflows/{workflow}/runs', [WorkflowController::class, 'runs'])->whereNumber('workflow')->name('workflows.runs');
         // Forwarded by the BFF's public /api/hooks/workflows/{token}; the token is the credential.
         Route::post('hooks/workflows/{token}', [WorkflowController::class, 'hook'])->where('token', '[A-Za-z0-9]{48}')->middleware('throttle:workflow-hooks')->name('workflows.hook');
+
+        // Connecting Najem to other apps: API keys, and where run results are posted.
+        Route::prefix('account/connect')->name('connect.')->group(function () {
+            Route::get('/', [ConnectController::class, 'show'])->name('show');
+            Route::post('keys', [ConnectController::class, 'storeKey'])->name('keys.store');
+            Route::delete('keys/{key}', [ConnectController::class, 'destroyKey'])->whereNumber('key')->name('keys.destroy');
+            Route::put('webhook', [ConnectController::class, 'updateWebhook'])->name('webhook.update');
+            Route::post('webhook/secret', [ConnectController::class, 'rotateSecret'])->name('webhook.secret');
+            Route::post('webhook/test', [ConnectController::class, 'testWebhook'])->name('webhook.test');
+        });
+        // Which account an API key belongs to; the BFF asks before every public API or MCP call.
+        Route::post('connect/resolve', [ConnectController::class, 'resolve'])->name('connect.resolve');
 
         // Plans on sale, and an account's own contact channels and plan.
         Route::get('plans', [AccountController::class, 'plans'])->name('plans');
