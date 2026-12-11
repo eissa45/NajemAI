@@ -5,6 +5,7 @@ import { tr } from '@/lib/i18n';
 import { activePlans } from '@/lib/plans';
 import { planText } from '@/lib/plans-i18n';
 import { cn } from '@/lib/utils';
+import { indexable } from '@/lib/seo/site';
 import { SceneBackdrop } from '@/components/landing/desert/Scene';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
@@ -12,6 +13,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   return {
     title: tr(locale, 'الباقات والأسعار', 'Plans and pricing'),
     description: tr(locale, 'باقات نجم للذكاء الاصطناعي الشهرية، تبدأ من 200 درهم.', 'Najem AI monthly plans, from AED 200.'),
+    ...indexable(locale, '/plans'),
   };
 }
 

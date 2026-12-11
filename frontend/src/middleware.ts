@@ -11,5 +11,5 @@ export function middleware(req: NextRequest) {
 
 export const config = {
   // ocr/ holds the in-browser OCR engine (scripts/copy-ocr-assets.cjs).
-  matcher: ['/((?!api|_next|assets|ocr/|favicon.ico|robots.txt|ar(?:/|$)|en(?:/|$)).*)'],
+  matcher: ['/((?!api|_next|assets|ocr/|favicon.ico|robots.txt|sitemap.xml|ar(?:/|$)|en(?:/|$)).*)'],
 };

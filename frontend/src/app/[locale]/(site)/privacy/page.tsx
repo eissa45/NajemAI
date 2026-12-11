@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { SceneBackdrop } from '@/components/landing/desert/Scene';
+import { indexable } from '@/lib/seo/site';
 import { tr } from '@/lib/i18n';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
@@ -12,6 +13,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
       'ما الذي يحفظه نجم للذكاء الاصطناعي من بياناتك، وأين يُحفظ، ومع من يُشارك، وكيف تطلب حذفه.',
       'What Najem AI keeps of your data, where it is kept, who it is shared with, and how to ask for it to be deleted.',
     ),
+    ...indexable(locale, '/privacy'),
   };
 }
 

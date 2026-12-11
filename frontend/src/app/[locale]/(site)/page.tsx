@@ -14,11 +14,12 @@ import type { LandingCopy } from '@/lib/landing/copy';
 import { siteCopy, siteLocale } from '@/lib/landing/site';
 import { maskSensitive } from '@/lib/privacy/mask';
 import { cn } from '@/lib/utils';
+import { indexable } from '@/lib/seo/site';
 import type { CompanyId } from '@/types/automation';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
-  return { title: { absolute: siteCopy(locale).meta.title } };
+  return { title: { absolute: siteCopy(locale).meta.title }, ...indexable(locale, '') };
 }
 
 // Everything shown below is produced by the same code the app runs.
