@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\V1\AccountController;
 use App\Http\Controllers\Api\V1\AdminController;
+use App\Http\Controllers\Api\V1\ApprovalController;
 use App\Http\Controllers\Api\V1\ChannelTestController;
 use App\Http\Controllers\Api\V1\ConnectController;
 use App\Http\Controllers\Api\V1\WorkflowController;
@@ -97,6 +98,11 @@ Route::prefix('v1')
         Route::get('workflows/{workflow}/runs', [WorkflowController::class, 'runs'])->whereNumber('workflow')->name('workflows.runs');
         // Forwarded by the BFF's public /api/hooks/workflows/{token}; the token is the credential.
         Route::post('hooks/workflows/{token}', [WorkflowController::class, 'hook'])->where('token', '[A-Za-z0-9]{48}')->middleware('throttle:workflow-hooks')->name('workflows.hook');
+
+        // Runs waiting for approval, decided by their owner with a personal key (public API and MCP).
+        Route::get('approvals', [ApprovalController::class, 'index'])->name('approvals.index');
+        Route::post('approvals/{run}/approve', [ApprovalController::class, 'approve'])->whereNumber('run')->name('approvals.approve');
+        Route::post('approvals/{run}/reject', [ApprovalController::class, 'reject'])->whereNumber('run')->name('approvals.reject');
 
         // Connecting Najem to other apps: API keys, and where run results are posted.
         Route::prefix('account/connect')->name('connect.')->group(function () {

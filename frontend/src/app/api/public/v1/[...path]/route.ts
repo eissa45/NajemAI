@@ -1,5 +1,7 @@
 import { NextRequest } from 'next/server';
-import { ask, DEPTHS, isActor, keyFrom, listAgents, listWorkflows, me, resolveKey, runWorkflow, workflowRuns, type Outcome } from '@/lib/connect/core';
+import {
+  ask, decideApproval, DEPTHS, isActor, keyFrom, listAgents, listApprovals, listWorkflows, me, resolveKey, runWorkflow, workflowRuns, type Outcome,
+} from '@/lib/connect/core';
 import { CORS } from '@/lib/mcp/server';
 import { openApi } from '@/lib/connect/openapi';
 
@@ -18,6 +20,9 @@ type Context = { params: Promise<{ path: string[] }> };
  *   GET  /api/public/v1/workflows/{id}/runs
  *   POST /api/public/v1/ask                    { "question": string, "depth"?: "low"|"medium"|"high" }
  *   GET  /api/public/v1/agents?q=…
+ *   GET  /api/public/v1/approvals?limit=&cursor=              (key with approvals:read)
+ *   POST /api/public/v1/approvals/{id}/approve  { "idempotency_key": string, "note"?: string }   (approvals:write)
+ *   POST /api/public/v1/approvals/{id}/reject   { "idempotency_key": string, "reason"?: string } (approvals:write)
  *   GET  /api/public/v1/openapi.json           (no key needed)
  */
 const reply = (outcome: Outcome) =>
@@ -70,6 +75,23 @@ async function handle(req: NextRequest, { params }: Context) {
     if (typeof input.text === 'string') run.text = input.text.slice(0, 20000);
     if (typeof input.amount_aed === 'number' && input.amount_aed >= 0 && input.amount_aed <= 100_000_000) run.amount_aed = input.amount_aed;
     return reply(await runWorkflow(actor, id, run));
+  }
+
+  if (req.method === 'GET' && path.length === 1 && first === 'approvals') {
+    const limit = Number(req.nextUrl.searchParams.get('limit'));
+    const cursor = Number(req.nextUrl.searchParams.get('cursor'));
+    return reply(await listApprovals(actor, {
+      limit: Number.isInteger(limit) && limit > 0 ? Math.min(limit, 50) : undefined,
+      cursor: Number.isInteger(cursor) && cursor > 0 ? cursor : undefined,
+    }));
+  }
+
+  if (req.method === 'POST' && first === 'approvals' && validId && path.length === 3 && (third === 'approve' || third === 'reject')) {
+    const input = await body(req);
+    if (!input) return reply({ ok: false, status: 422, error: 'أرسل JSON فيه idempotency_key.' });
+    const key = typeof input.idempotency_key === 'string' ? input.idempotency_key.trim() : '';
+    const text = third === 'approve' ? input.note : (input.reason ?? input.note);
+    return reply(await decideApproval(actor, id, third, { idempotency_key: key, note: typeof text === 'string' ? text : undefined }));
   }
 
   if (req.method === 'POST' && path.length === 1 && first === 'ask') {

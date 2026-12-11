@@ -19,6 +19,8 @@ const SCHEDULED: WorkflowTrigger[] = ['daily', 'weekly', 'monthly'];
 const RUN_STATUS: Record<RunStatus, { ar: string; en: string; tone: 'success' | 'warning' | 'danger' }> = {
   completed: { ar: 'اكتمل', en: 'Done', tone: 'success' },
   pending_approval: { ar: 'ينتظر موافقتك', en: 'Waiting for approval', tone: 'warning' },
+  approved: { ar: 'اعتُمد', en: 'Approved', tone: 'success' },
+  rejected: { ar: 'رُفض', en: 'Rejected', tone: 'danger' },
   failed: { ar: 'تعذّر', en: 'Failed', tone: 'danger' },
 };
 const SOURCE: Record<WorkflowRun['source'], { ar: string; en: string }> = {

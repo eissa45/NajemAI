@@ -14,11 +14,17 @@ class AutomationRun extends Model
 
     public const FAILED = 'failed';
 
+    // A run that waited for approval and was then decided by its owner.
+    public const APPROVED = 'approved';
+
+    public const REJECTED = 'rejected';
+
     public const SOURCES = ['manual', 'webhook', 'schedule'];
 
     protected $fillable = [
         'workflow_id', 'user_id', 'source', 'status', 'decision', 'amount_aed', 'provider', 'model',
         'input_masked', 'output_masked', 'agents', 'skills', 'notified', 'latency_ms',
+        'decided_at', 'decided_by', 'decided_with_key', 'decision_note', 'decision_idempotency_key',
     ];
 
     protected function casts(): array
@@ -29,6 +35,7 @@ class AutomationRun extends Model
             'skills' => 'array',
             'notified' => 'array',
             'latency_ms' => 'integer',
+            'decided_at' => 'datetime',
         ];
     }
 

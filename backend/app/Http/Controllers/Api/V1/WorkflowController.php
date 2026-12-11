@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Models\AutomationRun;
 use App\Models\AutomationWorkflow;
+use App\Models\NajemApiKey;
 use App\Services\AgentCatalogService;
 use App\Services\PlanLimits;
 use App\Services\WorkflowRunner;
@@ -103,6 +104,13 @@ class WorkflowController extends Controller
             'text' => ['sometimes', 'nullable', 'string', 'max:20000'],
             'amount_aed' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:100000000'],
         ]);
+        // Through a personal key (public API or MCP), the key must allow running.
+        if ($request->filled('key_id')) {
+            $key = NajemApiKey::query()->whereKey((int) $request->input('key_id'))->where('user_id', $actor['id'])->whereNull('revoked_at')->first();
+            if (! $key || ! $key->allows('workflows:run')) {
+                return response()->json(['message' => 'هذا المفتاح للقراءة فقط، ولا يستطيع تشغيل سير العمل.', 'scope' => 'workflows:run'], 403);
+            }
+        }
         $record = $this->owned($actor)->findOrFail($workflow);
         if ($refusal = $this->runner->refusal($record)) {
             return response()->json(['message' => $refusal, 'limit' => 'runs'], 429);
@@ -221,6 +229,7 @@ class WorkflowController extends Controller
             'skills' => $run->skills,
             'notified' => $run->notified,
             'latency_ms' => $run->latency_ms,
+            'decided_at' => $run->decided_at?->toIso8601String(),
             'created_at' => $run->created_at?->toIso8601String(),
         ];
     }

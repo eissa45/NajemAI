@@ -6,7 +6,7 @@ import { forward } from '@/lib/api/forward';
 
 export const runtime = 'nodejs';
 
-const input = z.object({ name: z.string().trim().min(1).max(80) }).strict();
+const input = z.object({ name: z.string().trim().min(1).max(80), access: z.enum(['read', 'run', 'approve']).optional() }).strict();
 
 /** Creates a key; the answer is the only time the key itself is shown. */
 export async function POST(req: NextRequest) {

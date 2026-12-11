@@ -152,7 +152,7 @@ export interface PostLedgerResultWire extends Omit<PostLedgerResult, 'totals' | 
 
 export type WorkflowTrigger = 'message' | 'upload' | 'daily' | 'weekly' | 'monthly';
 export type WorkflowNotify = 'whatsapp' | 'email' | 'both';
-export type RunStatus = 'completed' | 'pending_approval' | 'failed';
+export type RunStatus = 'completed' | 'pending_approval' | 'approved' | 'rejected' | 'failed';
 export type ChannelStatus = 'sent' | 'not_configured' | 'missing' | 'failed' | 'not_in_plan';
 
 /** One run of a saved workflow (GET /api/workflows/{id}/runs). */

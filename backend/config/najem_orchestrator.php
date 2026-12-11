@@ -17,6 +17,9 @@ return [
     // Runs of one saved workflow in 24 hours (by hand, webhook and schedule together); each run uses model credit.
     'max_runs_per_day' => (int) env('NAJEM_MAX_WORKFLOW_RUNS_PER_DAY', 24),
 
+    // Days a run may wait for approval; after that it can no longer be approved or rejected.
+    'approval_ttl_days' => (int) env('NAJEM_RUN_APPROVAL_TTL_DAYS', 7),
+
     // VAT added to a plan's price at checkout. Set to 0 if the business is not VAT registered.
     'plan_vat_percent' => (float) env('NAJEM_PLAN_VAT_PERCENT', 5),
 
