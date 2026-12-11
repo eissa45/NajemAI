@@ -6,6 +6,8 @@ import { Suspense, useEffect, useState, type ComponentType } from 'react';
 import {
   BarChart3,
   Building2,
+  Clapperboard,
+  ImageIcon,
   FileSearch,
   FileText,
   LogOut,
@@ -51,11 +53,15 @@ const CHAT: Item[] = [
   { href: '/chat?mode=slides', label: ['الشرائح', 'Slides'], icon: Presentation, mode: 'slides' },
   { href: '/chat?mode=documents', label: ['المستندات', 'Documents'], icon: FileText, mode: 'documents' },
   { href: '/chat?mode=search', label: ['البحث', 'Search'], icon: Search, mode: 'search' },
+  { href: '/image', label: ['Image', 'Image'], icon: ImageIcon },
+  { href: '/video', label: ['Video', 'Video'], icon: Clapperboard },
   { href: '/performance', label: ['لوحة الأداء', 'Performance'], icon: BarChart3, admin: true },
 ];
 
 const WORK: Item[] = [
   { href: '/chat', label: ['الرئيسية', 'Home'], icon: Home, mode: null },
+  { href: '/image', label: ['Image', 'Image'], icon: ImageIcon },
+  { href: '/video', label: ['Video', 'Video'], icon: Clapperboard },
   { href: '/workflow', label: ['منشئ الأتمتة', 'Automation builder'], icon: Workflow },
   { href: '/saved-workflows', label: ['سير العمل المحفوظ', 'Saved workflows'], icon: ListChecks },
   { href: '/invoices/audit', label: ['تدقيق الفواتير', 'Invoice audit'], icon: FileSearch },

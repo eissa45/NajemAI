@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\V1\PerformanceController;
 use App\Http\Controllers\Api\V1\InvoiceAuditController;
 use App\Http\Controllers\Api\V1\OrchestratorController;
 use App\Http\Controllers\Api\V1\SettingsController;
+use App\Http\Controllers\Api\V1\MediaController;
 use App\Http\Controllers\Api\V1\MemoryController;
 use App\Http\Controllers\Api\V1\TeamController;
 use App\Http\Middleware\EnsureOrchestratorToken;
@@ -143,6 +144,13 @@ Route::prefix('v1')
         Route::post('account/team/membership', [TeamController::class, 'accept'])->name('team.accept');
         Route::delete('account/team/membership', [TeamController::class, 'leave'])->name('team.leave');
         Route::delete('account/team/{member}', [TeamController::class, 'destroy'])->whereNumber('member')->name('team.destroy');
+
+        // Image and Video: generation on Najem's own GPU server (MediaController, media-service/).
+        Route::get('media/capabilities', [MediaController::class, 'capabilities'])->name('media.capabilities');
+        Route::get('media/jobs', [MediaController::class, 'index'])->name('media.jobs');
+        Route::post('media/jobs', [MediaController::class, 'store'])->middleware('throttle:20,1')->name('media.jobs.store');
+        Route::get('media/jobs/{job}', [MediaController::class, 'show'])->whereUuid('job')->name('media.jobs.show');
+        Route::get('media/jobs/{job}/file', [MediaController::class, 'file'])->whereUuid('job')->name('media.jobs.file');
 
         // Plan payments; the BFF talks to the payment provider and reports what it read back.
         Route::post('account/checkout', [PaymentController::class, 'checkout'])->name('payments.checkout');

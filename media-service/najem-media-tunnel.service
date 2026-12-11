@@ -1,0 +1,19 @@
+# Installed on the Najem web server (not the GPU machine). Keeps an encrypted SSH tunnel so that
+# 127.0.0.1:8189 here reaches the media service on the GPU machine. The GPU's address goes in
+# /etc/najem-prod/media-tunnel.env as GPU_HOST=<ip>; the key is /root/.ssh/najem_media_ed25519,
+# whose public half is in the GPU machine's /root/.ssh/authorized_keys.
+[Unit]
+Description=Najem media tunnel to the GPU machine
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+EnvironmentFile=/etc/najem-prod/media-tunnel.env
+ExecStart=/usr/bin/ssh -N -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 -o ServerAliveCountMax=3 \
+  -o StrictHostKeyChecking=yes -i /root/.ssh/najem_media_ed25519 \
+  -L 127.0.0.1:8189:127.0.0.1:8189 root@${GPU_HOST}
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

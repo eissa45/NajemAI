@@ -1,0 +1,20 @@
+[Unit]
+Description=Najem media service (image and video generation on this GPU)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=najem-media
+Group=najem-media
+EnvironmentFile=/etc/najem-media/env
+WorkingDirectory=/opt/najem-media
+# Loopback only: Najem reaches it through its SSH tunnel.
+ExecStart=/opt/najem-media/venv/bin/uvicorn server:app --host 127.0.0.1 --port 8189 --workers 1
+Restart=always
+RestartSec=5
+NoNewPrivileges=yes
+ProtectSystem=full
+ReadWritePaths=/srv/najem-media/data
+
+[Install]
+WantedBy=multi-user.target
