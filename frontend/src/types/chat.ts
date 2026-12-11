@@ -98,6 +98,8 @@ export interface ChatReply {
   private?: boolean;
   agents: { id: string; name: string; company: string | null }[];
   sources: { name: string; excerpt: string }[];
+  /** Najem's tools the model ran for this answer. */
+  tools?: { name: string; label_ar: string; label_en: string; ok: boolean }[];
   latency_ms: number;
 }
 

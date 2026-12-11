@@ -11,6 +11,7 @@ use App\Services\Llm\LlmGateway;
 use App\Services\Llm\LlmUnavailable;
 use App\Services\MemorySearch;
 use App\Services\PrivacyGuardService;
+use App\Services\Tools\NajemTools;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -127,11 +128,15 @@ class ChatController extends Controller
 
         $system = $this->systemPrompt($mode, $agents, $sources, $attachments, self::ATTACHMENT_BUDGET[$depth], $legal);
 
+        // The account's invoices are offered only for a signed-in account.
+        $owner = $limits->userOf($request->input('user_id'));
+        $tools = NajemTools::for($owner?->id);
+
         $answer = null;
         $private = (bool) ($data['private'] ?? false);
         foreach ($this->candidates($data['provider'] ?? 'auto', $private) as $provider) {
             try {
-                $answer = $this->llm->complete($provider, $depth, $system, $messages);
+                $answer = $this->llm->complete($provider, $depth, $system, $messages, $tools);
                 break;
             } catch (LlmUnavailable) {
                 continue;
@@ -170,6 +175,12 @@ class ChatController extends Controller
             'masked' => $masked,
             'agents' => array_map(fn (array $a) => ['id' => $a['id'], 'name' => $a['name_ar'] ?? $a['id'], 'company' => $a['company'] ?? null], $agents),
             'sources' => array_map(fn (array $s) => ['name' => $s['name'], 'excerpt' => mb_substr($s['excerpt'], 0, 400)], $sources),
+            'tools' => array_map(fn (array $call) => [
+                'name' => $call['name'],
+                'label_ar' => $call['label_ar'],
+                'label_en' => $call['label_en'],
+                'ok' => ! isset($call['output']['error']),
+            ], $tools->calls()),
             'latency_ms' => $latency,
         ]);
     }
@@ -230,6 +241,7 @@ class ChatController extends Controller
             'المعلومات الشخصية في النص مخفية عمداً (مثل 784-****-*******- أو AE** ***)؛ لا تحاول استنتاجها.',
             'إن تعلّق السؤال بالقانون أو الضرائب أو العمل فاذكر أن الإجابة إرشادية وأن القرار النهائي يُراجع مع مختص مرخّص في الدولة.',
             $task,
+            NajemTools::PROMPT_AR,
         ];
         if ($legal) {
             $lines[] = 'هذا سؤال قانوني. اعتمد أولاً على مصادر ذاكرة المنشأة المرقمة أدناه، واذكر رقم المصدر واسم الملف بعد كل معلومة مأخوذة منها. أكمل بما تعرفه من قوانين دولة الإمارات، واذكر اسم القانون أو المرسوم ورقمه فقط حين تكون متأكداً منه. إن لم تجد سنداً في المصادر فقل ذلك صراحة، ولا تخترع مواد أو أرقام قوانين أو أحكاماً.';

@@ -1,0 +1,407 @@
+<?php
+
+namespace App\Services\Tools;
+
+use App\Models\PurchaseInvoice;
+use App\Models\User;
+use App\Services\PlanLimits;
+use Carbon\CarbonImmutable;
+use Throwable;
+
+/**
+ * Tools the language model calls instead of doing sums in its head: exact UAE calculations, and a
+ * read of the account's own invoices. Everything runs on this server; nothing here calls out.
+ *
+ * Amounts are worked in integer fils (1/100 AED) and returned as strings with two decimals, so the
+ * model copies them rather than re-computes them. Each run is recorded for the reply's tool list.
+ */
+final class NajemTools
+{
+    /** The line every system prompt carries when the tools are offered. */
+    public const PROMPT_AR = 'لديك أدوات حسابية دقيقة (ضريبة القيمة المضافة، مكافأة نهاية الخدمة، ضريبة الشركات، زيادة الإيجار في دبي، رسوم نقل الملكية، المواعيد، صيغة الرقم الضريبي، وملخص فواتير المنشأة). استدعِ الأداة لأي رقم من هذا النوع ولا تحسبه بنفسك، وانقل الأرقام كما أعادتها الأداة.';
+
+    /** Model rounds that may ask for tools before the answer is required. */
+    public const MAX_ROUNDS = 3;
+
+    private const VAT_RATE = 5;
+
+    private const CT_RATE = 9;
+
+    private const CT_THRESHOLD_FILS = 375_000_00;
+
+    private const SBR_REVENUE_LIMIT_FILS = 3_000_000_00;
+
+    // Small Business Relief applies to tax periods ending on or before this date.
+    private const SBR_LAST_PERIOD_END = '2026-12-31';
+
+    private const DLD_TRANSFER_PERCENT = 4;
+
+    /** @var list<array{name: string, label_ar: string, label_en: string, input: array, output: array}> */
+    private array $calls = [];
+
+    private ?CarbonImmutable $today = null;
+
+    public function __construct(private readonly PlanLimits $limits, private readonly ?int $userId = null) {}
+
+    /** A toolbox for one request; the account's invoices are offered only when the account is known. */
+    public static function for(?int $userId): self
+    {
+        return new self(app(PlanLimits::class), $userId);
+    }
+
+    /** @return list<array{name: string, description: string, parameters: array}> */
+    public function definitions(): array
+    {
+        $number = fn (string $description) => ['type' => 'number', 'description' => $description];
+        $date = fn (string $description) => ['type' => 'string', 'description' => $description.' (YYYY-MM-DD)'];
+
+        $tools = [
+            [
+                'name' => 'uae_vat',
+                'description' => 'UAE VAT at 5%: splits an amount into net, VAT and total. Use for any VAT figure instead of computing it yourself.',
+                'parameters' => ['type' => 'object', 'properties' => [
+                    'amount' => $number('The amount in AED'),
+                    'includes_vat' => ['type' => 'boolean', 'description' => 'true when the amount already includes VAT'],
+                    'zero_rated' => ['type' => 'boolean', 'description' => 'true for zero-rated or exempt supplies'],
+                ], 'required' => ['amount', 'includes_vat']],
+            ],
+            [
+                'name' => 'uae_gratuity',
+                'description' => 'End-of-service gratuity under Federal Decree-Law 33 of 2021: 21 days of basic wage a year for the first five years, 30 days a year after, capped at two years of wage, none below one year. Give dates or years of service.',
+                'parameters' => ['type' => 'object', 'properties' => [
+                    'basic_monthly_salary' => $number('Last basic monthly salary in AED, without allowances'),
+                    'start_date' => $date('First working day'),
+                    'end_date' => $date('Last working day; today when omitted'),
+                    'years_of_service' => $number('Years of service, when the dates are not known'),
+                    'unpaid_leave_days' => $number('Unpaid leave days, which do not count as service'),
+                ], 'required' => ['basic_monthly_salary']],
+            ],
+            [
+                'name' => 'uae_corporate_tax',
+                'description' => 'UAE corporate tax: 0% up to AED 375,000 of taxable income and 9% above, with Small Business Relief for revenue up to AED 3 million in tax periods ending by 31 December 2026. Not for Qualifying Free Zone Persons or Pillar Two groups.',
+                'parameters' => ['type' => 'object', 'properties' => [
+                    'taxable_income' => $number('Taxable income for the period in AED'),
+                    'revenue' => $number('Revenue for the period in AED, for Small Business Relief'),
+                    'small_business_relief' => ['type' => 'boolean', 'description' => 'true when the business elects Small Business Relief'],
+                    'period_end' => $date('Last day of the tax period'),
+                ], 'required' => ['taxable_income']],
+            ],
+            [
+                'name' => 'trn_format_check',
+                'description' => 'Checks that a UAE tax registration number (TRN) has the right form: 15 digits. It does not confirm registration; that is done on the FTA website.',
+                'parameters' => ['type' => 'object', 'properties' => [
+                    'trn' => ['type' => 'string', 'description' => 'The TRN as written'],
+                ], 'required' => ['trn']],
+            ],
+            [
+                'name' => 'dubai_rent_increase',
+                'description' => 'Largest rent increase allowed in Dubai by the RERA rental index (Decree 43 of 2013), from the current rent and the average market rent for similar units.',
+                'parameters' => ['type' => 'object', 'properties' => [
+                    'current_annual_rent' => $number('Current annual rent in AED'),
+                    'average_market_rent' => $number('Average annual rent for similar units by the RERA index, in AED'),
+                ], 'required' => ['current_annual_rent', 'average_market_rent']],
+            ],
+            [
+                'name' => 'dubai_transfer_fee',
+                'description' => 'Dubai Land Department transfer fee: 4% of the sale price. Registration and trustee fees are extra and vary.',
+                'parameters' => ['type' => 'object', 'properties' => [
+                    'sale_price' => $number('Sale price in AED'),
+                ], 'required' => ['sale_price']],
+            ],
+            [
+                'name' => 'date_add_days',
+                'description' => 'Adds calendar days to a date, for deadlines and notice periods. Says when the result falls on a Saturday or Sunday.',
+                'parameters' => ['type' => 'object', 'properties' => [
+                    'start_date' => $date('The starting date'),
+                    'days' => ['type' => 'integer', 'description' => 'Days to add (negative to go back)'],
+                ], 'required' => ['start_date', 'days']],
+            ],
+        ];
+
+        if ($this->userId !== null) {
+            $tools[] = [
+                'name' => 'my_purchase_invoices',
+                'description' => 'Totals of the purchase invoices this organisation recorded in Najem between two dates: count, before VAT, VAT and total, by status. Use it for questions about the organisation\'s own purchases or input VAT.',
+                'parameters' => ['type' => 'object', 'properties' => [
+                    'from' => $date('First day'),
+                    'to' => $date('Last day'),
+                ], 'required' => ['from', 'to']],
+            ];
+        }
+
+        return $tools;
+    }
+
+    /** Runs a tool and records the call. A bad input comes back as an error the model can read. */
+    public function call(string $name, array $input): array
+    {
+        try {
+            $output = match ($name) {
+                'uae_vat' => $this->vat($input),
+                'uae_gratuity' => $this->gratuity($input),
+                'uae_corporate_tax' => $this->corporateTax($input),
+                'trn_format_check' => $this->trn($input),
+                'dubai_rent_increase' => $this->rentIncrease($input),
+                'dubai_transfer_fee' => $this->transferFee($input),
+                'date_add_days' => $this->addDays($input),
+                'my_purchase_invoices' => $this->userId !== null ? $this->invoices($input) : ['error' => 'unknown tool'],
+                default => ['error' => 'unknown tool'],
+            };
+        } catch (ToolInputError $e) {
+            $output = ['error' => $e->getMessage()];
+        } catch (Throwable) {
+            $output = ['error' => 'the tool could not run with this input'];
+        }
+
+        if ($name !== '' && ! (isset($output['error']) && $output['error'] === 'unknown tool')) {
+            [$ar, $en] = self::LABELS[$name] ?? [$name, $name];
+            $this->calls[] = ['name' => $name, 'label_ar' => $ar, 'label_en' => $en, 'input' => $input, 'output' => $output];
+        }
+
+        return $output;
+    }
+
+    /** @return list<array{name: string, label_ar: string, label_en: string, input: array, output: array}> */
+    public function calls(): array
+    {
+        return $this->calls;
+    }
+
+    /** For tests: the day the tools treat as today. */
+    public function asOf(string $date): self
+    {
+        $this->today = CarbonImmutable::parse($date)->startOfDay();
+
+        return $this;
+    }
+
+    public const LABELS = [
+        'uae_vat' => ['حاسبة ضريبة القيمة المضافة', 'VAT calculator'],
+        'uae_gratuity' => ['حاسبة مكافأة نهاية الخدمة', 'Gratuity calculator'],
+        'uae_corporate_tax' => ['حاسبة ضريبة الشركات', 'Corporate tax calculator'],
+        'trn_format_check' => ['فحص صيغة الرقم الضريبي', 'TRN format check'],
+        'dubai_rent_increase' => ['حاسبة زيادة الإيجار وفق مؤشر ريرا', 'RERA rent increase'],
+        'dubai_transfer_fee' => ['رسوم نقل الملكية في دبي', 'Dubai transfer fee'],
+        'date_add_days' => ['حاسبة المواعيد', 'Deadline calculator'],
+        'my_purchase_invoices' => ['ملخص فواتير المنشأة', 'Your purchase invoices'],
+    ];
+
+    private function vat(array $in): array
+    {
+        $amount = $this->fils($in, 'amount');
+        $rate = ($in['zero_rated'] ?? false) ? 0 : self::VAT_RATE;
+        if ($in['includes_vat'] ?? false) {
+            $net = intdiv($amount * 100 + intdiv(100 + $rate, 2), 100 + $rate);
+            $vat = $amount - $net;
+            $gross = $amount;
+        } else {
+            $net = $amount;
+            $vat = intdiv($amount * $rate + 50, 100);
+            $gross = $net + $vat;
+        }
+
+        return ['rate_percent' => $rate, 'net_aed' => $this->aed($net), 'vat_aed' => $this->aed($vat), 'total_aed' => $this->aed($gross)];
+    }
+
+    private function gratuity(array $in): array
+    {
+        $salary = $this->fils($in, 'basic_monthly_salary');
+        $unpaid = max(0, (int) ($in['unpaid_leave_days'] ?? 0));
+        if (isset($in['start_date'])) {
+            $start = $this->date($in['start_date'], 'start_date');
+            $end = isset($in['end_date']) ? $this->date($in['end_date'], 'end_date') : $this->today();
+            if ($end->lt($start)) {
+                throw new ToolInputError('end_date is before start_date');
+            }
+            $days = $start->diffInDays($end) + 1 - $unpaid;
+        } elseif (isset($in['years_of_service'])) {
+            $days = (int) round(((float) $in['years_of_service']) * 365) - $unpaid;
+        } else {
+            throw new ToolInputError('give start_date or years_of_service');
+        }
+        $years = max(0, $days) / 365;
+        if ($years < 1) {
+            return ['service_years' => round($years, 2), 'gratuity_aed' => '0.00', 'note' => 'No gratuity before one full year of continuous service.'];
+        }
+
+        $firstYears = min($years, 5);
+        $laterYears = max(0, $years - 5);
+        $entitledDays = $firstYears * 21 + $laterYears * 30;
+        $daily = $salary / 30;
+        $amount = (int) round($entitledDays * $daily);
+        $cap = $salary * 24;
+        $capped = $amount > $cap;
+
+        return [
+            'service_years' => round($years, 2),
+            'daily_basic_wage_aed' => $this->aed((int) round($daily)),
+            'days_for_first_5_years' => round($firstYears * 21, 2),
+            'days_after_5_years' => round($laterYears * 30, 2),
+            'gratuity_aed' => $this->aed(min($amount, $cap)),
+            'capped_at_two_years_wage' => $capped,
+            'note' => 'Basic wage only. Deduct any amount the employee owes; contracts or free zone rules may differ.',
+        ];
+    }
+
+    private function corporateTax(array $in): array
+    {
+        $income = $this->fils($in, 'taxable_income', allowNegative: true);
+        $periodEnd = isset($in['period_end']) ? $this->date($in['period_end'], 'period_end') : null;
+        if ($in['small_business_relief'] ?? false) {
+            if (! isset($in['revenue'])) {
+                throw new ToolInputError('revenue is needed for Small Business Relief');
+            }
+            $revenue = $this->fils($in, 'revenue');
+            $inTime = $periodEnd === null || $periodEnd->lte(CarbonImmutable::parse(self::SBR_LAST_PERIOD_END));
+            if ($revenue <= self::SBR_REVENUE_LIMIT_FILS && $inTime) {
+                return ['small_business_relief' => true, 'tax_aed' => '0.00', 'note' => 'Treated as having no taxable income; the return must still be filed.'];
+            }
+        }
+        $taxable = max(0, $income - self::CT_THRESHOLD_FILS);
+
+        return [
+            'small_business_relief' => false,
+            'taxed_above_threshold_aed' => $this->aed($taxable),
+            'rate_percent' => self::CT_RATE,
+            'tax_aed' => $this->aed(intdiv($taxable * self::CT_RATE + 50, 100)),
+        ];
+    }
+
+    private function trn(array $in): array
+    {
+        $digits = preg_replace('/[\s-]/', '', strtr((string) ($in['trn'] ?? ''), ['٠' => '0', '١' => '1', '٢' => '2', '٣' => '3', '٤' => '4', '٥' => '5', '٦' => '6', '٧' => '7', '٨' => '8', '٩' => '9']));
+        $valid = (bool) preg_match('/^\d{15}$/', (string) $digits);
+
+        return [
+            'format_valid' => $valid,
+            'digits' => strlen((string) $digits),
+            'note' => $valid
+                ? 'The form is right. Confirm the registration on the FTA website (TRN verification) before relying on it.'
+                : 'A UAE TRN has exactly 15 digits.',
+        ];
+    }
+
+    private function rentIncrease(array $in): array
+    {
+        $current = $this->fils($in, 'current_annual_rent');
+        $market = $this->fils($in, 'average_market_rent');
+        if ($current === 0) {
+            throw new ToolInputError('current_annual_rent must be above zero');
+        }
+        $gap = $market > $current ? ($market - $current) * 100 / $market : 0.0;
+        $percent = match (true) {
+            $gap <= 10 => 0,
+            $gap <= 20 => 5,
+            $gap <= 30 => 10,
+            $gap <= 40 => 15,
+            default => 20,
+        };
+
+        return [
+            'rent_below_market_percent' => round($gap, 2),
+            'max_increase_percent' => $percent,
+            'max_new_annual_rent_aed' => $this->aed($current + intdiv($current * $percent + 50, 100)),
+            'note' => 'The landlord must give 90 days\' notice before renewal. Applies in Dubai; other emirates have their own rules.',
+        ];
+    }
+
+    private function transferFee(array $in): array
+    {
+        $price = $this->fils($in, 'sale_price');
+
+        return [
+            'fee_percent' => self::DLD_TRANSFER_PERCENT,
+            'transfer_fee_aed' => $this->aed(intdiv($price * self::DLD_TRANSFER_PERCENT + 50, 100)),
+            'note' => 'Registration, trustee and mortgage fees are added separately and vary.',
+        ];
+    }
+
+    private function addDays(array $in): array
+    {
+        $start = $this->date((string) ($in['start_date'] ?? ''), 'start_date');
+        $days = (int) ($in['days'] ?? 0);
+        if (abs($days) > 3650) {
+            throw new ToolInputError('days must be within ten years');
+        }
+        $end = $start->addDays($days);
+
+        return [
+            'date' => $end->toDateString(),
+            'weekday' => $end->englishDayOfWeek,
+            'falls_on_weekend' => $end->isWeekend(),
+            'note' => 'Calendar days. Check whether the law or contract counts working days, and public holidays.',
+        ];
+    }
+
+    private function invoices(array $in): array
+    {
+        $from = $this->date((string) ($in['from'] ?? ''), 'from');
+        $to = $this->date((string) ($in['to'] ?? ''), 'to');
+        $ids = $this->limits->accountIds(User::query()->find($this->userId));
+        if ($ids === []) {
+            return ['count' => 0];
+        }
+        $rows = PurchaseInvoice::query()
+            ->whereIn('user_id', $ids)
+            ->whereBetween('created_at', [$from->startOfDay(), $to->endOfDay()])
+            ->selectRaw('status, COUNT(*) as count, COALESCE(SUM(subtotal),0) as subtotal, COALESCE(SUM(vat_total),0) as vat, COALESCE(SUM(grand_total),0) as total')
+            ->groupBy('status')
+            ->get();
+
+        $by = [];
+        foreach ($rows as $row) {
+            $by[$row->status] = [
+                'count' => (int) $row->count,
+                'before_vat_aed' => number_format((float) $row->subtotal, 2, '.', ''),
+                'vat_aed' => number_format((float) $row->vat, 2, '.', ''),
+                'total_aed' => number_format((float) $row->total, 2, '.', ''),
+            ];
+        }
+
+        return [
+            'from' => $from->toDateString(),
+            'to' => $to->toDateString(),
+            'by_status' => $by,
+            'note' => 'posted invoices are in the books; pending_approval ones await management; recoverable input VAT is from posted ones.',
+        ];
+    }
+
+    private function fils(array $in, string $key, bool $allowNegative = false): int
+    {
+        $value = $in[$key] ?? null;
+        if (is_string($value)) {
+            $value = str_replace([',', '٬', ' '], '', strtr($value, ['٠' => '0', '١' => '1', '٢' => '2', '٣' => '3', '٤' => '4', '٥' => '5', '٦' => '6', '٧' => '7', '٨' => '8', '٩' => '9', '٫' => '.']));
+        }
+        if (! is_numeric($value)) {
+            throw new ToolInputError("$key must be a number");
+        }
+        $fils = (int) round(((float) $value) * 100);
+        if ((! $allowNegative && $fils < 0) || abs($fils) > 1_000_000_000_000_00) {
+            throw new ToolInputError("$key is out of range");
+        }
+
+        return $fils;
+    }
+
+    private function date(string $value, string $key): CarbonImmutable
+    {
+        if (! preg_match('/^\d{4}-\d{2}-\d{2}$/', $value)) {
+            throw new ToolInputError("$key must be YYYY-MM-DD");
+        }
+
+        return CarbonImmutable::createFromFormat('!Y-m-d', $value) ?: throw new ToolInputError("$key is not a date");
+    }
+
+    private function today(): CarbonImmutable
+    {
+        return $this->today ?? CarbonImmutable::now('Asia/Dubai')->startOfDay();
+    }
+
+    private function aed(int $fils): string
+    {
+        $sign = $fils < 0 ? '-' : '';
+        $fils = abs($fils);
+
+        return $sign.intdiv($fils, 100).'.'.str_pad((string) ($fils % 100), 2, '0', STR_PAD_LEFT);
+    }
+}

@@ -8,6 +8,7 @@ use App\Models\OrganizationSetting;
 use App\Models\User;
 use App\Services\Llm\LlmGateway;
 use App\Services\Llm\LlmUnavailable;
+use App\Services\Tools\NajemTools;
 use Illuminate\Mail\Message;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -73,12 +74,13 @@ final class WorkflowRunner
         $skills = $this->catalog->skillsFor($agents);
         $sources = $this->memorySources($workflow, $input);
 
+        $tools = NajemTools::for($workflow->user_id ? (int) $workflow->user_id : null);
         $answer = null;
         foreach ($this->llm->available() as $provider) {
             try {
                 $answer = $this->llm->complete($provider, 'medium', $this->systemPrompt($workflow, $agents, $sources), [
                     ['role' => 'user', 'content' => $input !== '' ? $input : $this->scheduledAsk($workflow)],
-                ]);
+                ], $tools);
                 break;
             } catch (LlmUnavailable) {
                 continue;
@@ -230,6 +232,7 @@ final class WorkflowRunner
             'المبالغ بالدرهم الإماراتي، وضريبة القيمة المضافة 5%. المعلومات الشخصية مخفية عمداً؛ لا تحاول استنتاجها.',
             'لا تنفّذ دفعاً ولا ترسل شيئاً خارج نجم؛ اقترح فقط، فالتنفيذ يمر بموافقة بشرية.',
             'إن تعلّق الأمر بالقانون أو الضرائب أو العمل فاذكر أن الناتج إرشادي ويراجعه مختص مرخّص.',
+            NajemTools::PROMPT_AR,
         ];
         if ((int) $workflow->threshold_aed > 0) {
             $lines[] = 'حد الاعتماد التلقائي '.number_format((int) $workflow->threshold_aed).' درهم؛ نبّه بوضوح إلى أي مبلغ يتجاوزه.';

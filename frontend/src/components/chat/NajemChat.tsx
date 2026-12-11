@@ -565,6 +565,17 @@ function AssistantAnswer({ message, mode }: { message: ChatMessage; mode: ChatMo
         </p>
       )}
 
+      {meta?.tools && meta.tools.length > 0 && (
+        <p className="flex flex-wrap items-center gap-1.5 text-xs text-mist">
+          <span>{t('أدوات نجم:', 'Najem tools:')}</span>
+          {meta.tools.map((tool, i) => (
+            <span key={i} className={tool.ok ? 'rounded-md bg-emerald-500/10 px-2 py-0.5 text-emerald-600 dark:text-emerald-400' : 'rounded-md bg-tint/[0.04] px-2 py-0.5 line-through'}>
+              {t(tool.label_ar, tool.label_en)}
+            </span>
+          ))}
+        </p>
+      )}
+
       {meta && meta.sources.length > 0 && (
         <details className="rounded-[12px] bg-tint/[0.03] px-3 py-2 text-xs text-mist">
           <summary className="cursor-pointer select-none">{t('المصادر', 'Sources')} ({meta.sources.length})</summary>
