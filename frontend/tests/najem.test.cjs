@@ -597,3 +597,54 @@ test('a PDF memory file gives its text, and a scanned or fake one gives none', a
   assert.equal(await pdfMemoryText(file('scanned-invoice.pdf')), null);
   assert.equal(await pdfMemoryText(new File(['not a pdf at all, only text'], 'notes.pdf')), null);
 });
+
+test('the MCP server answers initialize, lists tools and calls them as the key owner', async () => {
+  const KEY = 'nj_' + 'A'.repeat(40);
+  const calls = [];
+  const backendRequest = async (pathName, init = {}) => {
+    calls.push({ pathName, body: init.body });
+    if (pathName === 'connect/resolve') return init.body.key === KEY ? { ok: true, status: 200, data: { user_id: 7, admin: false, name: 'سارة' } } : { ok: false, status: 401, message: 'مفتاح نجم غير صحيح أو أُلغي.', reachable: true };
+    if (pathName.startsWith('workflows?')) return { ok: true, status: 200, data: { total: 1, data: [{ id: 3, name: 'فواتير', status: 'live', trigger: 'upload', notify: 'email', active: true, next_run_at: null, last_run_at: null, agents: [{ id: 'FIN-001', name_ar: 'مدقق', name_en: 'Auditor' }] }] } };
+    if (pathName === 'chat') return { ok: true, status: 200, data: { answer: 'النسبة 5%.', agents: [{ name: 'حاسب الضريبة' }], sources: [], legal_context: false } };
+    return { ok: false, status: 404, message: 'x', reachable: true };
+  };
+  const { serveMcp, TOOLS } = load('lib/mcp/server.ts', { moduleMocks: { '@/lib/api/client': { backendRequest } }, Request, Headers });
+  const post = (body, key = KEY) => serveMcp(new Request('https://najemai.ae/api/mcp', { method: 'POST', body: JSON.stringify(body) }), key);
+
+  const init = await (await post({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 't', version: '1' } } })).json();
+  assert.equal(init.result.protocolVersion, '2025-06-18');
+  assert.equal(init.result.serverInfo.name, 'najem');
+  assert.ok(init.result.capabilities.tools);
+  assert.equal((await post({ jsonrpc: '2.0', method: 'notifications/initialized' })).status, 202);
+
+  const listed = await (await post({ jsonrpc: '2.0', id: 2, method: 'tools/list' })).json();
+  assert.deepEqual(listed.result.tools.map(tool => tool.name), plain(TOOLS.map(tool => tool.name)));
+  for (const tool of listed.result.tools) assert.equal(tool.inputSchema.type, 'object');
+
+  const asked = await (await post({ jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'najem_ask', arguments: { question: 'ما نسبة الضريبة؟' } } })).json();
+  assert.equal(asked.result.content[0].text, 'النسبة 5%.');
+  assert.equal(calls.find(c => c.pathName === 'chat').body.user_id, 7);
+
+  const flows = await (await post({ jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: 'najem_list_workflows', arguments: {} } })).json();
+  assert.equal(flows.result.structuredContent.workflows[0].name, 'فواتير');
+  assert.ok(calls.some(c => c.pathName === 'workflows?user_id=7'));
+
+  const bad = await (await post({ jsonrpc: '2.0', id: 5, method: 'tools/call', params: { name: 'najem_run_workflow', arguments: { workflow_id: -1 } } })).json();
+  assert.equal(bad.result.isError, true);
+  assert.equal((await (await post({ jsonrpc: '2.0', id: 6, method: 'nope' })).json()).error.code, -32601);
+
+  const denied = await post({ jsonrpc: '2.0', id: 7, method: 'tools/list' }, 'nj_' + 'B'.repeat(40));
+  assert.equal(denied.status, 401);
+  assert.match(denied.headers.get('www-authenticate'), /Bearer/);
+  assert.equal((await post({ jsonrpc: '2.0', id: 8, method: 'tools/list' }, null)).status, 401);
+});
+
+test('the public API is described by an OpenAPI file with a bearer key', () => {
+  const { openApi } = load('lib/connect/openapi.ts');
+  const spec = plain(openApi('https://najemai.ae'));
+  assert.equal(spec.servers[0].url, 'https://najemai.ae/api/public/v1');
+  assert.equal(spec.components.securitySchemes.najemKey.scheme, 'bearer');
+  assert.deepEqual(Object.keys(spec.paths).sort(), ['/agents', '/ask', '/me', '/workflows', '/workflows/{id}/run', '/workflows/{id}/runs']);
+  const ids = Object.values(spec.paths).flatMap(item => Object.values(item).map(op => op.operationId));
+  assert.equal(new Set(ids).size, ids.length);
+});

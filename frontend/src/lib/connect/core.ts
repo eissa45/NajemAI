@@ -1,0 +1,121 @@
+import { backendRequest, type BackendResult } from '@/lib/api/client';
+
+/**
+ * What another app or AI assistant can do with a personal Najem key. Shared by the public REST API
+ * (/api/public/v1) and the MCP server (/api/mcp): both resolve the key first, then act as its owner.
+ */
+
+export type Actor = { user_id: number; admin: boolean; name: string };
+
+export type Failure = { ok: false; status: number; error: string };
+export type Outcome = { ok: true; status: number; data: unknown } | Failure;
+
+const KEY = /^nj_[A-Za-z0-9]{40}$/;
+
+/** The key from `Authorization: Bearer nj_…` or `X-Najem-Key`, if it is shaped like one. */
+export function keyFrom(headers: Headers): string | null {
+  const bearer = headers.get('authorization')?.match(/^Bearer\s+(\S+)$/i)?.[1];
+  const key = (bearer ?? headers.get('x-najem-key') ?? '').trim();
+  return KEY.test(key) ? key : null;
+}
+
+export const looksLikeKey = (value: string) => KEY.test(value);
+
+// Per-key limit, kept in this server process: the backend sees every call as coming from the BFF.
+const WINDOW_MS = 60_000;
+const PER_MINUTE = 60;
+const seen = new Map<string, number[]>();
+
+export function overLimit(key: string, now = Date.now()): boolean {
+  const recent = (seen.get(key) ?? []).filter(time => now - time < WINDOW_MS);
+  recent.push(now);
+  seen.set(key, recent);
+  if (seen.size > 5000) for (const [k, times] of seen) if (times.every(time => now - time >= WINDOW_MS)) seen.delete(k);
+  return recent.length > PER_MINUTE;
+}
+
+export async function resolveKey(key: string | null): Promise<Actor | Failure> {
+  if (!key) return { ok: false, status: 401, error: 'أرسل مفتاح نجم في Authorization: Bearer nj_…' };
+  if (overLimit(key)) return { ok: false, status: 429, error: 'تجاوزت 60 طلباً في الدقيقة لهذا المفتاح. انتظر قليلاً.' };
+  const result = await backendRequest<Actor>('connect/resolve', { method: 'POST', body: { key } });
+  if (!result.ok) return { ok: false, status: result.status === 401 ? 401 : result.status, error: result.message };
+  return result.data;
+}
+
+export const isActor = (value: Actor | Failure): value is Actor => 'user_id' in value;
+
+function outcome<T>(result: BackendResult<T>, shape: (data: T) => unknown = data => data): Outcome {
+  if (result.ok) return { ok: true, status: result.status, data: shape(result.data) };
+  const errors = (result.data as { errors?: Record<string, string[]> } | undefined)?.errors;
+  const first = errors ? Object.values(errors)[0]?.[0] : undefined;
+  return { ok: false, status: result.status, error: first ?? result.message };
+}
+
+type Workflow = {
+  id: number; name: string; status: string; trigger: string; notify: string; active: boolean;
+  next_run_at: string | null; last_run_at: string | null; agents: { id: string; name_ar: string; name_en: string }[];
+};
+type Run = { id: number; source: string; status: string; decision: string | null; amount_aed: number | null; output: string | null; created_at: string | null };
+
+const workflowRow = (w: Workflow) => ({
+  id: w.id, name: w.name, status: w.status, trigger: w.trigger, notify: w.notify, active: w.active,
+  next_run_at: w.next_run_at, last_run_at: w.last_run_at, agents: w.agents.map(a => a.name_ar || a.name_en || a.id),
+});
+const runRow = (r: Run) => ({ id: r.id, source: r.source, status: r.status, decision: r.decision, amount_aed: r.amount_aed, output: r.output, created_at: r.created_at });
+
+export function me(actor: Actor): Outcome {
+  return { ok: true, status: 200, data: { name: actor.name, role: actor.admin ? 'admin' : 'user' } };
+}
+
+export async function listWorkflows(actor: Actor): Promise<Outcome> {
+  const result = await backendRequest<{ data: Workflow[]; total: number }>(`workflows?user_id=${actor.user_id}${actor.admin ? '&admin=1' : ''}`);
+  return outcome(result, data => ({ total: data.total, workflows: data.data.map(workflowRow) }));
+}
+
+export async function runWorkflow(actor: Actor, id: number, input: { text?: string; amount_aed?: number }): Promise<Outcome> {
+  const result = await backendRequest<{ run: Run; workflow: Workflow }>(`workflows/${id}/run`, {
+    method: 'POST',
+    body: { ...input, user_id: actor.user_id, admin: actor.admin },
+    timeoutMs: 200_000,
+  });
+  return outcome(result, data => ({ run: runRow(data.run), workflow: workflowRow(data.workflow) }));
+}
+
+export async function workflowRuns(actor: Actor, id: number): Promise<Outcome> {
+  const result = await backendRequest<{ data: Run[] }>(`workflows/${id}/runs?user_id=${actor.user_id}${actor.admin ? '&admin=1' : ''}`);
+  return outcome(result, data => ({ runs: data.data.map(runRow) }));
+}
+
+export const DEPTHS = ['low', 'medium', 'high'] as const;
+
+export async function ask(actor: Actor, question: string, depth: (typeof DEPTHS)[number] = 'medium'): Promise<Outcome> {
+  const result = await backendRequest<{ answer: string; agents: { name: string }[]; sources: { name: string }[]; legal_context: boolean }>('chat', {
+    method: 'POST',
+    body: { messages: [{ role: 'user', content: question.slice(0, 20000) }], attachments: [], depth, mode: 'chat', provider: 'auto', user_id: actor.user_id },
+    timeoutMs: 280_000,
+  });
+  return outcome(result, data => ({
+    answer: data.answer,
+    agents: data.agents.map(a => a.name),
+    sources: data.sources.map(s => s.name),
+    legal_context: data.legal_context,
+  }));
+}
+
+type Agent = { id: string; name_ar?: string; name_en?: string; company?: string; keywords?: string[] };
+
+export async function listAgents(query = ''): Promise<Outcome> {
+  const result = await backendRequest<{ agents: Agent[]; agent_count: number }>('orchestrator/catalog');
+  return outcome(result, data => {
+    const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    const matches = data.agents.filter(agent => {
+      const text = [agent.id, agent.name_ar, agent.name_en, agent.company, ...(agent.keywords ?? [])].join(' ').toLowerCase();
+      return words.every(word => text.includes(word));
+    });
+    return {
+      total: data.agent_count,
+      matched: matches.length,
+      agents: matches.slice(0, 25).map(a => ({ id: a.id, name_ar: a.name_ar, name_en: a.name_en, company: a.company })),
+    };
+  });
+}
