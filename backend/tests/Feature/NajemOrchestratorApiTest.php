@@ -27,7 +27,7 @@ class NajemOrchestratorApiTest extends TestCase
             collect($catalog->companies())->pluck('agent_count', 'id')->all(),
         );
         $this->assertSame(
-            ['Finance & Accounting', 'Judicial, Legal & Compliance', 'Operations & Execution', 'Marketing & Advertising', 'Real Estate & Property Management'],
+            ['Finance & Accounting', 'Legal & Compliance', 'Operations & Execution', 'Marketing & Advertising', 'Real Estate & Property Management'],
             collect($catalog->companies())->pluck('domain')->all(),
         );
         $this->assertCount(196, collect($catalog->agents())->pluck('id')->unique());

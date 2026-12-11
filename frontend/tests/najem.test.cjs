@@ -21,7 +21,7 @@ test('catalog holds exactly 196 unique agents across the 5 companies', () => {
   assert.equal(new Set(AGENTS_CATALOG.map(a => a.id)).size, 196);
   assert.deepEqual(plain(COMPANIES.map(c => [c.id, c.domain, c.agent_count])), [
     ['finance', 'Finance & Accounting', 52],
-    ['legal', 'Judicial, Legal & Compliance', 54],
+    ['legal', 'Legal & Compliance', 54],
     ['operations', 'Operations & Execution', 49],
     ['marketing', 'Marketing & Advertising', 20],
     ['real_estate', 'Real Estate & Property Management', 21],

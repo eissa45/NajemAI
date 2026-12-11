@@ -128,7 +128,7 @@ final class AgentCatalogService
     }
 
     /**
-     * Legal or judicial keywords found in the prompt.
+     * Legal keywords found in the prompt.
      *
      * @return list<string>
      */
