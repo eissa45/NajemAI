@@ -205,7 +205,7 @@ final class NajemTools
 
     private function vat(array $in): array
     {
-        $amount = $this->fils($in, 'amount');
+        $amount = $this->fils($in, 'amount', positive: true);
         $rate = ($in['zero_rated'] ?? false) ? 0 : self::VAT_RATE;
         if ($in['includes_vat'] ?? false) {
             $net = intdiv($amount * 100 + intdiv(100 + $rate, 2), 100 + $rate);
@@ -222,7 +222,7 @@ final class NajemTools
 
     private function gratuity(array $in): array
     {
-        $salary = $this->fils($in, 'basic_monthly_salary');
+        $salary = $this->fils($in, 'basic_monthly_salary', positive: true);
         $unpaid = max(0, (int) ($in['unpaid_leave_days'] ?? 0));
         if (isset($in['start_date'])) {
             $start = $this->date($in['start_date'], 'start_date');
@@ -316,11 +316,8 @@ final class NajemTools
 
     private function rentIncrease(array $in): array
     {
-        $current = $this->fils($in, 'current_annual_rent');
-        $market = $this->fils($in, 'average_market_rent');
-        if ($current === 0) {
-            throw new ToolInputError('current_annual_rent must be above zero');
-        }
+        $current = $this->fils($in, 'current_annual_rent', positive: true);
+        $market = $this->fils($in, 'average_market_rent', positive: true);
         $gap = $market > $current ? ($market - $current) * 100 / $market : 0.0;
         $percent = match (true) {
             $gap <= 10 => 0,
@@ -344,7 +341,7 @@ final class NajemTools
 
     private function transferFee(array $in): array
     {
-        $price = $this->fils($in, 'sale_price');
+        $price = $this->fils($in, 'sale_price', positive: true);
 
         return [
             'fee_percent' => self::DLD_TRANSFER_PERCENT,
@@ -403,9 +400,12 @@ final class NajemTools
         ];
     }
 
-    private function fils(array $in, string $key, bool $allowNegative = false): int
+    private function fils(array $in, string $key, bool $allowNegative = false, bool $positive = false): int
     {
         $value = $in[$key] ?? null;
+        if ($value === null) {
+            throw new ToolInputError("$key is needed; ask the person for it");
+        }
         if (is_string($value)) {
             $value = str_replace([',', '٬', ' '], '', strtr($value, ['٠' => '0', '١' => '1', '٢' => '2', '٣' => '3', '٤' => '4', '٥' => '5', '٦' => '6', '٧' => '7', '٨' => '8', '٩' => '9', '٫' => '.']));
         }
@@ -415,6 +415,10 @@ final class NajemTools
         $fils = (int) round(((float) $value) * 100);
         if ((! $allowNegative && $fils < 0) || abs($fils) > 1_000_000_000_000_00) {
             throw new ToolInputError("$key is out of range");
+        }
+        // A zero here is a figure the person never gave (a price of 0 makes a fee of 0), not a real one.
+        if ($positive && $fils <= 0) {
+            throw new ToolInputError("$key was not given; ask the person for the real figure instead of using 0");
         }
 
         return $fils;

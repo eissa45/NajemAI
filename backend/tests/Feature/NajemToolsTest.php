@@ -140,6 +140,20 @@ class NajemToolsTest extends TestCase
         $this->assertCount(10, $tools->calls());
     }
 
+    public function test_a_zero_or_missing_amount_is_refused_not_priced(): void
+    {
+        $tools = $this->tools();
+        // What OpenAI sent for «كم رسوم نقل ملكية عقار في دبي؟», which names no price.
+        $this->assertStringContainsString('ask the person', $tools->call('dubai_transfer_fee', ['sale_price' => 0])['error']);
+        $this->assertStringContainsString('ask the person', $tools->call('dubai_transfer_fee', [])['error']);
+        $this->assertArrayHasKey('error', $tools->call('uae_vat', ['amount' => 0, 'includes_vat' => false]));
+        $this->assertArrayHasKey('error', $tools->call('uae_gratuity', ['basic_monthly_salary' => '0', 'years_of_service' => 7]));
+        $this->assertArrayHasKey('error', $tools->call('dubai_rent_increase', ['current_annual_rent' => 0, 'average_market_rent' => 100000]));
+        $this->assertArrayHasKey('error', $tools->call('dubai_rent_increase', ['current_annual_rent' => 80000, 'average_market_rent' => 0]));
+        // Zero is still a real answer where it can be: no taxable income means no tax.
+        $this->assertSame('0.00', $tools->call('uae_corporate_tax', ['taxable_income' => 0])['tax_aed']);
+    }
+
     public function test_invoice_totals_are_only_for_the_signed_in_account(): void
     {
         $mine = User::factory()->create();
