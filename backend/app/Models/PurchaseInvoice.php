@@ -4,14 +4,20 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class PurchaseInvoice extends Model
 {
+    use SoftDeletes;
+
     public const STATUS_POSTED = 'posted';
 
     public const STATUS_PENDING_APPROVAL = 'pending_approval';
 
     public const STATUS_REJECTED = 'rejected';
+
+    // Taken back by the account that sent it, to be edited and sent again; out of the books and the approval queue.
+    public const STATUS_WITHDRAWN = 'withdrawn';
 
     protected $fillable = [
         'reference', 'supplier_name', 'supplier_trn', 'invoice_number', 'invoice_date', 'po_reference', 'currency',

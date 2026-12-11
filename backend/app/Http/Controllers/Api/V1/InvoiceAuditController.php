@@ -22,6 +22,9 @@ class InvoiceAuditController extends Controller
 
     private const ACCOUNT_PAYABLE = ['code' => '2100', 'name_ar' => 'الذمم الدائنة — الموردون'];
 
+    // Sent invoices listed under the audit page.
+    private const MINE_LIMIT = 100;
+
     public function __construct(
         private readonly PrivacyGuardService $privacy,
         private readonly WhatsAppEscalationService $whatsapp,
@@ -42,54 +45,104 @@ class InvoiceAuditController extends Controller
 
     public function postLedger(Request $request): JsonResponse
     {
-        $data = $request->validate($this->lineRules() + [
-            'invoice.supplier_name' => ['required', 'string', 'max:255'],
-            'invoice.supplier_trn' => ['required', 'string', 'regex:/^\d{15}$/'],
-            'invoice.invoice_number' => ['required', 'string', 'max:64'],
-            'invoice.invoice_date' => ['nullable', 'date'],
-            'invoice.po_reference' => ['nullable', 'string', 'max:64'],
-            'invoice.notes' => ['nullable', 'string', 'max:2000'],
-            // Set by the BFF from the session; the plan's monthly limit is counted against it.
-            'user_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
-        ], [
-            'invoice.supplier_trn.regex' => 'الرقم الضريبي للمورد يجب أن يتكون من 15 رقماً.',
-        ]);
+        $data = $request->validate($this->invoiceRules(), $this->invoiceMessages());
 
         $header = $data['invoice'];
         $user = $this->limits->userOf($data['user_id'] ?? null);
-        // A duplicate is looked for only among this account's own invoices (its plan's team), so
-        // one organisation never learns what another has posted. The number is stored masked.
-        $account = $this->limits->accountIds($user);
-        $duplicate = PurchaseInvoice::query()
-            ->where('supplier_trn', $header['supplier_trn'])
-            ->where('invoice_number', $this->privacy->mask($header['invoice_number']))
-            ->when(
-                $account === [],
-                fn ($query) => $query->whereNull('user_id'),
-                fn ($query) => $query->whereIn('user_id', $account),
-            )
-            ->first(['reference', 'status']);
-        if ($duplicate) {
-            $message = match ($duplicate->status) {
-                PurchaseInvoice::STATUS_REJECTED => 'رفضت الإدارة هذه الفاتورة سابقاً.',
-                PurchaseInvoice::STATUS_PENDING_APPROVAL => 'هذه الفاتورة بانتظار اعتماد الإدارة.',
-                default => 'هذه الفاتورة مرحّلة مسبقاً.',
-            };
-
-            return response()->json(['message' => $message, 'reference' => $duplicate->reference], 409);
+        if ($conflict = $this->duplicate($header, $user)) {
+            return $conflict;
         }
 
         if ($refusal = $this->limits->invoiceRefusal($user)) {
             return response()->json(['message' => $refusal, 'limit' => 'invoices'], 403);
         }
 
+        return $this->save(new PurchaseInvoice, $header, $data['lines'], $user, 201);
+    }
+
+    /**
+     * The invoices this account sent, newest first, with their lines, for «الفواتير المرسلة».
+     * Without an account there is nothing to list.
+     */
+    public function mine(Request $request): JsonResponse
+    {
+        $data = $request->validate(['user_id' => ['sometimes', 'nullable', 'integer', 'min:1']]);
+        $user = $this->limits->userOf($data['user_id'] ?? null);
+        if (! $user) {
+            return response()->json(['invoices' => []]);
+        }
+
+        $invoices = PurchaseInvoice::with('lineItems')
+            ->where('user_id', $user->id)
+            ->latest('updated_at')
+            ->latest('id')
+            ->limit(self::MINE_LIMIT)
+            ->get();
+
+        return response()->json(['invoices' => $invoices->map(fn (PurchaseInvoice $invoice) => $this->summary($invoice))->values()]);
+    }
+
+    /** Takes a sent invoice back to edit it: out of the books and the approval queue until it is sent again. */
+    public function withdraw(Request $request, string $reference): JsonResponse
+    {
+        $invoice = $this->owned($request, $reference);
+        if (! $invoice) {
+            return $this->notFound();
+        }
+        $invoice->update([
+            'status' => PurchaseInvoice::STATUS_WITHDRAWN,
+            'escalation_status' => null,
+            'decided_at' => null,
+            'decision_note' => null,
+        ]);
+
+        return response()->json($this->summary($invoice->load('lineItems')));
+    }
+
+    /** Sends an edited invoice again under the same reference; it does not count again towards the monthly limit. */
+    public function resend(Request $request, string $reference): JsonResponse
+    {
+        $invoice = $this->owned($request, $reference);
+        if (! $invoice) {
+            return $this->notFound();
+        }
+        $data = $request->validate($this->invoiceRules(), $this->invoiceMessages());
+        if ($conflict = $this->duplicate($data['invoice'], $this->limits->userOf($data['user_id'] ?? null), $invoice->id)) {
+            return $conflict;
+        }
+
+        return $this->save($invoice, $data['invoice'], $data['lines'], $this->limits->userOf($data['user_id'] ?? null), 200);
+    }
+
+    /** Deletes a sent invoice from the account's list. It still counts towards this month's limit. */
+    public function destroy(Request $request, string $reference): JsonResponse
+    {
+        $invoice = $this->owned($request, $reference);
+        if (! $invoice) {
+            return $this->notFound();
+        }
+        $invoice->delete();
+
+        return response()->json(['deleted' => $reference]);
+    }
+
+    /**
+     * Writes the invoice, its lines and its ledger entries, then escalates it when it is over the
+     * threshold. Used for a new invoice and for one sent again after an edit.
+     *
+     * @param  array<string, mixed>  $header
+     * @param  list<array<string, mixed>>  $lines
+     */
+    private function save(PurchaseInvoice $invoice, array $header, array $lines, ?\App\Models\User $user, int $status): JsonResponse
+    {
         // Totals are always recomputed here; whatever the browser displayed is not trusted.
-        $totals = $this->calculator()->calculate($data['lines']);
+        $totals = $this->calculator()->calculate($lines);
         $escalate = $totals['decision'] === InvoiceCalculator::ESCALATE_WHATSAPP;
         $ledger = $this->ledgerEntries($totals);
 
-        $invoice = DB::transaction(function () use ($header, $totals, $escalate, $ledger, $user) {
-            $invoice = PurchaseInvoice::create([
+        $invoice = DB::transaction(function () use ($invoice, $header, $totals, $escalate, $ledger, $user) {
+            $resent = $invoice->exists;
+            $invoice->fill([
                 'supplier_name' => $this->privacy->mask($header['supplier_name']),
                 'supplier_trn' => $header['supplier_trn'],
                 'invoice_number' => $this->privacy->mask($header['invoice_number']),
@@ -102,11 +155,17 @@ class InvoiceAuditController extends Controller
                 'threshold_aed' => $totals['threshold_aed'],
                 'decision' => $totals['decision'],
                 'status' => $escalate ? PurchaseInvoice::STATUS_PENDING_APPROVAL : PurchaseInvoice::STATUS_POSTED,
+                'escalation_status' => null,
+                'decided_at' => null,
+                'decision_note' => null,
                 'ledger_entries' => $ledger,
                 'notes_masked' => isset($header['notes']) ? $this->privacy->mask($header['notes']) : null,
-            ]);
-            $invoice->forceFill(['user_id' => $user?->id, 'reference' => sprintf('NJM-%s-%06d', now()->format('Ymd'), $invoice->id)])->save();
+            ])->save();
+            if (! $resent) {
+                $invoice->forceFill(['user_id' => $user?->id, 'reference' => sprintf('NJM-%s-%06d', now()->format('Ymd'), $invoice->id)])->save();
+            }
 
+            $invoice->lineItems()->delete();
             foreach ($totals['lines'] as $position => $line) {
                 $invoice->lineItems()->create([
                     'position' => $position + 1,
@@ -132,7 +191,101 @@ class InvoiceAuditController extends Controller
             'escalation_status' => $invoice->escalation_status,
             'totals' => $totals,
             'ledger_entries' => $ledger,
-        ], 201);
+        ], $status);
+    }
+
+    /**
+     * A 409 when this supplier's invoice number is already on file (other than $except), or null.
+     * A duplicate is looked for only among this account's own invoices (its plan's team), so one
+     * organisation never learns what another has posted. The number is stored masked.
+     */
+    private function duplicate(array $header, ?\App\Models\User $user, ?int $except = null): ?JsonResponse
+    {
+        $account = $this->limits->accountIds($user);
+        $duplicate = PurchaseInvoice::query()
+            ->where('supplier_trn', $header['supplier_trn'])
+            ->where('invoice_number', $this->privacy->mask($header['invoice_number']))
+            ->when(
+                $account === [],
+                fn ($query) => $query->whereNull('user_id'),
+                fn ($query) => $query->whereIn('user_id', $account),
+            )
+            ->when($except, fn ($query) => $query->whereKeyNot($except))
+            ->first(['reference', 'status']);
+        if (! $duplicate) {
+            return null;
+        }
+        $message = match ($duplicate->status) {
+            PurchaseInvoice::STATUS_REJECTED => 'رفضت الإدارة هذه الفاتورة سابقاً.',
+            PurchaseInvoice::STATUS_PENDING_APPROVAL => 'هذه الفاتورة بانتظار اعتماد الإدارة.',
+            PurchaseInvoice::STATUS_WITHDRAWN => 'هذه الفاتورة مسحوبة للتعديل. عدّلها وأعد إرسالها من «الفواتير المرسلة».',
+            default => 'هذه الفاتورة مرحّلة مسبقاً.',
+        };
+
+        return response()->json(['message' => $message, 'reference' => $duplicate->reference], 409);
+    }
+
+    /** The account's own invoice by reference, or null: another account's invoice is never found. */
+    private function owned(Request $request, string $reference): ?PurchaseInvoice
+    {
+        $user = $this->limits->userOf($request->validate(['user_id' => ['sometimes', 'nullable', 'integer', 'min:1']])['user_id'] ?? null);
+
+        return $user ? PurchaseInvoice::where('reference', $reference)->where('user_id', $user->id)->first() : null;
+    }
+
+    private function notFound(): JsonResponse
+    {
+        return response()->json(['message' => 'لم نجد هذه الفاتورة في فواتيرك المرسلة.'], 404);
+    }
+
+    /** @return array<string, mixed> */
+    private function summary(PurchaseInvoice $invoice): array
+    {
+        return [
+            'reference' => $invoice->reference,
+            'status' => $invoice->status,
+            'decision' => $invoice->decision,
+            'escalation_status' => $invoice->escalation_status,
+            'decision_note' => $invoice->decision_note,
+            'supplier_name' => $invoice->supplier_name,
+            'supplier_trn' => $invoice->supplier_trn,
+            'invoice_number' => $invoice->invoice_number,
+            'invoice_date' => $invoice->invoice_date?->toDateString(),
+            'po_reference' => $invoice->po_reference,
+            'notes' => $invoice->notes_masked,
+            'subtotal' => (string) $invoice->subtotal,
+            'vat_total' => (string) $invoice->vat_total,
+            'grand_total' => (string) $invoice->grand_total,
+            'lines' => $invoice->lineItems->map(fn ($line) => [
+                'description' => $line->description,
+                'quantity' => (float) $line->quantity,
+                'unit_price' => (float) $line->unit_price,
+                'taxable' => (bool) $line->taxable,
+            ])->values(),
+            'sent_at' => $invoice->created_at?->toIso8601String(),
+            'updated_at' => $invoice->updated_at?->toIso8601String(),
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function invoiceRules(): array
+    {
+        return $this->lineRules() + [
+            'invoice.supplier_name' => ['required', 'string', 'max:255'],
+            'invoice.supplier_trn' => ['required', 'string', 'regex:/^\d{15}$/'],
+            'invoice.invoice_number' => ['required', 'string', 'max:64'],
+            'invoice.invoice_date' => ['nullable', 'date'],
+            'invoice.po_reference' => ['nullable', 'string', 'max:64'],
+            'invoice.notes' => ['nullable', 'string', 'max:2000'],
+            // Set by the BFF from the session; the plan's monthly limit is counted against it.
+            'user_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
+        ];
+    }
+
+    /** @return array<string, string> */
+    private function invoiceMessages(): array
+    {
+        return ['invoice.supplier_trn.regex' => 'الرقم الضريبي للمورد يجب أن يتكون من 15 رقماً.'];
     }
 
     /** @return array<string, list<string>> */

@@ -1,11 +1,12 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, CheckCircle2, ClipboardCheck, FileText, Loader2, Minus, Plus, Send, ShieldCheck, Trash2, Upload, X, XCircle } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, ClipboardCheck, FileText, Inbox, Loader2, Minus, PencilLine, Plus, Send, ShieldCheck, Trash2, Upload, X, XCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { DecisionGatePill } from '@/components/invoices/DecisionGatePill';
 import { InvoiceReviewDialog } from '@/components/invoices/InvoiceReviewDialog';
 import { InvoiceSteps } from '@/components/invoices/InvoiceSteps';
+import { SentInvoices } from '@/components/invoices/SentInvoices';
 import { NeuroButton, NeuroCard, NeuroInput, NeuroPill } from '@/components/neuromorphic/NeuroPrimitives';
 import { NajemBrandMark } from '@/components/branding/NajemBrandMark';
 import { findAgent } from '@/lib/agents/catalog';
@@ -15,7 +16,7 @@ import { DEFAULT_STEPS, normalizeSteps, protectInvoice, type StepId } from '@/li
 import type { OcrProgress } from '@/lib/invoices/ocr';
 import type { Locale } from '@/lib/i18n';
 import { useLocale, useT } from '@/lib/useT';
-import type { InvoiceHeader, PostLedgerResult } from '@/types/automation';
+import type { InvoiceHeader, PostLedgerResult, SentInvoice } from '@/types/automation';
 import { cn } from '@/lib/utils';
 
 const UPLOAD_ACCEPT = '.pdf,.csv,.txt,.png,.jpg,.jpeg,.webp';
@@ -91,6 +92,11 @@ export function InvoiceAuditSplitView() {
   const [seen, setSeen] = useState<string[]>([]);
   const [steps, setSteps] = useState<StepId[]>(DEFAULT_STEPS);
   const [reviewing, setReviewing] = useState(false);
+  // A withdrawn invoice loaded into the form: sending it again keeps its reference.
+  const [editing, setEditing] = useState<string | null>(null);
+  const [sentVersion, setSentVersion] = useState(0);
+  const [sentCount, setSentCount] = useState<number | null>(null);
+  const editorRef = useRef<HTMLDivElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const has = (id: StepId) => steps.includes(id);
 
@@ -123,9 +129,9 @@ export function InvoiceAuditSplitView() {
       auditInvoice(
         header,
         lines.map(l => ({ description: l.description, quantity: toNumber(l.quantity), unit_price: toNumber(l.unit_price), taxable: l.taxable })),
-        { stated, seen, ocr: Boolean(source?.ocr), locale },
+        { stated, seen: editing ? seen.filter(key => key !== invoiceKey(header)) : seen, ocr: Boolean(source?.ocr), locale },
       ),
-    [header, lines, stated, seen, source?.ocr, locale],
+    [header, lines, stated, seen, source?.ocr, locale, editing],
   );
 
   // What leaves the browser: masked by the privacy step when it is part of the procedure.
@@ -224,14 +230,39 @@ export function InvoiceAuditSplitView() {
     setHeader(previous => ({ ...previous, ...patch }));
   };
 
+  /** Puts a withdrawn invoice from «الفواتير المرسلة» into the form, to edit and send again. */
+  const loadForEdit = (invoice: SentInvoice) => {
+    setPosted(null);
+    setSource(null);
+    setStated(null);
+    setView('rebuilt');
+    setHeader({
+      supplier_name: invoice.supplier_name,
+      supplier_trn: invoice.supplier_trn,
+      invoice_number: invoice.invoice_number,
+      invoice_date: invoice.invoice_date ?? '',
+      po_reference: invoice.po_reference ?? '',
+      ...(invoice.notes ? { notes: invoice.notes } : {}),
+    });
+    setLines(
+      invoice.lines.length
+        ? invoice.lines.map((line, i) => ({ key: i + 1, description: line.description, quantity: String(line.quantity), unit_price: String(line.unit_price), taxable: line.taxable }))
+        : [{ key: 1, description: '', quantity: '1', unit_price: '0', taxable: true }],
+    );
+    setEditing(invoice.reference);
+    editorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  const showSent = () => document.getElementById('sent-invoices')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
   async function post() {
     if (!canPost) return;
     setPosting(true);
     try {
-      const response = await fetch('/api/invoices', {
-        method: 'POST',
+      const response = await fetch(editing ? `/api/invoices/${editing}` : '/api/invoices', {
+        method: editing ? 'PUT' : 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'post', invoice: outgoing.header, lines: outgoing.lines }),
+        body: JSON.stringify(editing ? { invoice: outgoing.header, lines: outgoing.lines } : { action: 'post', invoice: outgoing.header, lines: outgoing.lines }),
       });
       const body = await response.json().catch(() => null);
       if (!response.ok || !body) {
@@ -240,6 +271,9 @@ export function InvoiceAuditSplitView() {
       }
       setPosted(body);
       setReviewing(false);
+      const resent = Boolean(editing);
+      setEditing(null);
+      setSentVersion(v => v + 1);
       const key = invoiceKey(header);
       if (key) {
         try {
@@ -248,6 +282,7 @@ export function InvoiceAuditSplitView() {
           // Private mode: the duplicate check falls back to the server's unique reference.
         }
       }
+      if (resent) toast.success(t(`أُعيد إرسال الفاتورة ${body.reference}`, `Invoice ${body.reference} sent again`));
       if (body.status === 'posted') toast.success(t(`تم الترحيل إلى دفتر الأستاذ — المرجع ${body.reference}`, `Posted to the general ledger — reference ${body.reference}`));
       else
         toast.warning(
@@ -294,8 +329,23 @@ export function InvoiceAuditSplitView() {
         />
       )}
 
-      <NeuroCard className="flex min-w-0 flex-col gap-5" aria-label={t('محرر البنود', 'Line editor')}>
+      <div ref={editorRef} className="flex min-w-0 scroll-mt-24 flex-col">
+      <NeuroCard className="flex min-w-0 flex-1 flex-col gap-5" aria-label={t('محرر البنود', 'Line editor')}>
         <h2 className="text-base font-bold">{t('بيانات الفاتورة والبنود', 'Invoice details and lines')}</h2>
+
+        {editing && (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-accent/[0.08] px-3 py-2.5 text-sm" role="status">
+            <PencilLine className="h-4 w-4 shrink-0 text-accent" aria-hidden />
+            <span className="min-w-0 flex-1 leading-6">
+              {t('تعدّل الفاتورة المسحوبة ', 'Editing withdrawn invoice ')}
+              <span className="whitespace-nowrap font-mono text-xs" dir="ltr">{editing}</span>
+              {t('. أعد إرسالها لترجع إلى الدفتر أو إلى الاعتماد بالمرجع نفسه.', '. Send it again to return it to the books or to approval under the same reference.')}
+            </span>
+            <button type="button" onClick={() => setEditing(null)} className="text-xs text-mist underline underline-offset-4 hover:text-ink">
+              {t('أوقف التعديل', 'Stop editing')}
+            </button>
+          </div>
+        )}
 
         <div className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2">
           <Field label={t('اسم المورد', 'Supplier name')}>
@@ -397,9 +447,18 @@ export function InvoiceAuditSplitView() {
 
         <div className="flex flex-wrap items-center gap-3">
           <DecisionGatePill decision={totals.decision} thresholdAed={totals.threshold_aed} />
-          <NeuroButton tone="primary" onClick={() => (has('review') ? setReviewing(true) : post())} disabled={!canPost} className="ms-auto">
+          <NeuroButton onClick={showSent} className="ms-auto">
+            <Inbox className="h-4 w-4" aria-hidden />
+            {t('الفواتير المرسلة', 'Sent invoices')}
+            {sentCount ? <span className="tabular-nums text-mist">({sentCount})</span> : null}
+          </NeuroButton>
+          <NeuroButton tone="primary" onClick={() => (has('review') ? setReviewing(true) : post())} disabled={!canPost}>
             {posting ? <Loader2 className="h-4 w-4 animate-spin" /> : has('review') ? <ClipboardCheck className="h-4 w-4" /> : <Send className="h-4 w-4" />}
-            {has('review') ? t('مراجعة قبل الترحيل', 'Review before posting') : t('ترحيل إلى دفتر الأستاذ', 'Post to the general ledger')}
+            {has('review')
+              ? t('مراجعة قبل الترحيل', 'Review before posting')
+              : editing
+                ? t('أعد إرسال الفاتورة', 'Send the invoice again')
+                : t('ترحيل إلى دفتر الأستاذ', 'Post to the general ledger')}
           </NeuroButton>
         </div>
 
@@ -437,6 +496,7 @@ export function InvoiceAuditSplitView() {
           </NeuroCard>
         )}
       </NeuroCard>
+      </div>
 
       <NeuroCard className="flex min-w-0 flex-col gap-4" aria-label={t('معاينة المستند', 'Document preview')}>
         <div className="flex flex-wrap items-center gap-2">
@@ -590,6 +650,14 @@ export function InvoiceAuditSplitView() {
         </div>
         )}
       </NeuroCard>
+
+      <SentInvoices
+        version={sentVersion}
+        editing={editing}
+        onEdit={loadForEdit}
+        onDeleted={reference => editing === reference && setEditing(null)}
+        onCount={setSentCount}
+      />
     </div>
   );
 }
