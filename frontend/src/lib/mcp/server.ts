@@ -13,7 +13,7 @@ export const SUPPORTED_VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26', '20
 const SERVER = { name: 'najem', title: 'Najem AI — نجم', version: '1.0.0' };
 
 const INSTRUCTIONS =
-  'Najem (نجم) is a UAE business assistant with 189 specialist agents. ' +
+  'Najem (نجم) is a UAE business assistant with 196 specialist agents. ' +
   'Use najem_ask for questions about UAE business, tax, HR, legal, real estate and marketing, answered from the account\'s own organisation memory. ' +
   'Use najem_list_workflows, then najem_run_workflow to run one of the account\'s saved automations; najem_workflow_runs reads past results. ' +
   'A run whose amount is above the workflow\'s limit waits for approval: najem_list_pending_approvals lists them, and najem_approve_run or najem_reject_run decides one, ' +
@@ -124,7 +124,7 @@ export const TOOLS = [
   {
     name: 'najem_list_agents',
     title: 'Find Najem agents',
-    description: 'Searches Najem\'s 189 specialist agents by words (Arabic or English), such as "VAT" or "عقود".',
+    description: 'Searches Najem\'s 196 specialist agents by words (Arabic or English), such as "VAT" or "عقود".',
     inputSchema: {
       type: 'object',
       properties: { query: { type: 'string', maxLength: 200, description: 'Words to match; empty lists the first 25.' } },

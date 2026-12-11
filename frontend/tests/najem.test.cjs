@@ -16,15 +16,15 @@ const plain = value => JSON.parse(JSON.stringify(value));
 const LEGAL_PROMPT = 'أريد تدقيق عقد توريد تجاري وتجهيز صحيفة دعوى للمحكمة';
 const sha = file => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 
-test('catalog holds exactly 189 unique agents across the 5 companies', () => {
-  assert.equal(AGENTS_CATALOG.length, 189);
-  assert.equal(new Set(AGENTS_CATALOG.map(a => a.id)).size, 189);
+test('catalog holds exactly 196 unique agents across the 5 companies', () => {
+  assert.equal(AGENTS_CATALOG.length, 196);
+  assert.equal(new Set(AGENTS_CATALOG.map(a => a.id)).size, 196);
   assert.deepEqual(plain(COMPANIES.map(c => [c.id, c.domain, c.agent_count])), [
-    ['finance', 'Finance & Accounting', 50],
-    ['legal', 'Judicial, Legal & Compliance', 50],
+    ['finance', 'Finance & Accounting', 52],
+    ['legal', 'Judicial, Legal & Compliance', 54],
     ['operations', 'Operations & Execution', 49],
     ['marketing', 'Marketing & Advertising', 20],
-    ['real_estate', 'Real Estate & Property Management', 20],
+    ['real_estate', 'Real Estate & Property Management', 21],
   ]);
   for (const c of COMPANIES) assert.equal(AGENTS_CATALOG.filter(a => a.company === c.id).length, c.agent_count);
   for (const a of AGENTS_CATALOG) {

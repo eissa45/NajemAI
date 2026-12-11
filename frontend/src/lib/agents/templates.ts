@@ -194,9 +194,11 @@ const REAL_ESTATE: Scenario[] = [
   ['re-golden-visa', 'الإقامة الذهبية للمستثمر', 'تجهيز ملف الإقامة الذهبية لمستثمر عقاري مع تقييم عقاري للوحدة', ['RE-018', 'RE-010']],
   ['re-eviction', 'إخلاء لغرض البيع', 'إرسال إشعار إخلاء للمستأجر عبر الكاتب العدل قبل اثني عشر شهراً', ['RE-005', 'LGL-022']],
   ['re-portfolio', 'إحاطة المحفظة العقارية', 'إحاطة شهرية عن المحفظة العقارية تشمل نسبة الإشغال والوحدات الشاغرة', ['RE-020', 'RE-014']],
+  ['re-tokenisation', 'ترميز عقار بالملكية الجزئية', 'دراسة ترميز العقار بالملكية الجزئية كأصول رقمية ومراجعة الورقة البيضاء قبل الطرح', ['RE-021', 'LGL-051', 'LGL-054']],
 ];
 
 const LEGAL_MORE: Scenario[] = [
+  ['lgl-adgm-digital-securities', 'أوراق مالية رقمية في سوق أبوظبي العالمي', 'هيكلة إصدار أوراق مالية رقمية عبر شركة ذات غرض خاص والتحقق من قاعدة السفر لدى مزود خدمات الأصول الافتراضية', ['LGL-052', 'LGL-053']],
   ['lgl-doc-review', 'مراجعة مستند قبل التوقيع', 'مراجعة مستند pdf قبل التوقيع: استخراج النص وتدقيق عقد تجاري وتحديد التزامات تعاقدية', ['OPS-002', 'LGL-001', 'LGL-048']],
   ['lgl-nda-review', 'مراجعة اتفاقية سرية', 'مراجعة اتفاقية سرية مع شريك جديد وترجمة قانونية للنسخة الإنجليزية', ['LGL-035', 'LGL-043']],
   ['lgl-lease-review', 'مراجعة عقد إيجار مكتب', 'مراجعة عقد إيجار لمكتب تجاري واحتساب محاسبة الإيجار وفق ifrs 16', ['RE-001', 'FIN-032']],
@@ -225,6 +227,8 @@ const EMAIL: Scenario[] = [
 ];
 
 const FINANCE_MORE: Scenario[] = [
+  ['fin-digital-assets', 'محاسبة الأصول الرقمية وضريبتها', 'إعداد قيود العملات المشفرة في دفتر الأستاذ وحساب ضريبة الأصول الافتراضية في نهاية السنة', ['FIN-051']],
+  ['fin-digital-sukuk', 'المراجعة الشرعية للصكوك الرقمية', 'مراجعة التوافق الشرعي للرموز في إصدار صكوك رقمية', ['FIN-052']],
   ['fin-rent-income', 'إيراد الإيجارات الشهري', 'تحصيل الإيجار من كل مستأجر وترحيل الإيراد إلى دفتر الأستاذ', ['RE-003', 'FIN-009']],
   ['fin-marketing-budget', 'ميزانية التسويق والعائد', 'مقارنة الموازنة التسويقية بعائد الإعلان لكل حملة إعلانية', ['FIN-012', 'MKT-005', 'MKT-001']],
 ];
@@ -344,6 +348,10 @@ const SCENARIO_EN: Record<string, [title: string, prompt: string]> = {
   're-golden-visa': ['Investor golden visa', 'Prepare the golden visa file for a property investor with a valuation of the unit'],
   're-eviction': ['Eviction for sale', 'Send the tenant an eviction notice through the notary twelve months ahead'],
   're-portfolio': ['Property portfolio briefing', 'Monthly briefing on the property portfolio with occupancy and vacant units'],
+  're-tokenisation': ['Tokenising a property for fractional ownership', 'Study tokenising a property for fractional ownership as digital assets, and review the whitepaper before the offering'],
+  'lgl-adgm-digital-securities': ['Digital securities in ADGM', 'Structure a digital securities issue through a special purpose vehicle and check the Travel Rule with the virtual asset service provider'],
+  'fin-digital-assets': ['Digital asset accounting and tax', 'Post the crypto entries to the general ledger and work out the virtual asset tax at year end'],
+  'fin-digital-sukuk': ['Digital sukuk Sharia review', 'Review the Sharia compliance of tokens in a digital sukuk issue'],
 
   'lgl-doc-review': ['Review a document before signing', 'Review a PDF before signing: extract the text, check the commercial contract and list the obligations'],
   'lgl-nda-review': ['NDA review', 'Review an NDA with a new partner and get a legal translation of the English version'],

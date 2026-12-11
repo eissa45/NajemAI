@@ -23,8 +23,8 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   return {
     title: english ? { default: 'Najem AI', template: '%s · Najem' } : { default: 'نجم للذكاء الاصطناعي', template: '%s · نجم' },
     description: english
-      ? 'A UAE platform that coordinates 189 AI agents across finance, legal, operations, marketing and real estate: a workflow builder and purchase invoice audit.'
-      : 'منصة إماراتية لتنسيق 189 وكيلاً ذكياً في المالية والقانون والعمليات والتسويق والعقارات: منشئ سير العمل وتدقيق فواتير المشتريات.',
+      ? 'A UAE platform that coordinates 196 AI agents across finance, legal, operations, marketing and real estate: a workflow builder and purchase invoice audit.'
+      : 'منصة إماراتية لتنسيق 196 وكيلاً ذكياً في المالية والقانون والعمليات والتسويق والعقارات: منشئ سير العمل وتدقيق فواتير المشتريات.',
     icons: { icon: '/assets/branding/najem-mark.svg' },
     robots: { index: false, follow: false },
   };

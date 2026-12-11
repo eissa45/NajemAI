@@ -5,7 +5,7 @@ namespace App\Services;
 use RuntimeException;
 
 /**
- * The 189-agent registry of the five Najem companies.
+ * The 196-agent registry of the five Najem companies.
  *
  * The registry lives in resources/data/najem-agent-catalog.json, which the
  * Next.js app imports as well, so the server and the browser score prompts
@@ -14,7 +14,7 @@ use RuntimeException;
  */
 final class AgentCatalogService
 {
-    public const EXPECTED_AGENT_COUNT = 189;
+    public const EXPECTED_AGENT_COUNT = 196;
 
     /** @var array<string, mixed>|null */
     private ?array $catalog = null;

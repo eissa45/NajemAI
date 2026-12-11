@@ -38,7 +38,7 @@ class AdminApiTest extends TestCase
             ->assertJsonPath('workflows.count', 2)
             ->assertJsonPath('workflows.legal', 1)
             ->assertJsonPath('workflows.by_engine.ollama_local', 1)
-            ->assertJsonPath('system.catalog_agents', 189)
+            ->assertJsonPath('system.catalog_agents', 196)
             ->assertJsonPath('system.whatsapp_configured', false)
             ->assertJsonMissingPath('system.ollama');
 

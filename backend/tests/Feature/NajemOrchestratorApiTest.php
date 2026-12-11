@@ -17,22 +17,42 @@ class NajemOrchestratorApiTest extends TestCase
 
     private const LEGAL_PROMPT = 'أريد تدقيق عقد توريد تجاري وتجهيز صحيفة دعوى للمحكمة';
 
-    public function test_catalog_holds_189_agents_across_five_companies(): void
+    public function test_catalog_holds_196_agents_across_five_companies(): void
     {
         $catalog = app(AgentCatalogService::class);
 
-        $this->assertCount(189, $catalog->agents());
+        $this->assertCount(196, $catalog->agents());
         $this->assertSame(
-            ['finance' => 50, 'legal' => 50, 'operations' => 49, 'marketing' => 20, 'real_estate' => 20],
+            ['finance' => 52, 'legal' => 54, 'operations' => 49, 'marketing' => 20, 'real_estate' => 21],
             collect($catalog->companies())->pluck('agent_count', 'id')->all(),
         );
         $this->assertSame(
             ['Finance & Accounting', 'Judicial, Legal & Compliance', 'Operations & Execution', 'Marketing & Advertising', 'Real Estate & Property Management'],
             collect($catalog->companies())->pluck('domain')->all(),
         );
-        $this->assertCount(189, collect($catalog->agents())->pluck('id')->unique());
+        $this->assertCount(196, collect($catalog->agents())->pluck('id')->unique());
 
-        $this->getJson('/api/v1/orchestrator/catalog')->assertOk()->assertJsonPath('agent_count', 189);
+        $this->getJson('/api/v1/orchestrator/catalog')->assertOk()->assertJsonPath('agent_count', 196);
+    }
+
+    public function test_tokenisation_prompts_reach_the_digital_asset_agents(): void
+    {
+        $catalog = app(AgentCatalogService::class);
+        $ids = fn (string $prompt): array => array_column($catalog->select($prompt), 'id');
+
+        $this->assertContains('RE-021', $ids('أريد ترميز العقار في دبي وبيعه بالملكية الجزئية'));
+        $this->assertContains('LGL-051', $ids('ما الجهة التي تنظم ترميز الأصول والأصول الافتراضية؟'));
+        $this->assertContains('LGL-052', $ids('هيكلة إصدار أوراق مالية رقمية مع FSRA'));
+        $this->assertContains('LGL-053', $ids('متطلبات VARA وقاعدة السفر لمنصة عملات مشفرة'));
+        $this->assertContains('FIN-051', $ids('كيف أسجل قيود العملات المشفرة؟'));
+
+        // Each new agent brings the boundary of regulated advice with it, except the accountant.
+        $skills = array_column($catalog->skillsFor([$catalog->find('LGL-051')]), 'id');
+        $this->assertContains('regulated-advice-boundary', $skills);
+        $this->assertContains('uae-va-jurisdiction', $skills);
+
+        // Litigation in the ADGM courts is still routed to the litigation agent alone.
+        $this->assertNotContains('LGL-052', $ids('رفع دعوى أمام محاكم سوق أبوظبي'));
     }
 
     public function test_by_default_a_legal_prompt_is_marked_for_the_organisation_memory(): void

@@ -1,5 +1,5 @@
 /**
- * The 189-agent catalog of the five Najem companies.
+ * The 196-agent catalog of the five Najem companies.
  *
  * A copy of backend/resources/data/najem-agent-catalog.json, the file Laravel's
  * AgentCatalogService reads. Edit agents there and copy the file here;
@@ -14,7 +14,7 @@ export const AGENTS_CATALOG: Agent[] = NAJEM_CATALOG.agents;
 
 export const COMPANIES: Company[] = NAJEM_CATALOG.companies;
 
-export const EXPECTED_AGENT_COUNT = 189;
+export const EXPECTED_AGENT_COUNT = 196;
 
 export const SKILLS: Skill[] = NAJEM_CATALOG.skills;
 
