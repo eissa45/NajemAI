@@ -668,3 +668,13 @@ test('the public API and MCP ask accept a sensitive flag', () => {
   assert.match(server, /private: \{ type: 'boolean'/);
   assert.match(core, /private: sensitive/);
 });
+
+test('a Najem key is read as «Bearer nj_…», as a bare token (the xAI API) or from X-Najem-Key', () => {
+  const { keyFrom } = load('lib/connect/core.ts', { moduleMocks: { '@/lib/api/client': { backendRequest: async () => ({ ok: false }) } }, Headers });
+  const key = 'nj_' + 'a'.repeat(40);
+  assert.equal(keyFrom(new Headers({ authorization: `Bearer ${key}` })), key);
+  assert.equal(keyFrom(new Headers({ authorization: key })), key);
+  assert.equal(keyFrom(new Headers({ 'x-najem-key': key })), key);
+  assert.equal(keyFrom(new Headers({ authorization: 'Basic abc' })), null);
+  assert.equal(keyFrom(new Headers({ authorization: 'nj_short' })), null);
+});

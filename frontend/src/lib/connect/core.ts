@@ -14,7 +14,9 @@ const KEY = /^nj_[A-Za-z0-9]{40}$/;
 
 /** The key from `Authorization: Bearer nj_…` or `X-Najem-Key`, if it is shaped like one. */
 export function keyFrom(headers: Headers): string | null {
-  const bearer = headers.get('authorization')?.match(/^Bearer\s+(\S+)$/i)?.[1];
+  // «Bearer nj_…», or the bare key: some clients (the xAI API's mcp tool, for one) send the token as it is.
+  const authorization = headers.get('authorization')?.trim() ?? '';
+  const bearer = authorization.match(/^Bearer\s+(\S+)$/i)?.[1] ?? (KEY.test(authorization) ? authorization : undefined);
   const key = (bearer ?? headers.get('x-najem-key') ?? '').trim();
   return KEY.test(key) ? key : null;
 }
