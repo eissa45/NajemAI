@@ -42,7 +42,7 @@ class MediaJobsTest extends TestCase
             $this->assertSame('Bearer media-secret', $request->header('Authorization')[0]);
             $path = parse_url($request->url(), PHP_URL_PATH);
             if ($path === '/health') {
-                return Http::response(['engine' => 'real', 'ready' => $ready, 'capabilities' => ['video' => ['durations' => [2, 4, 5]]], 'models' => ['video' => ['name' => 'LTX-2.5 22B distilled']], 'gpu' => ['name' => 'RTX PRO 6000']]);
+                return Http::response(['engine' => 'real', 'ready' => $ready, 'capabilities' => ['video' => ['durations' => [5, 10, 30]]], 'models' => ['video' => ['name' => 'LTX-2.5 22B distilled']], 'gpu' => ['name' => 'RTX PRO 6000']]);
             }
             if ($path === '/jobs' && $request->method() === 'POST') {
                 $id = collect($request->data())->firstWhere('name', 'id')['contents'];
@@ -173,11 +173,11 @@ class MediaJobsTest extends TestCase
     {
         $this->fakeService();
         $user = User::factory()->create();
-        $video = ['kind' => 'video', 'aspect' => 'landscape', 'quality' => 'standard', 'duration' => 4, 'mode' => 'image'];
+        $video = ['kind' => 'video', 'aspect' => 'landscape', 'quality' => 'standard', 'duration' => 5, 'mode' => 'image'];
 
         $this->make($user, $video + ['idempotency_key' => 'press-0101'])->assertStatus(422);
         $upload = UploadedFile::fake()->image('still.png', 640, 360);
-        $this->make($user, $video + ['idempotency_key' => 'press-0102', 'image' => $upload])->assertCreated()->assertJson(['mode' => 'image', 'duration' => 4]);
+        $this->make($user, $video + ['idempotency_key' => 'press-0102', 'image' => $upload])->assertCreated()->assertJson(['mode' => 'image', 'duration' => 5]);
 
         // «تحويل إلى فيديو» from a finished image of the same account only.
         $image = $this->make($user, ['idempotency_key' => 'press-0103'])->json('id');
@@ -190,8 +190,11 @@ class MediaJobsTest extends TestCase
         $this->make($stranger, $video + ['idempotency_key' => 'press-0105', 'source_job' => $image])->assertStatus(422);
 
         // Sizes and durations outside what the installed model takes are refused.
-        $this->make($user, ['kind' => 'video', 'aspect' => 'landscape', 'quality' => 'ultra', 'duration' => 4, 'idempotency_key' => 'press-0106'])->assertStatus(422);
+        $this->make($user, ['kind' => 'video', 'aspect' => 'landscape', 'quality' => 'ultra', 'duration' => 5, 'idempotency_key' => 'press-0106'])->assertStatus(422);
         $this->make($user, ['kind' => 'video', 'aspect' => 'landscape', 'quality' => 'high', 'duration' => 9, 'idempotency_key' => 'press-0107'])->assertStatus(422);
+        // Never longer than 30 seconds, whatever the service offers.
+        $this->make($user, ['kind' => 'video', 'aspect' => 'landscape', 'quality' => 'standard', 'duration' => 31, 'idempotency_key' => 'press-0108'])
+            ->assertStatus(422)->assertJsonPath('errors.duration.0', 'أطول مدة للفيديو 30 ثانية.');
     }
 
     public function test_limits_and_readiness(): void
@@ -199,7 +202,7 @@ class MediaJobsTest extends TestCase
         $this->fakeService(ready: ['image' => true, 'video' => false]);
         config(['najem_media.max_active_per_user' => 1]);
         $user = User::factory()->create();
-        $this->make($user, ['kind' => 'video', 'aspect' => 'landscape', 'quality' => 'standard', 'duration' => 2, 'idempotency_key' => 'press-0201'])
+        $this->make($user, ['kind' => 'video', 'aspect' => 'landscape', 'quality' => 'standard', 'duration' => 5, 'idempotency_key' => 'press-0201'])
             ->assertStatus(503)->assertJson(['reason' => 'model_not_ready']);
         $this->make($user)->assertCreated();
         $this->make($user, ['idempotency_key' => 'press-0202'])->assertStatus(429);

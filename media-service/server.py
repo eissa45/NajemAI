@@ -37,13 +37,16 @@ LTX_ROOT = Path(os.environ.get("NAJEM_MEDIA_LTX", "/opt/najem-media/LTX-2"))
 # "real" runs the installed models; "fake" draws test patterns with ffmpeg so the plumbing can be
 # exercised on a machine without a GPU. Health reports which one is active.
 ENGINE = os.environ.get("NAJEM_MEDIA_ENGINE", "real")
-JOB_TIMEOUT = int(os.environ.get("NAJEM_MEDIA_JOB_TIMEOUT", "2400"))
+# "server": LTX-2.5 22B on a large GPU (install.sh). "local": LTX-Video 2B and a 4-bit Z-Image on an
+# 8 GB card, such as the owner's own computer (install-local.sh).
+PROFILE = os.environ.get("NAJEM_MEDIA_PROFILE", "server")
+JOB_TIMEOUT = int(os.environ.get("NAJEM_MEDIA_JOB_TIMEOUT", "10800" if PROFILE == "local" else "2400"))
 LTX_QUANTIZATION = os.environ.get("NAJEM_MEDIA_LTX_QUANTIZATION", "")  # e.g. fp8-cast on a 32 GB card
 LTX_OFFLOAD = os.environ.get("NAJEM_MEDIA_LTX_OFFLOAD", "none")
 MAX_INPUT_BYTES = 10 * 1024 * 1024
 
-LTX_VERSION = os.environ.get("NAJEM_MEDIA_LTX_VERSION", "LTX-2 v1.6.3")
-VIDEO_MODEL = "LTX-2.5 22B distilled"
+LTX_VERSION = os.environ.get("NAJEM_MEDIA_LTX_VERSION", "LTX-2 v1.6.3" if PROFILE == "server" else "diffusers")
+VIDEO_MODEL = "LTX-2.5 22B distilled" if PROFILE == "server" else "LTX-Video 2B 0.9.8 distilled"
 IMAGE_MODEL = "Z-Image-Turbo"
 
 LTX_FILES = {
@@ -53,7 +56,9 @@ LTX_FILES = {
     "audio_vae": "ltx-2.5/vae/ltx-2.5-audio-vae-bf16.safetensors",
     "upsampler": "ltx-2.5/latent_upscale_models/ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0.safetensors",
 }
-IMAGE_DIR = "z-image-turbo"
+IMAGE_DIR = "z-image-turbo" if PROFILE == "server" else "Z-Image-Turbo"
+LOCAL_VIDEO = {"checkpoint": "LTX-Video/ltxv-2b-0.9.8-distilled.safetensors", "base": "LTX-Video-0.9.5-base"}
+MAX_SECONDS = 30  # Najem never makes a longer clip
 
 # What the installed versions accept. Video sizes are final output sizes on LTX's 64-pixel grid
 # (the distilled pipeline renders at half size, then upsamples x2); frame counts are 8k+1 at 24 fps.
@@ -61,8 +66,15 @@ VIDEO_SIZES = {
     "landscape": {"standard": (576, 1024), "high": (1088, 1920)},
     "portrait": {"standard": (1024, 576), "high": (1920, 1088)},
     "square": {"standard": (768, 768), "high": (1024, 1024)},
+} if PROFILE == "server" else {
+    # LTX-Video 2B's native size, on its 32-pixel grid; what fits in 8 GB.
+    "landscape": {"standard": (512, 768)},
+    "portrait": {"standard": (768, 512)},
+    "square": {"standard": (640, 640)},
 }
-VIDEO_FRAMES = {2: 49, 4: 97, 5: 121}
+DURATIONS = [5, 10, 15, 20, 30]
+# One LTX-2 run makes up to 15 s (8k+1 frames); longer clips are made in parts and joined.
+PART_SECONDS = 15
 FRAME_RATE = 24
 # Z-Image works on a 16-pixel grid; these are its recommended sizes around one megapixel.
 IMAGE_SIZES = {"square": (1024, 1024), "landscape": (768, 1344), "portrait": (1344, 768)}
@@ -72,9 +84,10 @@ def capabilities() -> dict[str, Any]:
     return {
         "video": {
             "modes": ["text", "image"],
-            "durations": sorted(VIDEO_FRAMES),
+            "durations": DURATIONS,
+            "max_seconds": MAX_SECONDS,
             "aspects": list(VIDEO_SIZES),
-            "qualities": ["standard", "high"],
+            "qualities": sorted({q for qs in VIDEO_SIZES.values() for q in qs}, key=["standard", "high"].index),
             "sizes": {a: {q: {"height": h, "width": w} for q, (h, w) in qs.items()} for a, qs in VIDEO_SIZES.items()},
             "frame_rate": FRAME_RATE,
             "input_types": ["image/png", "image/jpeg", "image/webp"],
@@ -140,7 +153,24 @@ def offline_env() -> dict[str, str]:
     return env
 
 
-def video_command(params: dict[str, Any], input_path: str | None, output: Path) -> list[str]:
+def frames_for(seconds: int) -> int:
+    return (seconds * FRAME_RATE // 8) * 8 + 1
+
+
+def local_video_command(params: dict[str, Any], input_path: str | None, output: Path) -> list[str]:
+    height, width = VIDEO_SIZES[params["aspect"]][params["quality"]]
+    command = [
+        sys.executable, str(Path(__file__).with_name("run_video_local.py")),
+        "--checkpoint", str(MODELS / LOCAL_VIDEO["checkpoint"]), "--base", str(MODELS / LOCAL_VIDEO["base"]),
+        "--prompt", params["prompt"], "--seconds", str(params["duration"]),
+        "--height", str(height), "--width", str(width), "--seed", str(params["seed"]), "--output", str(output),
+    ]
+    if input_path:
+        command += ["--image", input_path]
+    return command
+
+
+def video_command(params: dict[str, Any], input_path: str | None, output: Path, seconds: int | None = None) -> list[str]:
     height, width = VIDEO_SIZES[params["aspect"]][params["quality"]]
     python = LTX_ROOT / ".venv" / "bin" / "python"
     command = [
@@ -150,7 +180,7 @@ def video_command(params: dict[str, Any], input_path: str | None, output: Path) 
         "--video-vae-path", str(MODELS / LTX_FILES["video_vae"]),
         "--audio-vae-path", str(MODELS / LTX_FILES["audio_vae"]),
         "--spatial-upsampler-path", str(MODELS / LTX_FILES["upsampler"]),
-        "--num-frames", str(VIDEO_FRAMES[params["duration"]]),
+        "--num-frames", str(frames_for(seconds or params["duration"])),
         "--frame-rate", str(FRAME_RATE),
         "--height", str(height),
         "--width", str(width),
@@ -176,7 +206,7 @@ def image_command(params: dict[str, Any], output: Path) -> list[str]:
         "--height", str(height), "--width", str(width),
         "--seed", str(params["seed"]),
         "--output", str(output),
-    ]
+    ] + (["--low-vram"] if PROFILE == "local" else [])
 
 
 def fake_command(kind: str, params: dict[str, Any], output: Path) -> list[str]:
@@ -200,20 +230,28 @@ def classify(stderr: str) -> str:
 def run(job: sqlite3.Row) -> None:
     params = json.loads(job["params"])
     output = DATA / "outputs" / (job["id"] + (".png" if job["kind"] == "image" else ".mp4"))
-    if ENGINE == "fake":
-        command = fake_command(job["kind"], params, output)
-    elif job["kind"] == "image":
-        command = image_command(params, output)
-    else:
-        command = video_command(params, job["input"], output)
-
     log = DATA / "outputs" / (job["id"] + ".log")
+    deadline = time.time() + JOB_TIMEOUT
     try:
         with open(log, "w", encoding="utf-8") as handle:
-            done = subprocess.run(command, cwd=str(LTX_ROOT) if LTX_ROOT.exists() else None, env=offline_env(),
-                                  stdout=handle, stderr=subprocess.STDOUT, timeout=JOB_TIMEOUT, check=False)
+            def step(command: list[str]) -> bool:
+                remaining = deadline - time.time()
+                if remaining <= 0:
+                    raise subprocess.TimeoutExpired(command, JOB_TIMEOUT)
+                done = subprocess.run(command, cwd=str(LTX_ROOT) if LTX_ROOT.exists() else None, env=offline_env(),
+                                      stdout=handle, stderr=subprocess.STDOUT, timeout=remaining, check=False)
+                return done.returncode == 0
+
+            if ENGINE == "fake":
+                ok = step(fake_command(job["kind"], params, output))
+            elif job["kind"] == "image":
+                ok = step(image_command(params, output))
+            elif PROFILE == "local":
+                ok = step(local_video_command(params, job["input"], output))  # makes and joins its own parts
+            else:
+                ok = server_video_in_parts(job["id"], params, job["input"], output, step)
         tail = log.read_text(encoding="utf-8", errors="replace")[-4000:]
-        if done.returncode != 0 or not output.exists() or output.stat().st_size == 0:
+        if not ok or not output.exists() or output.stat().st_size == 0:
             finish(job["id"], "failed", error=classify(tail))
         else:
             finish(job["id"], "done", output=str(output))
@@ -221,6 +259,38 @@ def run(job: sqlite3.Row) -> None:
         finish(job["id"], "failed", error="timeout")
     except Exception:  # noqa: BLE001 - any other failure is reported as a failed job, not a dead worker
         finish(job["id"], "failed", error="generation_failed")
+
+
+def server_video_in_parts(job_id: str, params: dict[str, Any], input_path: str | None, output: Path, step) -> bool:
+    """LTX-2 makes up to PART_SECONDS at once; a longer clip continues from each part's last frame."""
+    total = min(int(params["duration"]), MAX_SECONDS)
+    if total <= PART_SECONDS:
+        return step(video_command(params, input_path, output))
+    parts: list[Path] = []
+    start_image = input_path
+    left = total
+    index = 0
+    while left > 0:
+        seconds = min(PART_SECONDS, left)
+        part = DATA / "outputs" / f"{job_id}.part{index}.mp4"
+        if not step(video_command(params, start_image, part, seconds)):
+            return False
+        parts.append(part)
+        left -= seconds
+        if left > 0:
+            last = DATA / "outputs" / f"{job_id}.part{index}.png"
+            if not step(["ffmpeg", "-y", "-loglevel", "error", "-sseof", "-0.1", "-i", str(part), "-frames:v", "1", "-update", "1", str(last)]):
+                return False
+            start_image = str(last)
+        index += 1
+    listing = DATA / "outputs" / f"{job_id}.parts.txt"
+    listing.write_text("".join(f"file '{p}'\n" for p in parts), encoding="utf-8")
+    ok = step(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(listing),
+               "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", str(output)])
+    for leftover in DATA.joinpath("outputs").glob(f"{job_id}.part*"):
+        leftover.unlink(missing_ok=True)
+    listing.unlink(missing_ok=True)
+    return ok
 
 
 def finish(job_id: str, status: str, error: str | None = None, output: str | None = None) -> None:
@@ -257,7 +327,10 @@ def gpu() -> dict[str, Any] | None:
 def readiness() -> dict[str, bool]:
     if ENGINE == "fake":
         return {"video": shutil.which("ffmpeg") is not None, "image": shutil.which("ffmpeg") is not None}
-    video = all((MODELS / path).is_file() for path in LTX_FILES.values()) and (LTX_ROOT / ".venv" / "bin" / "python").exists()
+    if PROFILE == "local":
+        video = (MODELS / LOCAL_VIDEO["checkpoint"]).is_file() and (MODELS / LOCAL_VIDEO["base"] / "text_encoder" / "config.json").is_file()
+    else:
+        video = all((MODELS / path).is_file() for path in LTX_FILES.values()) and (LTX_ROOT / ".venv" / "bin" / "python").exists()
     image = (MODELS / IMAGE_DIR / "model_index.json").is_file()
     return {"video": video, "image": image}
 
@@ -286,6 +359,7 @@ def health() -> dict[str, Any]:
         active = c.execute("SELECT COUNT(*) FROM jobs WHERE status IN ('queued','running')").fetchone()[0]
     return {
         "engine": ENGINE,
+        "profile": PROFILE,
         "ready": readiness(),
         "models": {"video": {"name": VIDEO_MODEL, "code": LTX_VERSION}, "image": {"name": IMAGE_MODEL}},
         "gpu": gpu(),
@@ -303,9 +377,9 @@ def validated(kind: str, params: dict[str, Any], has_input: bool) -> dict[str, A
         if params.get("aspect") not in IMAGE_SIZES:
             raise HTTPException(status_code=422, detail="aspect")
         return {"prompt": prompt, "aspect": params["aspect"], "seed": seed}
-    if params.get("aspect") not in VIDEO_SIZES or params.get("quality") not in ("standard", "high"):
+    if params.get("aspect") not in VIDEO_SIZES or params.get("quality") not in VIDEO_SIZES[params["aspect"]]:
         raise HTTPException(status_code=422, detail="size")
-    if int(params.get("duration", 0)) not in VIDEO_FRAMES:
+    if int(params.get("duration", 0)) not in DURATIONS or int(params["duration"]) > MAX_SECONDS:
         raise HTTPException(status_code=422, detail="duration")
     if params.get("mode") == "image" and not has_input:
         raise HTTPException(status_code=422, detail="image")

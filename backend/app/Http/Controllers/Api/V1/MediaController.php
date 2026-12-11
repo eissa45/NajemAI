@@ -30,7 +30,10 @@ class MediaController extends Controller
 
     private const VIDEO_QUALITIES = ['standard', 'high'];
 
-    private const VIDEO_DURATIONS = [2, 4, 5];
+    // Seconds. Najem never makes a clip longer than 30 seconds; the service makes long ones in parts.
+    private const VIDEO_DURATIONS = [5, 10, 15, 20, 30];
+
+    private const VIDEO_MAX_SECONDS = 30;
 
     public function __construct(private readonly MediaService $media, private readonly PlanLimits $limits) {}
 
@@ -83,8 +86,8 @@ class MediaController extends Controller
             'kind' => ['required', Rule::in(['image', 'video'])],
             'prompt' => ['required', 'string', 'min:3', 'max:2000'],
             'aspect' => ['required', 'string'],
-            'quality' => ['required_if:kind,video', 'nullable', Rule::in(self::VIDEO_QUALITIES)],
-            'duration' => ['required_if:kind,video', 'nullable', 'integer', Rule::in(self::VIDEO_DURATIONS)],
+            'quality' => ['required_if:kind,video', 'nullable', 'string'],
+            'duration' => ['required_if:kind,video', 'nullable', 'integer', 'min:1', 'max:'.self::VIDEO_MAX_SECONDS],
             'mode' => ['nullable', Rule::in(['text', 'image'])],
             'idempotency_key' => ['required', 'string', 'regex:/^[A-Za-z0-9-]{8,64}$/'],
             'image' => ['nullable', 'file', 'max:'.config('najem_media.max_input_kb'), 'mimetypes:image/png,image/jpeg,image/webp'],
@@ -93,6 +96,7 @@ class MediaController extends Controller
             'prompt.required' => 'اكتب وصفاً لما تريد توليده.',
             'prompt.min' => 'الوصف قصير جداً.',
             'prompt.max' => 'الوصف أطول من 2000 حرف.',
+            'duration.max' => 'أطول مدة للفيديو 30 ثانية.',
             'image.max' => 'الحد الأقصى للصورة 10 ميغابايت.',
             'image.mimetypes' => 'الصور المقبولة: PNG وJPEG وWebP.',
         ]);
@@ -115,6 +119,16 @@ class MediaController extends Controller
         }
         if (! ($health['ready'][$kind] ?? false)) {
             return response()->json(['message' => 'النموذج غير جاهز على خادم التوليد بعد.', 'reason' => 'model_not_ready'], 503);
+        }
+        if ($kind === 'video') {
+            // Only what the installed model offers right now (from the service's own health report).
+            $offered = $health['capabilities']['video'] ?? [];
+            if (! in_array((int) $data['duration'], $offered['durations'] ?? self::VIDEO_DURATIONS, true)) {
+                throw ValidationException::withMessages(['duration' => 'اختر مدة من القائمة.']);
+            }
+            if (! in_array($data['quality'], $offered['qualities'] ?? self::VIDEO_QUALITIES, true)) {
+                throw ValidationException::withMessages(['quality' => 'اختر جودة من القائمة.']);
+            }
         }
         if ($refusal = $this->refusal($user, $kind)) {
             return response()->json(['message' => $refusal, 'reason' => 'limit'], 429);

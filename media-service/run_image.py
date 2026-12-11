@@ -21,10 +21,22 @@ def main() -> None:
     parser.add_argument("--width", type=int, required=True)
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--output", required=True)
+    parser.add_argument("--low-vram", action="store_true", help="8 GB cards: 4-bit weights, parts moved to the GPU in turn")
     args = parser.parse_args()
 
-    pipe = ZImagePipeline.from_pretrained(args.model, torch_dtype=torch.bfloat16, local_files_only=True)
-    pipe.to("cuda")
+    if args.low_vram:
+        from diffusers.quantizers import PipelineQuantizationConfig
+
+        quant = PipelineQuantizationConfig(
+            quant_backend="bitsandbytes_4bit",
+            quant_kwargs={"load_in_4bit": True, "bnb_4bit_quant_type": "nf4", "bnb_4bit_compute_dtype": torch.bfloat16},
+            components_to_quantize=["transformer", "text_encoder"],
+        )
+        pipe = ZImagePipeline.from_pretrained(args.model, torch_dtype=torch.bfloat16, local_files_only=True, quantization_config=quant)
+        pipe.enable_model_cpu_offload()
+    else:
+        pipe = ZImagePipeline.from_pretrained(args.model, torch_dtype=torch.bfloat16, local_files_only=True)
+        pipe.to("cuda")
     image = pipe(
         prompt=args.prompt,
         height=args.height,

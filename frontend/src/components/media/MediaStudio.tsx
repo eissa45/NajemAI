@@ -50,6 +50,9 @@ const minutes = (from: string | null, to: string | null, en: boolean) => {
   return en ? `${m}:${String(s).padStart(2, '0')}` : `${m}:${String(s).padStart(2, '0')}`;
 };
 
+/** Arabic counting: 3 to 10 take the plural (ثوانٍ), 11 and above the singular (ثانية). */
+const secondsAr = (n: number) => `${n} ${n >= 3 && n <= 10 ? 'ثوانٍ' : 'ثانية'}`;
+
 const newKey = () => (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `k${Date.now()}${Math.random().toString(16).slice(2)}`);
 
 /**
@@ -242,7 +245,7 @@ export function MediaStudio({ kind, fromJob }: { kind: MediaKind; fromJob?: stri
               <label className="flex flex-col gap-2 text-sm">
                 <span className="font-semibold">{t('المدة', 'Length')}</span>
                 <select value={duration} onChange={event => setDuration(Number(event.target.value))} className="min-h-10 rounded-[14px] bg-night/60 px-3 text-ink shadow-well focus:outline-none focus-visible:ring-2 focus-visible:ring-accent">
-                  {(caps?.video.durations ?? []).map(option => <option key={option} value={option}>{t(`${option} ثوانٍ`, `${option} seconds`)}</option>)}
+                  {(caps?.video.durations ?? []).map(option => <option key={option} value={option}>{t(secondsAr(option), `${option} seconds`)}</option>)}
                 </select>
               </label>
             </>
@@ -283,7 +286,7 @@ export function MediaStudio({ kind, fromJob }: { kind: MediaKind; fromJob?: stri
                 </div>
                 <p className="line-clamp-3 text-sm leading-7" dir="auto">{job.prompt}</p>
                 <p className="text-xs text-mist">
-                  {[t(...(ASPECT[job.aspect ?? ''] ?? ['', ''])), job.quality ? t(...(QUALITY[job.quality] ?? ['', ''])) : '', job.duration ? t(`${job.duration} ثوانٍ`, `${job.duration} s`) : '', job.mode === 'image' ? t('من صورة', 'from an image') : '']
+                  {[t(...(ASPECT[job.aspect ?? ''] ?? ['', ''])), job.quality ? t(...(QUALITY[job.quality] ?? ['', ''])) : '', job.duration ? t(secondsAr(job.duration), `${job.duration} s`) : '', job.mode === 'image' ? t('من صورة', 'from an image') : '']
                     .filter(Boolean).join(t('، ', ', '))}
                 </p>
 
