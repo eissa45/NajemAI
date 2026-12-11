@@ -88,10 +88,11 @@ export async function workflowRuns(actor: Actor, id: number): Promise<Outcome> {
 
 export const DEPTHS = ['low', 'medium', 'high'] as const;
 
-export async function ask(actor: Actor, question: string, depth: (typeof DEPTHS)[number] = 'medium'): Promise<Outcome> {
-  const result = await backendRequest<{ answer: string; agents: { name: string }[]; sources: { name: string }[]; legal_context: boolean }>('chat', {
+/** `sensitive` keeps the question on Najem's server: no cloud model sees it. */
+export async function ask(actor: Actor, question: string, depth: (typeof DEPTHS)[number] = 'medium', sensitive = false): Promise<Outcome> {
+  const result = await backendRequest<{ answer: string; agents: { name: string }[]; sources: { name: string }[]; legal_context: boolean; private?: boolean }>('chat', {
     method: 'POST',
-    body: { messages: [{ role: 'user', content: question.slice(0, 20000) }], attachments: [], depth, mode: 'chat', provider: 'auto', user_id: actor.user_id },
+    body: { messages: [{ role: 'user', content: question.slice(0, 20000) }], attachments: [], depth, mode: 'chat', provider: 'auto', private: sensitive, user_id: actor.user_id },
     timeoutMs: 280_000,
   });
   return outcome(result, data => ({
@@ -99,6 +100,7 @@ export async function ask(actor: Actor, question: string, depth: (typeof DEPTHS)
     agents: data.agents.map(a => a.name),
     sources: data.sources.map(s => s.name),
     legal_context: data.legal_context,
+    private: data.private === true,
   }));
 }
 

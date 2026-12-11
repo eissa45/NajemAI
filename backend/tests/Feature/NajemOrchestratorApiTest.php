@@ -106,7 +106,9 @@ class NajemOrchestratorApiTest extends TestCase
         $this->assertSame('784-****-*******-3', $guard->mask('784198576543213'));
         $this->assertSame('IBAN AE** *** **** **** **** ***.', $guard->mask('IBAN AE070331234567890123456.'));
         $this->assertSame('AE** *** **** **** **** ***', $guard->mask('AE07 0331 2345 6789 0123 456'));
-        $this->assertSame('Phone 0501234567', $guard->mask('Phone 0501234567'));
+        // A UAE mobile is masked as a mobile, never mistaken for an ID; a landline stays as it is.
+        $this->assertSame('Phone +971 5* *** **67', $guard->mask('Phone 0501234567'));
+        $this->assertSame('Office 0401234567', $guard->mask('Office 0401234567'));
     }
 
     public function test_recalculation_auto_passes_at_45000_and_escalates_at_55000(): void

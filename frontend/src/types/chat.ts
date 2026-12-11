@@ -94,6 +94,8 @@ export interface ChatReply {
   mode: ChatMode;
   legal_context: boolean;
   masked: boolean;
+  /** The user marked the question «حساس»: only Najem's own server answered it. */
+  private?: boolean;
   agents: { id: string; name: string; company: string | null }[];
   sources: { name: string; excerpt: string }[];
   latency_ms: number;

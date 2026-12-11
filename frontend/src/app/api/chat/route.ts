@@ -39,6 +39,7 @@ export async function POST(req: NextRequest) {
       depth: pick(body.depth, DEPTHS, 'medium'),
       mode: pick(body.mode, CHAT_MODES, 'chat'),
       provider: pick(body.provider, CHAT_PROVIDERS, 'auto'),
+      private: body.private === true,
       user_id: (await currentUser())?.id,
     },
     // Several providers may be tried in turn at the deepest level.

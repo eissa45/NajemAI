@@ -648,3 +648,23 @@ test('the public API is described by an OpenAPI file with a bearer key', () => {
   const ids = Object.values(spec.paths).flatMap(item => Object.values(item).map(op => op.operationId));
   assert.equal(new Set(ids).size, ids.length);
 });
+
+test('browser masking hides cards, UAE mobiles and emails like the server, and keeps TRNs', () => {
+  const { maskSensitive } = load('lib/privacy/mask.ts');
+  assert.equal(maskSensitive('Card 4111 1111 1111 1111 ok'), 'Card **** **** **** 1111 ok');
+  assert.equal(maskSensitive('Ref 4111 1111 1111 1112'), 'Ref 4111 1111 1111 1112'); // fails the Luhn check
+  assert.equal(maskSensitive('Phone 0501234567'), 'Phone +971 5* *** **67');
+  assert.equal(maskSensitive('Mobile +971 55 123 4589'), 'Mobile +971 5* *** **89');
+  assert.equal(maskSensitive('Office 0401234567'), 'Office 0401234567');
+  assert.equal(maskSensitive('Mail ahmed.ali@example.ae now'), 'Mail a***@example.ae now');
+  assert.equal(maskSensitive('TRN 100123456700003'), 'TRN 100123456700003');
+  assert.equal(maskSensitive('ID 784-1985-7654321-3'), 'ID 784-****-*******-3');
+  assert.equal(maskSensitive('IBAN AE070331234567890123456'), 'IBAN AE** *** **** **** **** ***');
+});
+
+test('the public API and MCP ask accept a sensitive flag', () => {
+  const server = fs.readFileSync(at('src', 'lib', 'mcp', 'server.ts'), 'utf8');
+  const core = fs.readFileSync(at('src', 'lib', 'connect', 'core.ts'), 'utf8');
+  assert.match(server, /private: \{ type: 'boolean'/);
+  assert.match(core, /private: sensitive/);
+});
