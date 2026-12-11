@@ -8,6 +8,7 @@ use App\Models\PurchaseInvoice;
 use App\Services\AgentCatalogService;
 use App\Services\PrivacyGuardService;
 use App\Services\WhatsAppEscalationService;
+use App\Services\ZohoBooks;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -31,6 +32,7 @@ class AdminController extends Controller
         private readonly AgentCatalogService $catalog,
         private readonly PrivacyGuardService $privacy,
         private readonly WhatsAppEscalationService $whatsapp,
+        private readonly ZohoBooks $zoho,
     ) {}
 
     public function overview(): JsonResponse
@@ -188,6 +190,8 @@ class AdminController extends Controller
         if (! $invoice) {
             return response()->json(['message' => 'تم البت في هذه الفاتورة مسبقاً.'], 409);
         }
+        // An approved invoice joins the books, so it goes to the account's Zoho Books too.
+        $this->zoho->push($invoice);
 
         return response()->json($this->invoiceRow($invoice));
     }

@@ -190,6 +190,9 @@ export interface SentInvoice {
   vat_total: string;
   grand_total: string;
   lines: { description: string; quantity: number; unit_price: number; taxable: boolean }[];
+  /** The copy in the account's Zoho Books: null when the account is not linked. */
+  zoho_status?: 'pushed' | 'failed' | 'removed' | null;
+  zoho_error?: string | null;
   sent_at: string | null;
   updated_at: string | null;
 }

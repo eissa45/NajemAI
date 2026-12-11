@@ -8,6 +8,7 @@ use App\Services\InvoiceCalculator;
 use App\Services\PlanLimits;
 use App\Services\PrivacyGuardService;
 use App\Services\WhatsAppEscalationService;
+use App\Services\ZohoBooks;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -29,6 +30,7 @@ class InvoiceAuditController extends Controller
         private readonly PrivacyGuardService $privacy,
         private readonly WhatsAppEscalationService $whatsapp,
         private readonly PlanLimits $limits,
+        private readonly ZohoBooks $zoho,
     ) {}
 
     public function recalculate(Request $request): JsonResponse
@@ -95,6 +97,8 @@ class InvoiceAuditController extends Controller
             'decided_at' => null,
             'decision_note' => null,
         ]);
+        // Out of Najem's books, so out of Zoho Books too; the edited copy is sent again on resend.
+        $this->zoho->remove($invoice);
 
         return response()->json($this->summary($invoice->load('lineItems')));
     }
@@ -110,8 +114,28 @@ class InvoiceAuditController extends Controller
         if ($conflict = $this->duplicate($data['invoice'], $this->limits->userOf($data['user_id'] ?? null), $invoice->id)) {
             return $conflict;
         }
+        // A changed invoice replaces its old journal in Zoho Books rather than adding a second one.
+        $this->zoho->remove($invoice);
 
         return $this->save($invoice, $data['invoice'], $data['lines'], $this->limits->userOf($data['user_id'] ?? null), 200);
+    }
+
+    /** Sends a posted invoice to Zoho Books now: a retry after a failure, or when automatic sending is off. */
+    public function pushToZoho(Request $request, string $reference): JsonResponse
+    {
+        $invoice = $this->owned($request, $reference);
+        if (! $invoice) {
+            return $this->notFound();
+        }
+        if ($invoice->status !== PurchaseInvoice::STATUS_POSTED) {
+            return response()->json(['message' => 'تُرسل إلى Zoho Books الفواتير المرحّلة فقط.'], 422);
+        }
+        if (! $this->zoho->connectionFor($this->limits->userOf($invoice->user_id))?->ready()) {
+            return response()->json(['message' => 'اربط Zoho Books واختر المنشأة والحسابات أولاً من «طريقة ربط نجم».'], 422);
+        }
+        $this->zoho->push($invoice, force: true);
+
+        return response()->json($this->summary($invoice->load('lineItems')));
     }
 
     /** Deletes a sent invoice from the account's list. It still counts towards this month's limit. */
@@ -183,6 +207,8 @@ class InvoiceAuditController extends Controller
                 ? $this->whatsapp->escalate($invoice)
                 : WhatsAppEscalationService::NOT_CONFIGURED]);
         }
+        // A copy to Zoho Books when the account is connected; also after the commit, never rolling back.
+        $this->zoho->push($invoice);
 
         return response()->json([
             'reference' => $invoice->reference,
@@ -191,6 +217,8 @@ class InvoiceAuditController extends Controller
             'escalation_status' => $invoice->escalation_status,
             'totals' => $totals,
             'ledger_entries' => $ledger,
+            'zoho_status' => $invoice->zoho_status,
+            'zoho_error' => $invoice->zoho_error,
         ], $status);
     }
 
@@ -262,6 +290,8 @@ class InvoiceAuditController extends Controller
                 'unit_price' => (float) $line->unit_price,
                 'taxable' => (bool) $line->taxable,
             ])->values(),
+            'zoho_status' => $invoice->zoho_status,
+            'zoho_error' => $invoice->zoho_error,
             'sent_at' => $invoice->created_at?->toIso8601String(),
             'updated_at' => $invoice->updated_at?->toIso8601String(),
         ];

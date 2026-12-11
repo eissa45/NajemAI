@@ -118,6 +118,11 @@ function Arabic() {
           إذا فُعّلت تنبيهات الاعتماد عبر واتساب، تُرسَل إلى رقم المسؤول رسالة فيها مرجع الفاتورة واسم المورّد مخفياً
           جزئياً والإجمالي فقط، دون الرقم الضريبي أو الحساب المصرفي أو البنود.
         </p>
+        <p>
+          إذا ربطت حسابك بـ Zoho Books، يُرسل نجم إليه كل فاتورة مرحّلة قيدَ يومية فيه التاريخ ومرجع نجم واسم المورّد
+          ورقم الفاتورة والمبالغ والحسابات التي اخترتها، دون الرقم الضريبي أو البنود. نحفظ صلاحية الربط مشفّرة على خادمنا،
+          وتُسحب من Zoho حين تفصل الربط. ما يصل إلى Zoho يخضع لسياسة الخصوصية لديه.
+        </p>
       </Section>
 
       <Section title="ملفات تعريف الارتباط">
@@ -260,6 +265,12 @@ function English() {
           If approval alerts on WhatsApp are turned on, the contact person’s number receives a message with only the invoice
           reference, the supplier’s name partly masked, and the total, without the tax registration number, bank account or line
           items.
+        </p>
+        <p>
+          If you link your account to Zoho Books, Najem sends it each posted invoice as a journal with the date, Najem’s
+          reference, the supplier’s name, the invoice number, the amounts and the accounts you chose, without the tax
+          registration number or line items. The permission is kept encrypted on our server and withdrawn from Zoho when you
+          disconnect. What reaches Zoho is governed by Zoho’s own privacy policy.
         </p>
       </Section>
 

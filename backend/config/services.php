@@ -35,4 +35,13 @@ return [
         ],
     ],
 
+    // Zoho Books: a server-side OAuth client (Zoho API Console, "Server-based Applications", with
+    // multi-DC enabled). Its secret never reaches the browser. The redirect URI is the BFF route
+    // /api/integrations/zoho/callback and must match the one registered with Zoho exactly.
+    'zoho_books' => [
+        'client_id' => env('ZOHO_BOOKS_CLIENT_ID'),
+        'client_secret' => env('ZOHO_BOOKS_CLIENT_SECRET'),
+        'redirect_uri' => env('ZOHO_BOOKS_REDIRECT_URI', 'https://najemai.ae/api/integrations/zoho/callback'),
+    ],
+
 ];

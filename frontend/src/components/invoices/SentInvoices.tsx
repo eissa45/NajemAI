@@ -82,6 +82,40 @@ export function SentInvoices({ version, editing, onEdit, onDeleted, onCount }: P
     }
   }
 
+  async function pushToZoho(reference: string) {
+    setBusy(reference);
+    try {
+      const response = await fetch(`/api/invoices/${reference}/zoho`, { method: 'POST' });
+      const body = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(typeof body?.error === 'string' ? body.error : t('تعذر الإرسال إلى Zoho Books.', 'Could not send to Zoho Books.'));
+      if (body?.zoho_status === 'pushed') toast.success(t(`وصلت الفاتورة ${reference} إلى Zoho Books.`, `Invoice ${reference} reached Zoho Books.`));
+      else toast.error(body?.zoho_error || t('تعذر الإرسال إلى Zoho Books.', 'Could not send to Zoho Books.'));
+      await load();
+    } catch (failure) {
+      toast.error(failure instanceof Error ? failure.message : t('تعذر الإرسال إلى Zoho Books.', 'Could not send to Zoho Books.'));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  /** Where the invoice stands in Zoho Books, for linked accounts only. */
+  const zoho = (invoice: SentInvoice) => {
+    if (invoice.zoho_status === 'pushed') {
+      return <span className="block text-xs text-emerald-300">{t('في Zoho Books', 'In Zoho Books')}</span>;
+    }
+    if (invoice.zoho_status !== 'failed') return null;
+    return (
+      <span className="flex flex-col items-start gap-1 text-xs text-red-300">
+        <span className="max-w-[16rem] whitespace-normal leading-5">{invoice.zoho_error || t('لم تصل إلى Zoho Books.', 'Did not reach Zoho Books.')}</span>
+        {invoice.status === 'posted' && (
+          <button type="button" onClick={() => void pushToZoho(invoice.reference)} disabled={busy === invoice.reference} className="text-accent underline underline-offset-4 hover:no-underline disabled:opacity-50">
+            {t('أعد الإرسال إلى Zoho', 'Send to Zoho again')}
+          </button>
+        )}
+      </span>
+    );
+  };
+
   async function remove(reference: string) {
     setBusy(reference);
     try {
@@ -190,6 +224,7 @@ export function SentInvoices({ version, editing, onEdit, onDeleted, onCount }: P
                   <NeuroPill tone={status.tone} className="me-auto">{english ? status.en : status.ar}</NeuroPill>
                   {actions(invoice)}
                 </div>
+                {zoho(invoice)}
               </li>
             );
           })}
@@ -237,6 +272,7 @@ export function SentInvoices({ version, editing, onEdit, onDeleted, onCount }: P
                     <td className="whitespace-nowrap px-2">
                       <NeuroPill tone={status.tone}>{english ? status.en : status.ar}</NeuroPill>
                       {current && <span className="mt-1 block text-xs text-accent">{t('في النموذج الآن', 'In the form now')}</span>}
+                      <span className="mt-1 block">{zoho(invoice)}</span>
                     </td>
                     <td className="px-2">{actions(invoice)}</td>
                   </tr>

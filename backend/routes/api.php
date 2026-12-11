@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\V1\ApprovalController;
 use App\Http\Controllers\Api\V1\ChannelTestController;
 use App\Http\Controllers\Api\V1\ConnectController;
 use App\Http\Controllers\Api\V1\WorkflowController;
+use App\Http\Controllers\Api\V1\ZohoBooksController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\ProviderKeyController;
 use App\Http\Controllers\Api\V1\ChatController;
@@ -44,6 +45,7 @@ Route::prefix('v1')
         Route::post('invoices/{reference}/withdraw', [InvoiceAuditController::class, 'withdraw'])->where('reference', 'NJM-\d{8}-\d{6}')->name('invoices.withdraw');
         Route::put('invoices/{reference}', [InvoiceAuditController::class, 'resend'])->where('reference', 'NJM-\d{8}-\d{6}')->name('invoices.resend');
         Route::delete('invoices/{reference}', [InvoiceAuditController::class, 'destroy'])->where('reference', 'NJM-\d{8}-\d{6}')->name('invoices.destroy');
+        Route::post('invoices/{reference}/zoho', [InvoiceAuditController::class, 'pushToZoho'])->where('reference', 'NJM-\d{8}-\d{6}')->middleware('throttle:20,1')->name('invoices.zoho');
 
         // Administrator dashboard; the BFF checks the admin session before forwarding.
         Route::prefix('admin')->name('admin.')->group(function () {
@@ -112,6 +114,13 @@ Route::prefix('v1')
             Route::put('webhook', [ConnectController::class, 'updateWebhook'])->name('webhook.update');
             Route::post('webhook/secret', [ConnectController::class, 'rotateSecret'])->name('webhook.secret');
             Route::post('webhook/test', [ConnectController::class, 'testWebhook'])->name('webhook.test');
+            // Zoho Books: consent, the organisation and the accounts Najem's entries go to.
+            Route::get('zoho', [ZohoBooksController::class, 'show'])->name('zoho.show');
+            Route::post('zoho/start', [ZohoBooksController::class, 'start'])->name('zoho.start');
+            Route::post('zoho/callback', [ZohoBooksController::class, 'callback'])->middleware('throttle:10,1')->name('zoho.callback');
+            Route::get('zoho/options', [ZohoBooksController::class, 'options'])->name('zoho.options');
+            Route::put('zoho', [ZohoBooksController::class, 'update'])->name('zoho.update');
+            Route::delete('zoho', [ZohoBooksController::class, 'destroy'])->name('zoho.destroy');
         });
         // Which account an API key belongs to; the BFF asks before every public API or MCP call.
         Route::post('connect/resolve', [ConnectController::class, 'resolve'])->name('connect.resolve');

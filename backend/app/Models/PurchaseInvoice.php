@@ -23,6 +23,7 @@ class PurchaseInvoice extends Model
         'reference', 'supplier_name', 'supplier_trn', 'invoice_number', 'invoice_date', 'po_reference', 'currency',
         'subtotal', 'vat_total', 'grand_total', 'threshold_aed', 'decision', 'status', 'escalation_status',
         'ledger_entries', 'notes_masked', 'decided_at', 'decision_note',
+        'zoho_status', 'zoho_journal_id', 'zoho_error', 'zoho_pushed_at',
     ];
 
     protected function casts(): array
@@ -35,6 +36,7 @@ class PurchaseInvoice extends Model
             'threshold_aed' => 'integer',
             'ledger_entries' => 'array',
             'decided_at' => 'datetime',
+            'zoho_pushed_at' => 'datetime',
         ];
     }
 
