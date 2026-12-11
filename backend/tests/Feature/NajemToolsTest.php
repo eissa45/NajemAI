@@ -73,6 +73,35 @@ class NajemToolsTest extends TestCase
         $this->assertSame('start_date must be YYYY-MM-DD', $this->tools()->call('date_add_days', ['start_date' => '', 'days' => 3])['error']);
     }
 
+    public function test_a_tax_period_the_person_never_stated_is_not_used(): void
+    {
+        $asked = fn (string $question) => $this->tools()->heard($question);
+
+        // The model made up a period: it is dropped, and the result says none was stated.
+        $plain = $asked('شركة أرباحها الخاضعة للضريبة 1,200,000 درهم، كم ضريبة الشركات عليها؟')
+            ->call('uae_corporate_tax', ['taxable_income' => 1200000, 'revenue' => 0, 'small_business_relief' => false, 'period_end' => '2025-12-31']);
+        $this->assertSame('74250.00', $plain['tax_aed']);
+        $this->assertSame('not stated', $plain['period_end']);
+        $this->assertArrayHasKey('period_end_ignored', $plain);
+
+        // A made-up later period must not take the relief away, and the condition is spelt out.
+        $relief = $asked('إيراداتنا 2,500,000 وأرباحنا 900,000، هل نستفيد من إعفاء الأعمال الصغيرة؟')
+            ->call('uae_corporate_tax', ['taxable_income' => 900000, 'revenue' => 2500000, 'small_business_relief' => true, 'period_end' => '2027-12-31']);
+        $this->assertTrue($relief['small_business_relief']);
+        $this->assertSame('not stated', $relief['period_end']);
+        $this->assertStringContainsString('31 December 2026', $relief['note']);
+
+        // A period the person wrote is used, in Western or Arabic-Indic digits.
+        foreach (['الفترة تنتهي 31 ديسمبر 2027', 'الفترة تنتهي ٣١ ديسمبر ٢٠٢٧'] as $question) {
+            $late = $asked($question)->call('uae_corporate_tax', ['taxable_income' => 900000, 'revenue' => 2500000, 'small_business_relief' => true, 'period_end' => '2027-12-31']);
+            $this->assertFalse($late['small_business_relief']);
+            $this->assertSame('2027-12-31', $late['period_end']);
+        }
+
+        // Relief cannot rest on a made-up zero revenue.
+        $this->assertArrayHasKey('error', $this->tools()->call('uae_corporate_tax', ['taxable_income' => 900000, 'revenue' => 0, 'small_business_relief' => true]));
+    }
+
     public function test_corporate_tax_threshold_and_small_business_relief(): void
     {
         $tools = $this->tools();

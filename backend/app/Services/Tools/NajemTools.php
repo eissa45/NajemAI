@@ -18,7 +18,7 @@ use Throwable;
 final class NajemTools
 {
     /** The line every system prompt carries when the tools are offered. */
-    public const PROMPT_AR = 'لديك أدوات حسابية دقيقة (ضريبة القيمة المضافة، مكافأة نهاية الخدمة، ضريبة الشركات، زيادة الإيجار في دبي، رسوم نقل الملكية، المواعيد، صيغة الرقم الضريبي، وملخص فواتير المنشأة). استدعِ الأداة لأي رقم من هذا النوع ولا تحسبه بنفسك، وانقل الأرقام كما أعادتها الأداة.';
+    public const PROMPT_AR = 'لديك أدوات حسابية دقيقة (ضريبة القيمة المضافة، مكافأة نهاية الخدمة، ضريبة الشركات، زيادة الإيجار في دبي، رسوم نقل الملكية، المواعيد، صيغة الرقم الضريبي، وملخص فواتير المنشأة). استدعِ الأداة لأي رقم من هذا النوع ولا تحسبه بنفسك، وانقل الأرقام كما أعادتها الأداة. لا تملأ خانة اختيارية بقيمة لم يذكرها المستخدم (تاريخ، إيراد، مدة): اتركها، وإن احتاجها الجواب فاسأله عنها.';
 
     /** Model rounds that may ask for tools before the answer is required. */
     public const MAX_ROUNDS = 3;
@@ -41,12 +41,26 @@ final class NajemTools
 
     private ?CarbonImmutable $today = null;
 
+    /** What the person wrote in this conversation, when known; digits folded to 0-9. */
+    private ?string $heard = null;
+
     public function __construct(private readonly PlanLimits $limits, private readonly ?int $userId = null) {}
 
     /** A toolbox for one request; the account's invoices are offered only when the account is known. */
     public static function for(?int $userId): self
     {
         return new self(app(PlanLimits::class), $userId);
+    }
+
+    /**
+     * What the person wrote, so a tool can tell a date they gave from one the model made up.
+     * Without it (a direct call, a test) every input is taken as given.
+     */
+    public function heard(string $text): self
+    {
+        $this->heard = strtr($text, ['٠' => '0', '١' => '1', '٢' => '2', '٣' => '3', '٤' => '4', '٥' => '5', '٦' => '6', '٧' => '7', '٨' => '8', '٩' => '9']);
+
+        return $this;
     }
 
     /** @return list<array{name: string, description: string, parameters: array}> */
@@ -78,12 +92,12 @@ final class NajemTools
             ],
             [
                 'name' => 'uae_corporate_tax',
-                'description' => 'UAE corporate tax: 0% up to AED 375,000 of taxable income and 9% above, with Small Business Relief for revenue up to AED 3 million in tax periods ending by 31 December 2026. Not for Qualifying Free Zone Persons or Pillar Two groups.',
+                'description' => 'UAE corporate tax: 0% up to AED 375,000 of taxable income and 9% above, with Small Business Relief for revenue up to AED 3 million in tax periods ending by 31 December 2026. Not for Qualifying Free Zone Persons or Pillar Two groups. Send revenue and period_end only when the person stated them; never guess a tax period.',
                 'parameters' => ['type' => 'object', 'properties' => [
                     'taxable_income' => $number('Taxable income for the period in AED'),
                     'revenue' => $number('Revenue for the period in AED, for Small Business Relief'),
                     'small_business_relief' => ['type' => 'boolean', 'description' => 'true when the business elects Small Business Relief'],
-                    'period_end' => $date('Last day of the tax period'),
+                    'period_end' => $date('Last day of the tax period, only if the person stated it'),
                 ], 'required' => ['taxable_income']],
             ],
             [
@@ -250,14 +264,30 @@ final class NajemTools
     {
         $income = $this->fils($in, 'taxable_income', allowNegative: true);
         $periodEnd = isset($in['period_end']) ? $this->date($in['period_end'], 'period_end') : null;
+        // A period the person never wrote is the model's guess: it is not used, and the reply says so.
+        $guessed = $periodEnd !== null && $this->heard !== null && ! str_contains($this->heard, $periodEnd->format('Y'));
+        if ($guessed) {
+            $periodEnd = null;
+        }
+        $period = $periodEnd === null
+            ? ['period_end' => 'not stated'] + ($guessed ? ['period_end_ignored' => 'The person did not state a tax period, so the one sent was not used. Do not name a period in the answer.'] : [])
+            : ['period_end' => $periodEnd->format('Y-m-d')];
+
         if ($in['small_business_relief'] ?? false) {
             if (! isset($in['revenue'])) {
                 throw new ToolInputError('revenue is needed for Small Business Relief');
             }
             $revenue = $this->fils($in, 'revenue');
+            if ($revenue <= 0) {
+                throw new ToolInputError('revenue must be the period\'s real revenue for Small Business Relief; ask the person for it');
+            }
             $inTime = $periodEnd === null || $periodEnd->lte(CarbonImmutable::parse(self::SBR_LAST_PERIOD_END));
             if ($revenue <= self::SBR_REVENUE_LIMIT_FILS && $inTime) {
-                return ['small_business_relief' => true, 'tax_aed' => '0.00', 'note' => 'Treated as having no taxable income; the return must still be filed.'];
+                return ['small_business_relief' => true, 'tax_aed' => '0.00'] + $period + [
+                    'note' => $periodEnd === null
+                        ? 'Treated as having no taxable income, if the tax period ends on or before 31 December 2026: say this condition and ask the person for the period end. The return must still be filed.'
+                        : 'Treated as having no taxable income; the return must still be filed.',
+                ];
             }
         }
         $taxable = max(0, $income - self::CT_THRESHOLD_FILS);
@@ -267,7 +297,7 @@ final class NajemTools
             'taxed_above_threshold_aed' => $this->aed($taxable),
             'rate_percent' => self::CT_RATE,
             'tax_aed' => $this->aed(intdiv($taxable * self::CT_RATE + 50, 100)),
-        ];
+        ] + $period;
     }
 
     private function trn(array $in): array

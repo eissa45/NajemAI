@@ -54,6 +54,11 @@ final class LlmGateway
     public function complete(string $provider, string $depth, string $system, array $messages, ?NajemTools $tools = null): array
     {
         $model = $this->model($provider, $depth);
+        // The tools check a date against what the person actually wrote.
+        $tools?->heard(implode("\n", array_map(
+            fn (array $m) => is_string($m['content'] ?? null) ? $m['content'] : (json_encode($m['content'] ?? '', JSON_UNESCAPED_UNICODE) ?: ''),
+            array_filter($messages, fn ($m) => is_array($m) && ($m['role'] ?? null) === 'user'),
+        )));
 
         try {
             $text = match ($provider) {
