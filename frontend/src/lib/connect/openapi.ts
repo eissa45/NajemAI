@@ -35,7 +35,7 @@ export function openApi(origin: string) {
         post: {
           operationId: 'askNajem',
           summary: 'Ask Najem a question (UAE tax, HR, contracts, real estate, marketing, operations)',
-          requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['question'], properties: { question: { type: 'string', maxLength: 20000 }, depth: { type: 'string', enum: ['low', 'medium', 'high'] } } } } } },
+          requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['question'], properties: { question: { type: 'string', maxLength: 20000 }, depth: { type: 'string', enum: ['low', 'medium', 'high'] }, private: { type: 'boolean', description: "true keeps the question on Najem's own server; no cloud model sees it." } } } } } },
           responses: { '200': ok({ type: 'object', properties: { answer: { type: 'string' }, agents: { type: 'array', items: { type: 'string' } }, sources: { type: 'array', items: { type: 'string' } }, legal_context: { type: 'boolean' } } }), ...errors },
         },
       },

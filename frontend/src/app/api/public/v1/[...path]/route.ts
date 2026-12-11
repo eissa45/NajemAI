@@ -77,7 +77,7 @@ async function handle(req: NextRequest, { params }: Context) {
     const question = typeof input?.question === 'string' ? input.question.trim() : '';
     if (!question) return reply({ ok: false, status: 422, error: 'أرسل JSON فيه question.' });
     const depth = DEPTHS.includes(input?.depth as (typeof DEPTHS)[number]) ? (input!.depth as (typeof DEPTHS)[number]) : 'medium';
-    return reply(await ask(actor, question, depth));
+    return reply(await ask(actor, question, depth, input?.private === true));
   }
 
   return notFound();

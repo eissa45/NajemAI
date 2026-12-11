@@ -9,6 +9,7 @@ import {
   FileText,
   History,
   Loader2,
+  Lock,
   Paperclip,
   Presentation,
   Search,
@@ -117,6 +118,8 @@ export function NajemChat({ locale }: { locale: string }) {
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [reading, setReading] = useState<string[]>([]);
   const [depth, setDepth] = useState<Depth>('medium');
+  // «حساس»: this question stays on Najem's server and never reaches a cloud model.
+  const [sensitive, setSensitive] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -233,6 +236,7 @@ export function NajemChat({ locale }: { locale: string }) {
           depth,
           mode,
           provider: 'auto',
+          private: sensitive,
         }),
       });
       const data = await response.json().catch(() => null);
@@ -329,6 +333,23 @@ export function NajemChat({ locale }: { locale: string }) {
           >
             <Paperclip className="h-5 w-5" aria-hidden />
             <span className="sr-only">{t('إرفاق ملف PDF أو Word أو Excel أو PowerPoint', 'Attach a PDF, Word, Excel or PowerPoint file')}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setSensitive(value => !value)}
+            aria-pressed={sensitive}
+            title={t(
+              'حساس: لا يُرسل السؤال إلى أي نموذج سحابي. يجيب نموذج نجم المحلي إن كان يعمل، وإلا فالإجابة من ملفاتك فقط.',
+              "Sensitive: the question is not sent to any cloud model. Najem's local model answers when it is running; otherwise the answer comes from your files only.",
+            )}
+            className={cn(
+              'flex h-10 min-w-10 shrink-0 items-center justify-center gap-1.5 rounded-full px-2.5 text-sm sm:px-3 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent',
+              sensitive ? 'bg-emerald-400/15 text-emerald-300' : 'text-mist hover:bg-tint/[0.06] hover:text-ink',
+            )}
+          >
+            <Lock className="h-4 w-4" aria-hidden />
+            <span className="max-sm:sr-only">{t('حساس', 'Sensitive')}</span>
           </button>
 
           <DepthPicker depth={depth} onDepth={setDepth} />
@@ -506,7 +527,13 @@ function AssistantAnswer({ message, mode }: { message: ChatMessage; mode: ChatMo
                 {t('أُخفيت بيانات شخصية', 'Personal data hidden')}
               </span>
             )}
-            {meta.legal_context && <span className="rounded-md bg-gold/10 px-2 py-0.5 text-gold">{t('سؤال قانوني: بقي على خادم نجم', "Legal question: kept on Najem's server")}</span>}
+            {meta.private && (
+              <span className="inline-flex items-center gap-1 rounded-md bg-emerald-400/10 px-2 py-0.5 text-emerald-300">
+                <Lock className="h-3 w-3" aria-hidden />
+                {t('حساس: بقي على خادم نجم', "Sensitive: kept on Najem's server")}
+              </span>
+            )}
+            {meta.legal_context && <span className="rounded-md bg-gold/10 px-2 py-0.5 text-gold">{t('سؤال قانوني: من ذاكرة المنشأة', 'Legal question: from organisation memory')}</span>}
           </>
         )}
         <span className="flex-1" />
