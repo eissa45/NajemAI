@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Services\Cost\CostScope;
+use App\Services\Tools\Registry\ToolRegistry;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -14,7 +16,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // One cost scope per request or queued job; the tool registry is built once per request.
+        $this->app->scoped(CostScope::class);
+        $this->app->scoped(ToolRegistry::class);
     }
 
     /**

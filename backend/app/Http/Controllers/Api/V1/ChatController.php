@@ -130,7 +130,12 @@ class ChatController extends Controller
 
         // The account's invoices are offered only for a signed-in account.
         $owner = $limits->userOf($request->input('user_id'));
-        $tools = NajemTools::for($owner?->id);
+        $tools = NajemTools::for($owner?->id, is_string($question) ? $question : null);
+
+        if (($line = $tools->workspacePrompt()) !== '') {
+            $system .= "
+".$line;
+        }
 
         $answer = null;
         $private = (bool) ($data['private'] ?? false);

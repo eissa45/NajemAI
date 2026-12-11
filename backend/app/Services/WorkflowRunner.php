@@ -74,11 +74,11 @@ final class WorkflowRunner
         $skills = $this->catalog->skillsFor($agents);
         $sources = $this->memorySources($workflow, $input);
 
-        $tools = NajemTools::for($workflow->user_id ? (int) $workflow->user_id : null);
+        $tools = NajemTools::for($workflow->user_id ? (int) $workflow->user_id : null, $workflow->prompt_masked.' '.$input, 'automation', $workflow->id);
         $answer = null;
         foreach ($this->llm->available() as $provider) {
             try {
-                $answer = $this->llm->complete($provider, 'medium', $this->systemPrompt($workflow, $agents, $sources), [
+                $answer = $this->llm->complete($provider, 'medium', trim($this->systemPrompt($workflow, $agents, $sources)."\n".$tools->workspacePrompt()), [
                     ['role' => 'user', 'content' => $input !== '' ? $input : $this->scheduledAsk($workflow)],
                 ], $tools);
                 break;

@@ -5,6 +5,10 @@ namespace App\Services\Tools;
 use App\Models\PurchaseInvoice;
 use App\Models\User;
 use App\Services\PlanLimits;
+use App\Services\Tools\Registry\RoleRouter;
+use App\Services\Tools\Registry\ToolContext;
+use App\Services\Tools\Registry\ToolRegistry;
+use App\Services\Workspace\Workspace;
 use Carbon\CarbonImmutable;
 use Throwable;
 
@@ -44,12 +48,27 @@ final class NajemTools
     /** What the person wrote in this conversation, when known; digits folded to 0-9. */
     private ?string $heard = null;
 
-    public function __construct(private readonly PlanLimits $limits, private readonly ?int $userId = null) {}
+    public function __construct(private readonly PlanLimits $limits, private readonly ?int $userId = null, private readonly ?ToolContext $workspace = null) {}
 
-    /** A toolbox for one request; the account's invoices are offered only when the account is known. */
-    public static function for(?int $userId): self
+    /**
+     * A toolbox for one request; the account's invoices are offered only when the account is known.
+     * With $request (what the person asked), the workspace tools of the matching agent roles are
+     * offered too (documents, projects, bookings, recordings, speech, media), each checked against
+     * the person's permissions in their workspace when it is called.
+     */
+    public static function for(?int $userId, ?string $request = null, string $source = 'chat', ?int $automationId = null, ?array $roles = null): self
     {
-        return new self(app(PlanLimits::class), $userId);
+        $workspace = Workspace::ofId($userId);
+        $roles ??= $request !== null ? RoleRouter::rolesFor($request) : [];
+        $context = $workspace && $roles !== [] ? new ToolContext($workspace, $source, $roles, $automationId) : null;
+
+        return new self(app(PlanLimits::class), $userId, $context);
+    }
+
+    /** The prompt line for the workspace tools offered this time, or empty. */
+    public function workspacePrompt(): string
+    {
+        return $this->workspace === null || app(ToolRegistry::class)->available($this->workspace) === [] ? '' : RoleRouter::PROMPT_AR;
     }
 
     /**
@@ -143,6 +162,12 @@ final class NajemTools
             ];
         }
 
+        if ($this->workspace !== null) {
+            foreach (app(ToolRegistry::class)->available($this->workspace) as $spec) {
+                $tools[] = $spec->definition();
+            }
+        }
+
         return $tools;
     }
 
@@ -151,6 +176,15 @@ final class NajemTools
     {
         // Models often fill an optional field with "" or null instead of leaving it out; that means "not given".
         $input = array_filter($input, fn ($value) => $value !== null && ! (is_string($value) && trim($value) === ''));
+
+        $registry = app(ToolRegistry::class);
+        if ($this->workspace !== null && ($spec = $registry->get($name)) !== null) {
+            // The registry checks permission, cost and limits on every call; the model's input is data.
+            $output = $registry->call($this->workspace, $name, $input);
+            $this->calls[] = ['name' => $name, 'label_ar' => $spec->labelAr, 'label_en' => $spec->labelEn, 'input' => $input, 'output' => $output];
+
+            return $output;
+        }
 
         try {
             $output = match ($name) {

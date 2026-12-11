@@ -3,6 +3,7 @@
 namespace App\Services\Llm;
 
 use App\Models\ProviderKey;
+use App\Services\Cost\CostScope;
 use App\Services\Tools\NajemTools;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
@@ -53,6 +54,8 @@ final class LlmGateway
      */
     public function complete(string $provider, string $depth, string $system, array $messages, ?NajemTools $tools = null): array
     {
+        // Every provider here is a paid API: refused, before any request, inside a zero-budget run.
+        CostScope::current()->assertPaidApiAllowed("llm $provider");
         $model = $this->model($provider, $depth);
         // The tools check a date against what the person actually wrote.
         $tools?->heard(implode("\n", array_map(

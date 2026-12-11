@@ -152,6 +152,9 @@ Route::prefix('v1')
         Route::get('media/jobs/{job}', [MediaController::class, 'show'])->whereUuid('job')->name('media.jobs.show');
         Route::get('media/jobs/{job}/file', [MediaController::class, 'file'])->whereUuid('job')->name('media.jobs.file');
 
+        // Workspace tools: documents, projects, bookings, recordings, speech, media (routes/workspace.php).
+        require __DIR__.'/workspace.php';
+
         // Plan payments; the BFF talks to the payment provider and reports what it read back.
         Route::post('account/checkout', [PaymentController::class, 'checkout'])->name('payments.checkout');
         Route::get('account/payments', [PaymentController::class, 'mine'])->name('payments.mine');
