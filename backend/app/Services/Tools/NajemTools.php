@@ -135,6 +135,9 @@ final class NajemTools
     /** Runs a tool and records the call. A bad input comes back as an error the model can read. */
     public function call(string $name, array $input): array
     {
+        // Models often fill an optional field with "" or null instead of leaving it out; that means "not given".
+        $input = array_filter($input, fn ($value) => $value !== null && ! (is_string($value) && trim($value) === ''));
+
         try {
             $output = match ($name) {
                 'uae_vat' => $this->vat($input),

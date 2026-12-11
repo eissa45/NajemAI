@@ -58,6 +58,21 @@ class NajemToolsTest extends TestCase
         $this->assertArrayHasKey('error', $tools->call('uae_gratuity', ['basic_monthly_salary' => 9000]));
     }
 
+    public function test_blank_optional_inputs_count_as_not_given(): void
+    {
+        // What OpenAI sends for "7 years, basic 9000": the optional dates as empty strings.
+        $result = $this->tools()->call('uae_gratuity', [
+            'basic_monthly_salary' => 9000, 'start_date' => '', 'end_date' => '', 'years_of_service' => 7, 'unpaid_leave_days' => 0,
+        ]);
+        $this->assertArrayNotHasKey('error', $result);
+        $this->assertSame('49500.00', $result['gratuity_aed']);
+        $this->assertSame($result, $this->tools()->call('uae_gratuity', ['basic_monthly_salary' => 9000, 'years_of_service' => 7]));
+
+        $this->assertArrayNotHasKey('error', $this->tools()->call('uae_corporate_tax', ['taxable_income' => 500000, 'period_end' => ' ', 'revenue' => null]));
+        // A required date left blank is still refused.
+        $this->assertSame('start_date must be YYYY-MM-DD', $this->tools()->call('date_add_days', ['start_date' => '', 'days' => 3])['error']);
+    }
+
     public function test_corporate_tax_threshold_and_small_business_relief(): void
     {
         $tools = $this->tools();
