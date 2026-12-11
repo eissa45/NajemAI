@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { Check, Copy, KeyRound, Loader2, Plug, RefreshCw, Send, Trash2, Webhook } from 'lucide-react';
+import { AssistantGuides } from '@/components/account/AssistantGuides';
 import { NeuroButton, NeuroCard, NeuroInput, NeuroPill } from '@/components/neuromorphic/NeuroPrimitives';
 import { call, messageOf } from '@/lib/api/call';
 import { useT } from '@/lib/useT';
@@ -169,7 +170,6 @@ export function NajemConnect({ locale }: { locale: string }) {
   -H "Content-Type: application/json" \\
   -d '{"question":"ما نسبة ضريبة القيمة المضافة في الإمارات؟"}'`;
 
-  const mcpConfig = JSON.stringify({ mcpServers: { najem: { url: mcpUrl, headers: { Authorization: `Bearer ${shownKey}` } } } }, null, 2);
   const hookSaved = Boolean(state?.webhook.url);
 
   return (
@@ -178,8 +178,8 @@ export function NajemConnect({ locale }: { locale: string }) {
         <h2 className="flex items-center gap-2 text-lg font-semibold"><Plug className="h-5 w-5 text-accent" aria-hidden />{t('طريقة ربط نجم', 'Connect Najem')}</h2>
         <p className="mt-2 text-sm leading-7 text-mist">
           {t(
-            'اربط نجم بأي مساعد ذكاء اصطناعي أو تطبيق، على الجوال أو الكمبيوتر: Claude وChatGPT وGemini وغيرها عبر MCP، وأي تطبيق أو أداة أتمتة عبر API، واستقبل نتيجة كل تشغيل على رابطك عبر Webhook. الطرق الثلاث تعمل بمفتاح نجم الشخصي.',
-            'Connect Najem to any AI assistant or app, on your phone or computer: Claude, ChatGPT, Gemini and others through MCP, any app or automation tool through the API, and every run’s result posted to your own address by webhook. All three use your personal Najem key.',
+            'اربط نجم بأي مساعد ذكاء اصطناعي أو تطبيق، على الجوال أو الكمبيوتر: Claude وChatGPT وGemini وGrok وMuse وغيرها عبر MCP، وأي تطبيق أو أداة أتمتة عبر API، واستقبل نتيجة كل تشغيل على رابطك عبر Webhook. الطرق الثلاث تعمل بمفتاح نجم الشخصي.',
+            'Connect Najem to any AI assistant or app, on your phone or computer: Claude, ChatGPT, Gemini, Grok, Muse and others through MCP, any app or automation tool through the API, and every run’s result posted to your own address by webhook. All three use your personal Najem key.',
           )}
         </p>
       </div>
@@ -250,20 +250,18 @@ export function NajemConnect({ locale }: { locale: string }) {
         )}
       >
         <div className="flex flex-col gap-1.5">
-          <span className="text-sm font-semibold">{t('رابطك الشخصي (Claude وChatGPT)', 'Your personal address (Claude and ChatGPT)')}</span>
+          <span className="text-sm font-semibold">{t('رابطك الشخصي (Claude وChatGPT وGrok)', 'Your personal address (Claude, ChatGPT and Grok)')}</span>
           {personalMcp ? (
             <Field value={personalMcp} label={t('انسخ رابط MCP', 'Copy MCP address')} secret />
           ) : (
             <p className="text-sm leading-7 text-mist">{t('أنشئ مفتاحاً أعلاه ليظهر رابطك هنا. الرابط يحتوي المفتاح، فلا تشاركه.', 'Create a key above and your address appears here. It contains the key, so do not share it.')}</p>
           )}
         </div>
-        <ol className="flex list-decimal flex-col gap-1.5 ps-5 text-sm leading-7">
-          <li>{t('Claude: من claude.ai افتح الإعدادات ← الموصلات (Connectors) ← أضف موصلاً مخصصاً، والصق الرابط الشخصي.', 'Claude: on claude.ai open Settings → Connectors → Add custom connector, and paste the personal address.')}</li>
-          <li>{t('ChatGPT: الإعدادات ← التطبيقات والموصلات ← وضع المطوّر، ثم أنشئ موصلاً والصق الرابط الشخصي واختر «بدون مصادقة».', 'ChatGPT: Settings → Apps & Connectors → Developer mode, then create a connector, paste the personal address and choose “No authentication”.')}</li>
-          <li>{t('Gemini CLI وCursor وVS Code وغيرها: استخدم الرابط العام مع المفتاح في ترويسة Authorization:', 'Gemini CLI, Cursor, VS Code and others: use the general address with the key in the Authorization header:')}</li>
-        </ol>
-        <Field value={mcpUrl} label={t('انسخ الرابط العام', 'Copy general address')} />
-        <pre dir="ltr" className="relative overflow-x-auto rounded-xl bg-night/40 p-3 text-start text-xs leading-6 shadow-well"><code>{mcpConfig}</code></pre>
+        <div className="flex flex-col gap-1.5">
+          <span className="text-sm font-semibold">{t('الرابط العام (المفتاح في ترويسة Authorization)', 'General address (key in the Authorization header)')}</span>
+          <Field value={mcpUrl} label={t('انسخ الرابط العام', 'Copy general address')} />
+        </div>
+        <AssistantGuides mcpUrl={mcpUrl} apiBase={apiBase} shownKey={shownKey} />
       </Section>
 
       <Section
