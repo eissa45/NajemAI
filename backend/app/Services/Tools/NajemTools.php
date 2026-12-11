@@ -18,7 +18,7 @@ use Throwable;
 final class NajemTools
 {
     /** The line every system prompt carries when the tools are offered. */
-    public const PROMPT_AR = 'لديك أدوات حسابية دقيقة (ضريبة القيمة المضافة، مكافأة نهاية الخدمة، ضريبة الشركات، زيادة الإيجار في دبي، رسوم نقل الملكية، المواعيد، صيغة الرقم الضريبي، وملخص فواتير المنشأة). استدعِ الأداة لأي رقم من هذا النوع ولا تحسبه بنفسك، وانقل الأرقام كما أعادتها الأداة.';
+    public const PROMPT_AR = 'لديك أدوات حسابية دقيقة (ضريبة القيمة المضافة، مكافأة نهاية الخدمة، ضريبة الشركات، زيادة الإيجار في دبي، رسوم نقل الملكية، المواعيد، صيغة الرقم الضريبي، وملخص فواتير المنشأة). استدعِ الأداة لأي رقم من هذا النوع ولا تحسبه بنفسك، وانقل الأرقام كما أعادتها الأداة. لا تُدخل في الأداة قيمة لم يذكرها المستخدم ولا قيمة مفترضة مثل صفر أو تاريخ تخمّنه: اترك الحقل الاختياري فارغاً، وإذا طلبت الأداة قيمة ناقصة فاسأل المستخدم عنها.';
 
     /** Model rounds that may ask for tools before the answer is required. */
     public const MAX_ROUNDS = 3;
@@ -78,12 +78,12 @@ final class NajemTools
             ],
             [
                 'name' => 'uae_corporate_tax',
-                'description' => 'UAE corporate tax: 0% up to AED 375,000 of taxable income and 9% above, with Small Business Relief for revenue up to AED 3 million in tax periods ending by 31 December 2026. Not for Qualifying Free Zone Persons or Pillar Two groups.',
+                'description' => 'UAE corporate tax: 0% up to AED 375,000 of taxable income and 9% above, with Small Business Relief for revenue up to AED 3 million in tax periods ending by 31 December 2026. Not for Qualifying Free Zone Persons or Pillar Two groups. Pass only figures the user gave: leave optional fields out rather than guessing them.',
                 'parameters' => ['type' => 'object', 'properties' => [
                     'taxable_income' => $number('Taxable income for the period in AED'),
-                    'revenue' => $number('Revenue for the period in AED, for Small Business Relief'),
-                    'small_business_relief' => ['type' => 'boolean', 'description' => 'true when the business elects Small Business Relief'],
-                    'period_end' => $date('Last day of the tax period'),
+                    'revenue' => $number('Revenue for the period in AED, only when the user stated it; never 0 as a placeholder'),
+                    'small_business_relief' => ['type' => 'boolean', 'description' => 'true when the business elects Small Business Relief; needs the revenue and the period end from the user'],
+                    'period_end' => $date('Last day of the tax period, only when the user stated it; never a guessed date'),
                 ], 'required' => ['taxable_income']],
             ],
             [
@@ -250,24 +250,37 @@ final class NajemTools
     {
         $income = $this->fils($in, 'taxable_income', allowNegative: true);
         $periodEnd = isset($in['period_end']) ? $this->date($in['period_end'], 'period_end') : null;
+        $revenue = isset($in['revenue']) ? $this->fils($in, 'revenue') : null;
+        $reliefDeadline = CarbonImmutable::parse(self::SBR_LAST_PERIOD_END);
         if ($in['small_business_relief'] ?? false) {
-            if (! isset($in['revenue'])) {
-                throw new ToolInputError('revenue is needed for Small Business Relief');
+            // Relief turns on both figures, so neither may be assumed: the model has to ask the user.
+            if ($revenue === null) {
+                throw new ToolInputError('revenue is needed for Small Business Relief: ask the user for it');
             }
-            $revenue = $this->fils($in, 'revenue');
-            $inTime = $periodEnd === null || $periodEnd->lte(CarbonImmutable::parse(self::SBR_LAST_PERIOD_END));
-            if ($revenue <= self::SBR_REVENUE_LIMIT_FILS && $inTime) {
+            if ($revenue === 0 && $income > 0) {
+                throw new ToolInputError('revenue of 0 with a taxable income looks like a placeholder: ask the user for the actual revenue');
+            }
+            if ($periodEnd === null) {
+                throw new ToolInputError('period_end is needed for Small Business Relief: ask the user when the tax period ends');
+            }
+            if ($revenue <= self::SBR_REVENUE_LIMIT_FILS && $periodEnd->lte($reliefDeadline)) {
                 return ['small_business_relief' => true, 'tax_aed' => '0.00', 'note' => 'Treated as having no taxable income; the return must still be filed.'];
             }
         }
         $taxable = max(0, $income - self::CT_THRESHOLD_FILS);
 
-        return [
+        $result = [
             'small_business_relief' => false,
             'taxed_above_threshold_aed' => $this->aed($taxable),
             'rate_percent' => self::CT_RATE,
             'tax_aed' => $this->aed(intdiv($taxable * self::CT_RATE + 50, 100)),
         ];
+        if (! ($in['small_business_relief'] ?? false) && $revenue !== null && $revenue > 0 && $revenue <= self::SBR_REVENUE_LIMIT_FILS
+            && ($periodEnd === null || $periodEnd->lte($reliefDeadline))) {
+            $result['note'] = 'Small Business Relief was not applied. With revenue up to AED 3 million and a period ending by 31 December 2026 the business may elect it; ask the user.';
+        }
+
+        return $result;
     }
 
     private function trn(array $in): array

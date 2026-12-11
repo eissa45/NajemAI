@@ -84,6 +84,26 @@ class NajemToolsTest extends TestCase
         $this->assertSame('47250.00', $late['tax_aed']);
     }
 
+    public function test_corporate_tax_refuses_to_assume_relief_inputs(): void
+    {
+        $tools = $this->tools();
+        // Relief without a stated period end used to be granted silently; now the model must ask.
+        $noDate = $tools->call('uae_corporate_tax', ['taxable_income' => 900000, 'revenue' => 2500000, 'small_business_relief' => true]);
+        $this->assertStringContainsString('period_end is needed', $noDate['error']);
+        $this->assertStringContainsString('revenue is needed', $tools->call('uae_corporate_tax', ['taxable_income' => 900000, 'small_business_relief' => true, 'period_end' => '2026-12-31'])['error']);
+        // Revenue 0 beside a real income is the placeholder seen in production.
+        $zero = $tools->call('uae_corporate_tax', ['taxable_income' => 900000, 'revenue' => 0, 'small_business_relief' => true, 'period_end' => '2025-12-31']);
+        $this->assertStringContainsString('placeholder', $zero['error']);
+
+        // Without relief, invented extras don't change the figure, and a qualifying revenue gets a pointer to relief.
+        $plain = $tools->call('uae_corporate_tax', ['taxable_income' => 1200000, 'revenue' => 0, 'period_end' => '2025-12-31']);
+        $this->assertSame('74250.00', $plain['tax_aed']);
+        $this->assertArrayNotHasKey('note', $plain);
+        $this->assertStringContainsString('may elect it', $tools->call('uae_corporate_tax', ['taxable_income' => 900000, 'revenue' => 2500000])['note']);
+
+        $this->assertStringContainsString('لا تُدخل في الأداة قيمة لم يذكرها المستخدم', NajemTools::PROMPT_AR);
+    }
+
     public function test_rent_transfer_trn_and_dates(): void
     {
         $tools = $this->tools();
