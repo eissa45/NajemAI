@@ -294,7 +294,7 @@ final class PlanLimits
      */
     private function invoicesUsed(array $ids): int
     {
-        return $ids === [] ? 0 : PurchaseInvoice::query()->whereIn('user_id', $ids)->where('created_at', '>=', now()->startOfMonth())->count();
+        return $ids === [] ? 0 : PurchaseInvoice::withTrashed()->whereIn('user_id', $ids)->where('created_at', '>=', now()->startOfMonth())->count();
     }
 
     /** @param array{tier: string, tier_name: string} $limits */

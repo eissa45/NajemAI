@@ -176,3 +176,27 @@ export interface WorkflowRun {
   latency_ms: number;
   created_at: string;
 }
+
+/** Where a sent invoice stands. «withdrawn»: taken back by its sender to edit and send again. */
+export type SentInvoiceStatus = 'posted' | 'pending_approval' | 'rejected' | 'withdrawn';
+
+/** One row of «الفواتير المرسلة»: the account's own invoice as the server stored it (masked). */
+export interface SentInvoice {
+  reference: string;
+  status: SentInvoiceStatus;
+  decision: Decision;
+  escalation_status: 'sent' | 'not_configured' | 'failed' | null;
+  decision_note: string | null;
+  supplier_name: string;
+  supplier_trn: string;
+  invoice_number: string;
+  invoice_date: string | null;
+  po_reference: string | null;
+  notes: string | null;
+  subtotal: string;
+  vat_total: string;
+  grand_total: string;
+  lines: { description: string; quantity: number; unit_price: number; taxable: boolean }[];
+  sent_at: string | null;
+  updated_at: string | null;
+}

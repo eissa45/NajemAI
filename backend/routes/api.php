@@ -41,6 +41,11 @@ Route::prefix('v1')
 
         Route::post('invoices/audit-recalculate', [InvoiceAuditController::class, 'recalculate'])->name('invoices.recalculate');
         Route::post('invoices/post-ledger', [InvoiceAuditController::class, 'postLedger'])->middleware('throttle:20,1')->name('invoices.post-ledger');
+        // «الفواتير المرسلة»: the account's own invoices; the BFF sets user_id from the session.
+        Route::get('invoices/mine', [InvoiceAuditController::class, 'mine'])->name('invoices.mine');
+        Route::post('invoices/{reference}/withdraw', [InvoiceAuditController::class, 'withdraw'])->where('reference', 'NJM-\d{8}-\d{6}')->name('invoices.withdraw');
+        Route::put('invoices/{reference}', [InvoiceAuditController::class, 'resend'])->where('reference', 'NJM-\d{8}-\d{6}')->name('invoices.resend');
+        Route::delete('invoices/{reference}', [InvoiceAuditController::class, 'destroy'])->where('reference', 'NJM-\d{8}-\d{6}')->name('invoices.destroy');
 
         // Administrator dashboard; the BFF checks the admin session before forwarding.
         Route::prefix('admin')->name('admin.')->group(function () {
