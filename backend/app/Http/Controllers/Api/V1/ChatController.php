@@ -87,6 +87,8 @@ class ChatController extends Controller
             'attachments.*.name' => ['required', 'string', 'max:200'],
             'attachments.*.text' => ['required', 'string', 'max:'.self::MAX_ATTACHMENT_CHARS],
             'user_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
+            // «حساس»: the user asks that nothing in this conversation leaves Najem's server.
+            'private' => ['sometimes', 'boolean'],
         ], [
             'messages.required' => 'اكتب رسالتك.',
             'messages.*.content.max' => 'الرسالة أطول من المسموح (20 ألف حرف).',
@@ -126,7 +128,8 @@ class ChatController extends Controller
         $system = $this->systemPrompt($mode, $agents, $sources, $attachments, self::ATTACHMENT_BUDGET[$depth], $legal);
 
         $answer = null;
-        foreach ($this->candidates($legal, $data['provider'] ?? 'auto') as $provider) {
+        $private = (bool) ($data['private'] ?? false);
+        foreach ($this->candidates($legal, $data['provider'] ?? 'auto', $private) as $provider) {
             try {
                 $answer = $this->llm->complete($provider, $depth, $system, $messages);
                 break;
@@ -136,7 +139,7 @@ class ChatController extends Controller
         }
 
         $answer ??= [
-            'text' => $this->extractive($legal, $sources),
+            'text' => $this->extractive($legal, $sources, $private),
             'provider' => ChatLog::PROVIDER_EXTRACTIVE,
             'model' => null,
         ];
@@ -163,6 +166,7 @@ class ChatController extends Controller
             'depth' => $depth,
             'mode' => $mode,
             'legal_context' => $legal,
+            'private' => $private,
             'masked' => $masked,
             'agents' => array_map(fn (array $a) => ['id' => $a['id'], 'name' => $a['name_ar'] ?? $a['id'], 'company' => $a['company'] ?? null], $agents),
             'sources' => array_map(fn (array $s) => ['name' => $s['name'], 'excerpt' => mb_substr($s['excerpt'], 0, 400)], $sources),
@@ -183,9 +187,9 @@ class ChatController extends Controller
     }
 
     /** @return list<string> */
-    private function candidates(bool $legal, string $chosen): array
+    private function candidates(bool $legal, string $chosen, bool $private = false): array
     {
-        if ($legal && $this->llm->legalIsLocal()) {
+        if ($private || ($legal && $this->llm->legalIsLocal())) {
             return ['ollama'];
         }
         $available = $this->llm->available();
@@ -251,16 +255,22 @@ class ChatController extends Controller
         return implode("\n", $lines);
     }
 
-    private function extractive(bool $legal, array $sources): string
+    private function extractive(bool $legal, array $sources, bool $private = false): string
     {
-        $local = $legal && $this->llm->legalIsLocal();
-        $intro = $local
+        $local = $private || ($legal && $this->llm->legalIsLocal());
+        $intro = $private
+            ? 'طلبت أن تبقى هذه المحادثة داخل خادم نجم، فلم تُرسل إلى أي نموذج خارجي. نموذج نجم المحلي غير جاهز الآن، لذلك هذه أقرب المقاطع من ملفاتك:'
+            : ($local
             ? 'هذا سؤال قانوني، ونجم يبقي الأسئلة القانونية داخل خادمه المحلي ولا يرسلها إلى أي نموذج خارجي. النموذج المحلي غير جاهز الآن، لذلك هذه أقرب المقاطع من ملفاتك:'
             : ($legal
                 ? 'هذا سؤال قانوني، ولم يتمكن نجم من الوصول إلى النموذج اللغوي الآن، لذلك هذه أقرب المقاطع من ذاكرة منشأتك ومرفقاتك:'
-                : 'لم يُضبط نموذج لغوي بعد على الخادم (Claude أو OpenAI أو Gemini أو OpenRouter)، لذلك هذه أقرب المقاطع من ملفاتك ومرفقاتك:');
+                : 'لم يُضبط نموذج لغوي بعد على الخادم (Claude أو OpenAI أو Gemini أو OpenRouter)، لذلك هذه أقرب المقاطع من ملفاتك ومرفقاتك:'));
 
         if ($sources === []) {
+            if ($private) {
+                return 'طلبت أن تبقى هذه المحادثة داخل خادم نجم، فلم تُرسل إلى أي نموذج خارجي. نموذج نجم المحلي غير جاهز الآن، ولم نجد في ملفاتك ما يجيب عن السؤال. ألغِ خيار «حساس» إن كان السؤال لا يحتاجه، أو أضف المستندات ذات الصلة في الإعدادات.';
+            }
+
             return $local
                 ? 'هذا سؤال قانوني، ونجم يبقيه داخل خادمه المحلي. النموذج المحلي غير جاهز الآن، ولم نجد في ملفاتك ما يجيب عنه. أضف العقود أو المستندات ذات الصلة في الإعدادات ثم أعد السؤال.'
                 : 'لم يُضبط نموذج لغوي بعد على الخادم، ولم نجد في ملفاتك ما يجيب عن السؤال. يمكن للمسؤول إضافة مفتاح Claude أو OpenAI أو Gemini أو OpenRouter، أو رفع ملفات الذاكرة من الإعدادات.';
