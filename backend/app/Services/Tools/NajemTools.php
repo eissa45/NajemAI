@@ -330,10 +330,13 @@ final class NajemTools
             default => 20,
         };
 
+        $increase = intdiv($current * $percent + 50, 100);
+
         return [
             'rent_below_market_percent' => round($gap, 2),
             'max_increase_percent' => $percent,
-            'max_new_annual_rent_aed' => $this->aed($current + intdiv($current * $percent + 50, 100)),
+            'max_increase_aed' => $this->aed($increase),
+            'max_new_annual_rent_aed' => $this->aed($current + $increase),
             'note' => 'The landlord must give 90 days\' notice before renewal. Applies in Dubai; other emirates have their own rules.',
         ];
     }

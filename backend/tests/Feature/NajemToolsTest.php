@@ -119,6 +119,9 @@ class NajemToolsTest extends TestCase
         $rent = $tools->call('dubai_rent_increase', ['current_annual_rent' => 80000, 'average_market_rent' => 100000]);
         $this->assertSame(5, $rent['max_increase_percent']);
         $this->assertSame('84000.00', $rent['max_new_annual_rent_aed']);
+        // The increase in dirhams comes from the tool, so the model never subtracts it itself.
+        $this->assertSame('4000.00', $rent['max_increase_aed']);
+        $this->assertSame('0.00', $tools->call('dubai_rent_increase', ['current_annual_rent' => 95000, 'average_market_rent' => 100000])['max_increase_aed']);
         $this->assertSame(0, $tools->call('dubai_rent_increase', ['current_annual_rent' => 95000, 'average_market_rent' => 100000])['max_increase_percent']);
         $this->assertSame(20, $tools->call('dubai_rent_increase', ['current_annual_rent' => 50000, 'average_market_rent' => 100000])['max_increase_percent']);
 
@@ -133,7 +136,7 @@ class NajemToolsTest extends TestCase
 
         $this->assertArrayHasKey('error', $tools->call('dubai_transfer_fee', ['sale_price' => 'كثير']));
         $this->assertSame(['error' => 'unknown tool'], $tools->call('rm_rf', []));
-        $this->assertCount(8, $tools->calls());
+        $this->assertCount(9, $tools->calls());
     }
 
     public function test_invoice_totals_are_only_for_the_signed_in_account(): void
