@@ -48,7 +48,6 @@
       "عقد تجاري",
       "تحكيم",
       "استئناف",
-      "uae-court",
       "court",
       "lawsuit",
       "litigation",
@@ -66,7 +65,6 @@
       "case law",
       "cassation"
     ],
-    "local_model": "uae-court",
     "threshold_aed": 50000,
     "vat_rate_percent": 5,
     "max_agents": 4,
@@ -3020,10 +3018,10 @@
       "id": "LGL-049",
       "company": "legal",
       "domain": "Judicial, Legal & Compliance",
-      "name_ar": "مشغل النموذج القضائي السيادي uae-court",
-      "name_en": "Sovereign Court Model Operator (uae-court)",
+      "name_ar": "وكيل الملفات القضائية مع ذاكرة المنشأة",
+      "name_en": "Court File Agent (organisation memory)",
       "keywords": [
-        "uae-court",
+        "ملف قضائي",
         "قضائي",
         "قضائية"
       ],

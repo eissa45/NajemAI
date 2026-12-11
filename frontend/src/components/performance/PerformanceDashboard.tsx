@@ -96,7 +96,7 @@ export function PerformanceDashboard() {
             <Kpi
               label={t('أتمتات صُممت', 'Automations designed')}
               value={data.workflows.count}
-              note={t(`${data.workflows.legal} منها قانونية بقيت محلياً`, `${data.workflows.legal} legal, kept local`)}
+              note={t(`${data.workflows.legal} منها قانونية مع ذاكرة المنشأة`, `${data.workflows.legal} legal, with organisation memory`)}
             />
             <Kpi
               label={t('فواتير مرحّلة', 'Invoices posted')}

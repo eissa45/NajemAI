@@ -9,8 +9,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 /**
- * One call shape for Claude, OpenAI, Gemini and OpenRouter over plain HTTPS, plus the local
- * Ollama model.
+ * One call shape for Claude, OpenAI, Gemini and OpenRouter over plain HTTPS.
  * Callers pass text that is already masked. Errors never carry provider text to the user:
  * they are logged here and reported as LlmUnavailable.
  */
@@ -34,21 +33,9 @@ final class LlmGateway
         return array_values(array_filter($order, fn (string $id) => ProviderKey::secretFor($id) !== null));
     }
 
-    /** True when legal material must stay on the local model (NAJEM_LEGAL_ROUTE=local). */
-    public function legalIsLocal(): bool
-    {
-        return config('najem_llm.legal_route') === 'local';
-    }
-
-    /** Where a legal question goes: the local model only, or the cloud models with the organisation's memory. */
-    public function legalProviders(): array
-    {
-        return $this->legalIsLocal() ? ['ollama'] : $this->available();
-    }
-
     public function label(string $provider): string
     {
-        return $provider === 'ollama' ? 'نموذج نجم المحلي' : (string) config("najem_llm.providers.$provider.label", $provider);
+        return (string) config("najem_llm.providers.$provider.label", $provider);
     }
 
     public function model(string $provider, string $depth): string
@@ -64,7 +51,7 @@ final class LlmGateway
      */
     public function complete(string $provider, string $depth, string $system, array $messages): array
     {
-        $model = $provider === 'ollama' ? (string) config('najem_orchestrator.ollama.model') : $this->model($provider, $depth);
+        $model = $this->model($provider, $depth);
 
         try {
             $text = match ($provider) {
@@ -72,7 +59,6 @@ final class LlmGateway
                 'openai' => $this->openai($model, $depth, $system, $messages),
                 'gemini' => $this->gemini($model, $system, $messages),
                 'openrouter' => $this->openrouter($model, $depth, $system, $messages),
-                'ollama' => $this->ollama($model, $system, $messages),
                 default => throw new LlmUnavailable("unknown provider $provider"),
             };
         } catch (ConnectionException $e) {
@@ -207,22 +193,6 @@ final class LlmGateway
         $content = $response->json('choices.0.message.content');
 
         return is_string($content) ? $content : '';
-    }
-
-    private function ollama(string $model, string $system, array $messages): string
-    {
-        $config = config('najem_orchestrator.ollama');
-        $response = Http::timeout($config['timeout'])
-            ->acceptJson()
-            ->post($config['base_url'].'/api/chat', [
-                'model' => $model,
-                'stream' => false,
-                'messages' => array_merge([['role' => 'system', 'content' => $system]], $messages),
-            ]);
-
-        $this->check($response, 'ollama');
-
-        return (string) $response->json('message.content', '');
     }
 
     /** @throws LlmUnavailable */

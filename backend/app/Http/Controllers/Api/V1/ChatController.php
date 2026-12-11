@@ -17,8 +17,8 @@ use Illuminate\Http\Request;
 /**
  * Najem Bot. Masks the conversation, picks the agents and memory passages that fit the
  * question, and asks a cloud model. A legal question is grounded in the organisation's memory
- * files (more passages, cite them), or kept on the local model when NAJEM_LEGAL_ROUTE=local.
- * When no model can answer, it replies from the sources alone and says so.
+ * files (more passages, cite them). When no model can answer, it replies from the sources alone
+ * and says so.
  */
 class ChatController extends Controller
 {
@@ -108,15 +108,15 @@ class ChatController extends Controller
         $settings = config("najem_llm.depths.$depth");
         $attachments = $data['attachments'] ?? [];
 
-        // Legal material anywhere in the conversation or its files keeps the whole request on the
-        // local model: a follow-up such as «اختصرها» resends everything said before it.
+        // Legal material anywhere in the conversation or its files makes the whole request a legal
+        // one, grounded in the organisation's memory: a follow-up such as «اختصرها» resends it all.
         $legal = $this->catalog->legalKeywords($this->legalScope($messages, $attachments)) !== [];
         $limits = app(\App\Services\PlanLimits::class);
         if ($legal && ($refusal = $limits->legalRefusal($limits->userOf($request->input('user_id'))))) {
             return response()->json(['message' => $refusal, 'limit' => 'legal'], 403);
         }
         $agents = array_slice($this->catalog->select($question), 0, $settings['agents']);
-        $wide = $mode === 'search' || ($legal && ! $this->llm->legalIsLocal());
+        $wide = $mode === 'search' || $legal;
         // Memory passages are masked like everything else before they reach a model or the reply.
         $sources = array_map(
             fn (array $source) => ['excerpt' => $this->privacy->mask($source['excerpt'])] + $source,
@@ -126,7 +126,7 @@ class ChatController extends Controller
         $system = $this->systemPrompt($mode, $agents, $sources, $attachments, self::ATTACHMENT_BUDGET[$depth], $legal);
 
         $answer = null;
-        foreach ($this->candidates($legal, $data['provider'] ?? 'auto') as $provider) {
+        foreach ($this->candidates($data['provider'] ?? 'auto') as $provider) {
             try {
                 $answer = $this->llm->complete($provider, $depth, $system, $messages);
                 break;
@@ -183,11 +183,8 @@ class ChatController extends Controller
     }
 
     /** @return list<string> */
-    private function candidates(bool $legal, string $chosen): array
+    private function candidates(string $chosen): array
     {
-        if ($legal && $this->llm->legalIsLocal()) {
-            return ['ollama'];
-        }
         $available = $this->llm->available();
         if ($chosen !== 'auto' && in_array($chosen, $available, true)) {
             return array_values(array_unique([$chosen, ...$available]));
@@ -225,7 +222,7 @@ class ChatController extends Controller
             'إن تعلّق السؤال بالقانون أو الضرائب أو العمل فاذكر أن الإجابة إرشادية وأن القرار النهائي يُراجع مع مختص مرخّص في الدولة.',
             $task,
         ];
-        if ($legal && ! $this->llm->legalIsLocal()) {
+        if ($legal) {
             $lines[] = 'هذا سؤال قانوني. اعتمد أولاً على مصادر ذاكرة المنشأة المرقمة أدناه، واذكر رقم المصدر واسم الملف بعد كل معلومة مأخوذة منها. أكمل بما تعرفه من قوانين دولة الإمارات، واذكر اسم القانون أو المرسوم ورقمه فقط حين تكون متأكداً منه. إن لم تجد سنداً في المصادر فقل ذلك صراحة، ولا تخترع مواد أو أرقام قوانين أو أحكاماً.';
         }
 
@@ -253,16 +250,13 @@ class ChatController extends Controller
 
     private function extractive(bool $legal, array $sources): string
     {
-        $local = $legal && $this->llm->legalIsLocal();
-        $intro = $local
-            ? 'هذا سؤال قانوني، ونجم يبقي الأسئلة القانونية داخل خادمه المحلي ولا يرسلها إلى أي نموذج خارجي. النموذج المحلي غير جاهز الآن، لذلك هذه أقرب المقاطع من ملفاتك:'
-            : ($legal
-                ? 'هذا سؤال قانوني، ولم يتمكن نجم من الوصول إلى النموذج اللغوي الآن، لذلك هذه أقرب المقاطع من ذاكرة منشأتك ومرفقاتك:'
-                : 'لم يُضبط نموذج لغوي بعد على الخادم (Claude أو OpenAI أو Gemini أو OpenRouter)، لذلك هذه أقرب المقاطع من ملفاتك ومرفقاتك:');
+        $intro = $legal
+            ? 'هذا سؤال قانوني، ولم يتمكن نجم من الوصول إلى النموذج اللغوي الآن، لذلك هذه أقرب المقاطع من ذاكرة منشأتك ومرفقاتك:'
+            : 'لم يُضبط نموذج لغوي بعد على الخادم (Claude أو OpenAI أو Gemini أو OpenRouter)، لذلك هذه أقرب المقاطع من ملفاتك ومرفقاتك:';
 
         if ($sources === []) {
-            return $local
-                ? 'هذا سؤال قانوني، ونجم يبقيه داخل خادمه المحلي. النموذج المحلي غير جاهز الآن، ولم نجد في ملفاتك ما يجيب عنه. أضف العقود أو المستندات ذات الصلة في الإعدادات ثم أعد السؤال.'
+            return $legal
+                ? 'هذا سؤال قانوني، ولم يتمكن نجم من الوصول إلى النموذج اللغوي الآن، ولم نجد في ذاكرة منشأتك ما يجيب عنه. أضف العقود أو المستندات ذات الصلة في الإعدادات ثم أعد السؤال.'
                 : 'لم يُضبط نموذج لغوي بعد على الخادم، ولم نجد في ملفاتك ما يجيب عن السؤال. يمكن للمسؤول إضافة مفتاح Claude أو OpenAI أو Gemini أو OpenRouter، أو رفع ملفات الذاكرة من الإعدادات.';
         }
 

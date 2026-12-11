@@ -62,8 +62,6 @@ class AdminController extends Controller
             ->pluck('count', 'engine')
             ->map(fn ($count) => (int) $count);
 
-        $ollama = app(OllamaProxyController::class)->health()->getData(true);
-
         return response()->json([
             'generated_at' => now()->toIso8601String(),
             'invoices' => [
@@ -89,7 +87,6 @@ class AdminController extends Controller
                 'catalog_agents' => count($this->catalog->agents()),
                 'approval_threshold_aed' => (int) config('najem_orchestrator.approval_threshold_aed', 50000),
                 'whatsapp_configured' => $this->whatsapp->configured(),
-                'ollama' => $ollama,
             ],
         ]);
     }

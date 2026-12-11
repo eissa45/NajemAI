@@ -46,6 +46,17 @@ final class PlanLimits
         return $this->resolve($user)['limits'];
     }
 
+    /**
+     * The accounts that share records with this one: the plan holder and the team members its
+     * seats cover, or the account alone. Empty for a request without an account.
+     *
+     * @return list<int>
+     */
+    public function accountIds(?User $user): array
+    {
+        return $this->resolve($user)['ids'];
+    }
+
     public function userOf(mixed $id): ?User
     {
         return $id ? User::query()->find((int) $id) : null;
@@ -81,7 +92,7 @@ final class PlanLimits
         );
     }
 
-    /** An Arabic refusal when the plan does not include the local legal model, or null. */
+    /** An Arabic refusal when the plan does not include legal questions with the organisation's memory, or null. */
     public function legalRefusal(?User $user): ?string
     {
         return $this->for($user)['legal']

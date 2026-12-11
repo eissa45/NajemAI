@@ -12,6 +12,5 @@ export function siteCopy(locale: string) {
   return landingCopy(siteLocale(locale), {
     agents: AGENTS_CATALOG.length,
     threshold: NAJEM_CATALOG.routing.threshold_aed.toLocaleString('en-US'),
-    localModel: NAJEM_CATALOG.routing.local_model,
   });
 }

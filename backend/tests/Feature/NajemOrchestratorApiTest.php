@@ -45,15 +45,14 @@ class NajemOrchestratorApiTest extends TestCase
             ->assertJsonPath('engine.badge_ar', 'قانوني · ذاكرة المنشأة');
     }
 
-    public function test_legal_prompt_routes_to_the_local_uae_court_model(): void
+    public function test_legal_prompt_picks_legal_agents_grounded_in_memory(): void
     {
-        config(['najem_llm.legal_route' => 'local']);
         $response = $this->postJson('/api/v1/orchestrator/synthesize', ['prompt' => self::LEGAL_PROMPT])
             ->assertCreated()
             ->assertJsonPath('legal_context', true)
             ->assertJsonPath('engine.mode', 'ollama_local')
-            ->assertJsonPath('engine.model', 'uae-court')
-            ->assertJsonPath('engine.badge_ar', 'محلي سيادي (uae-court)');
+            ->assertJsonPath('engine.model', 'org-memory')
+            ->assertJsonPath('stages.5.config.channels', ['email', 'whatsapp', 'webhook', 'dashboard']);
 
         $this->assertSame(
             ['trigger', 'privacy_guard', 'agent_core', 'decision_gate', 'system_sync', 'notification'],
@@ -237,33 +236,10 @@ class NajemOrchestratorApiTest extends TestCase
         $this->postJson('/api/v1/invoices/post-ledger', $payload)->assertUnprocessable()->assertJsonValidationErrors('invoice.supplier_trn');
     }
 
-    public function test_ollama_health_and_proxy(): void
+    public function test_the_local_model_endpoints_are_gone(): void
     {
-        Http::fake([
-            '127.0.0.1:11434/api/tags' => Http::response(['models' => [['name' => 'uae-court:latest']]]),
-            '127.0.0.1:11434/api/generate' => Http::response(['response' => 'مسودة صحيفة الدعوى']),
-        ]);
-
-        $this->getJson('/api/v1/ollama/health')->assertOk()->assertJson(['daemon' => true, 'model' => true]);
-
-        $this->postJson('/api/v1/ollama/uae-court', ['prompt' => 'صحيفة دعوى للمدعي 784-1990-1234567-8'])
-            ->assertOk()
-            ->assertJsonPath('response', 'مسودة صحيفة الدعوى');
-
-        Http::assertSent(fn (HttpRequest $r): bool => str_ends_with($r->url(), '/api/generate')
-            && $r['model'] === 'uae-court' && $r['stream'] === false
-            && str_contains($r['prompt'], '784-****-*******-8'));
-    }
-
-    public function test_ollama_failure_is_a_polite_message(): void
-    {
-        Http::fake(['*' => Http::response('model "uae-court" not found', 404)]);
-
-        $response = $this->postJson('/api/v1/ollama/uae-court', ['prompt' => 'اختبار النموذج'])->assertStatus(503);
-        $this->assertStringNotContainsString('not found', $response->getContent());
-
-        Http::fake(['*' => fn () => throw new \Illuminate\Http\Client\ConnectionException('refused')]);
-        $this->getJson('/api/v1/ollama/health')->assertOk()->assertJson(['daemon' => false, 'model' => false]);
+        $this->getJson('/api/v1/ollama/health')->assertNotFound();
+        $this->postJson('/api/v1/ollama/uae-court', ['prompt' => 'صحيفة دعوى'])->assertNotFound();
     }
 
     public function test_a_configured_token_is_required(): void

@@ -11,7 +11,6 @@ use App\Http\Controllers\Api\V1\ChatController;
 use App\Http\Controllers\Api\V1\PaymentController;
 use App\Http\Controllers\Api\V1\PerformanceController;
 use App\Http\Controllers\Api\V1\InvoiceAuditController;
-use App\Http\Controllers\Api\V1\OllamaProxyController;
 use App\Http\Controllers\Api\V1\OrchestratorController;
 use App\Http\Controllers\Api\V1\SettingsController;
 use App\Http\Controllers\Api\V1\MemoryController;
@@ -36,8 +35,6 @@ Route::prefix('v1')
         Route::post('orchestrator/synthesize', [OrchestratorController::class, 'synthesize'])->name('orchestrator.synthesize');
         Route::get('orchestrator/catalog', [OrchestratorController::class, 'catalog'])->name('orchestrator.catalog');
 
-        Route::post('ollama/uae-court', [OllamaProxyController::class, 'generate'])->middleware('throttle:10,1')->name('ollama.generate');
-        Route::get('ollama/health', [OllamaProxyController::class, 'health'])->name('ollama.health');
 
         Route::post('invoices/audit-recalculate', [InvoiceAuditController::class, 'recalculate'])->name('invoices.recalculate');
         Route::post('invoices/post-ledger', [InvoiceAuditController::class, 'postLedger'])->middleware('throttle:20,1')->name('invoices.post-ledger');

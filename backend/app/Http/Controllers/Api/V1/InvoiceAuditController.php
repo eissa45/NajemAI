@@ -57,8 +57,17 @@ class InvoiceAuditController extends Controller
 
         $header = $data['invoice'];
         $user = $this->limits->userOf($data['user_id'] ?? null);
-        $duplicate = PurchaseInvoice::where('supplier_trn', $header['supplier_trn'])
-            ->where('invoice_number', $header['invoice_number'])
+        // A duplicate is looked for only among this account's own invoices (its plan's team), so
+        // one organisation never learns what another has posted. The number is stored masked.
+        $account = $this->limits->accountIds($user);
+        $duplicate = PurchaseInvoice::query()
+            ->where('supplier_trn', $header['supplier_trn'])
+            ->where('invoice_number', $this->privacy->mask($header['invoice_number']))
+            ->when(
+                $account === [],
+                fn ($query) => $query->whereNull('user_id'),
+                fn ($query) => $query->whereIn('user_id', $account),
+            )
             ->first(['reference', 'status']);
         if ($duplicate) {
             $message = match ($duplicate->status) {

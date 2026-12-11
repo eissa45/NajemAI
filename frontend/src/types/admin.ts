@@ -78,6 +78,5 @@ export interface AdminOverview {
     catalog_agents: number;
     approval_threshold_aed: number;
     whatsapp_configured: boolean;
-    ollama: { daemon: boolean; model: boolean; model_name: string };
   };
 }

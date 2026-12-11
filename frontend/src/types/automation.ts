@@ -35,7 +35,6 @@ export interface Skill {
 
 export interface RoutingRules {
   legal_keywords: string[];
-  local_model: string;
   threshold_aed: number;
   vat_rate_percent: number;
   max_agents: number;
@@ -149,12 +148,6 @@ export interface PostLedgerResult {
 export interface PostLedgerResultWire extends Omit<PostLedgerResult, 'totals' | 'ledger_entries'> {
   totals: InvoiceTotalsWire;
   ledger_entries: MoneyFields<LedgerEntry, 'debit' | 'credit'>[];
-}
-
-export interface OllamaHealth {
-  daemon: boolean;
-  model: boolean;
-  model_name: string;
 }
 
 export type WorkflowTrigger = 'message' | 'upload' | 'daily' | 'weekly' | 'monthly';

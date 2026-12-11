@@ -9,13 +9,6 @@ return [
      */
     'api_token' => env('NAJEM_ORCHESTRATOR_TOKEN'),
 
-    // The sovereign local model used for judicial and legal prompts.
-    'ollama' => [
-        'base_url' => rtrim((string) env('OLLAMA_BASE_URL', 'http://127.0.0.1:11434'), '/'),
-        'model' => env('OLLAMA_COURT_MODEL', 'uae-court'),
-        'timeout' => (int) env('OLLAMA_TIMEOUT', 120),
-    ],
-
     // Invoices above this total (AED, VAT included) need executive approval.
     'approval_threshold_aed' => (int) env('NAJEM_APPROVAL_THRESHOLD_AED', 50000),
 
@@ -31,7 +24,7 @@ return [
      * What each plan allows, keyed by plan slug; "trial" is an account with no paid plan in
      * force. null means no limit. Keep these in step with the features each plan lists.
      * workflows: saved automation workflows. invoices: purchase invoices submitted per month.
-     * legal: questions and workflows on the local legal model. whatsapp: approval escalation.
+     * legal: legal questions and workflows, grounded in the organisation's memory. whatsapp: approval escalation.
      * seats: users the plan covers, its holder included; usage is counted across them.
      */
     'plan_limits' => [

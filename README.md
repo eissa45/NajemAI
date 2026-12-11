@@ -5,7 +5,7 @@ Arabic, right-to-left platform for the 149 Najem agents across three companies
 
 | Folder | What it is | Runs on |
 | --- | --- | --- |
-| `backend/` | Laravel 12 API under `/api/v1` (orchestrator, uae-court proxy, invoice audit and ledger) | PHP 8.2+ |
+| `backend/` | Laravel 12 API under `/api/v1` (orchestrator, Najem Bot, invoice audit and ledger) | PHP 8.2+ |
 | `frontend/` | Next.js 15 (App Router, React 19, Tailwind) site and app, Arabic at `/ar` | Node 20+ |
 
 Laravel 12 is used instead of 11 because Composer blocks every Laravel 11 release
@@ -14,7 +14,7 @@ for unpatched security advisories.
 ## Pages
 
 - `/ar` landing page
-- `/ar/workflow` workflow builder: prompt → six-stage pipeline with up to four agents; legal prompts run on the local `uae-court` model
+- `/ar/workflow` workflow builder: prompt → six-stage pipeline with up to four agents; legal prompts are grounded in the organisation's memory files
 - `/ar/invoices/audit` purchase invoice audit: 5% VAT, totals above 50,000 AED go to management on WhatsApp
 
 The browser never sees the API token: `frontend/src/app/api/*` call Laravel from the server.

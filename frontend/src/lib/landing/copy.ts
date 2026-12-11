@@ -6,7 +6,7 @@ import type { Locale } from '@/lib/i18n';
  * so both languages always quote what the product really does.
  */
 
-type Facts = { agents: number; threshold: string; localModel: string };
+type Facts = { agents: number; threshold: string };
 
 const ar = (f: Facts) => ({
   meta: { title: `نجم للذكاء الاصطناعي — ${f.agents} وكيلاً لشركتك` },
@@ -77,8 +77,8 @@ const ar = (f: Facts) => ({
     debit: 'مدين',
     credit: 'دائن',
     accounts: ['5100 المشتريات', '1410 ضريبة المدخلات', '2100 الموردون'],
-    legal: 'ملف قضائي يُعالج محلياً',
-    legalBody: (words: string[]) => `كلمات مثل ${words.map(word => `«${word}»`).join(' و')} تحوّل المعالجة إلى نموذج ${f.localModel} المحلي تلقائياً.`,
+    legal: 'ملف قضائي يستند إلى ذاكرة منشأتك',
+    legalBody: (words: string[]) => `كلمات مثل ${words.map(word => `«${word}»`).join(' و')} تجعل الوكلاء يستندون إلى ملفات منشأتك وذاكرتها، ويذكرون الملف الذي أخذوا منه، بعد إخفاء أرقام الهوية والآيبان.`,
   },
   how: {
     title: 'كيف يعمل نجم',
@@ -180,8 +180,8 @@ const en = (f: Facts): Copy => ({
     debit: 'Debit',
     credit: 'Credit',
     accounts: ['5100 Purchases', '1410 Input VAT', '2100 Suppliers'],
-    legal: 'A legal file processed locally',
-    legalBody: (words: string[]) => `Words such as ${words.map(word => `“${word}”`).join(' and ')} move processing to the local ${f.localModel} model automatically.`,
+    legal: "A legal file grounded in your organisation's memory",
+    legalBody: (words: string[]) => `Words such as ${words.map(word => `“${word}”`).join(' and ')} make the agents work from your organisation's files and memory and name the file they used, after Emirates ID and IBAN numbers are masked.`,
   },
   how: {
     title: 'How Najem works',

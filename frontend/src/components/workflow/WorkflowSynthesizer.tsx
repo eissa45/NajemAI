@@ -14,7 +14,7 @@ import { editDag, lockReasonText, stagePolicy, type LockReason } from '@/lib/age
 import { COMPANY_SHORT, COMPANY_SHORT_EN } from '@/lib/agents/companyStyle';
 import { templateText, type AutomationTemplate } from '@/lib/agents/templates';
 import { useLocale, useT } from '@/lib/useT';
-import type { CompanyId, DagStage, OllamaHealth, StageKey, WorkflowDag } from '@/types/automation';
+import type { CompanyId, DagStage, StageKey, WorkflowDag } from '@/types/automation';
 import { cn } from '@/lib/utils';
 
 const ATTACH_ACCEPT = '.pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.xls,.xlsx,.csv,.txt';
@@ -46,7 +46,6 @@ export function WorkflowSynthesizer() {
   const [dag, setDag] = useState<WorkflowDag | null>(null);
   const [busy, setBusy] = useState(false);
   const [sandbox, setSandbox] = useState(false);
-  const [health, setHealth] = useState<(OllamaHealth & { backend: boolean }) | null>(null);
   const [files, setFiles] = useState<File[]>([]);
   const [dragging, setDragging] = useState(false);
   const [removedStages, setRemovedStages] = useState<StageKey[]>([]);
@@ -86,17 +85,6 @@ export function WorkflowSynthesizer() {
   const policy = useMemo(() => (base ? stagePolicy(base, routePrompt) : {}), [base, routePrompt]);
   const shown = useMemo(() => (base ? editDag(base, removedStages, removedAgents, policy) : null), [base, removedStages, removedAgents, policy]);
 
-  useEffect(() => {
-    let alive = true;
-    (async () => {
-      const response = await fetch('/api/orchestrator', { cache: 'no-store' }).catch(() => null);
-      const body = await response?.json().catch(() => null);
-      if (alive && response?.ok && body) setHealth(body);
-    })();
-    return () => {
-      alive = false;
-    };
-  }, []);
 
   useEffect(() => setDag(null), [prompt, forceLocal, threshold, pinned]);
   useEffect(() => setRemovedAgents([]), [prompt, pinned]);
@@ -284,7 +272,6 @@ export function WorkflowSynthesizer() {
             setup={setup}
             policy={policy}
             all={base?.stages ?? []}
-            health={health}
             attachments={files.length}
             onSandbox={() => setSandbox(true)}
             onCancel={cancel}
@@ -311,7 +298,6 @@ function DagView({
   dag,
   setup,
   all,
-  health,
   attachments,
   onSandbox,
   onCancel,
@@ -324,7 +310,6 @@ function DagView({
   setup: WorkflowSetup;
   policy: Partial<Record<StageKey, LockReason>>;
   all: DagStage[];
-  health: (OllamaHealth & { backend: boolean }) | null;
   attachments: number;
   onSandbox: () => void;
   onCancel: () => void;
@@ -340,7 +325,7 @@ function DagView({
   const missing = all.filter(stage => !dag.stages.some(s => s.key === stage.key));
   // The engine badge comes from the router in Arabic only; English names the same two engines.
   const engineBadge = en
-    ? (local ? (dag.engine.model === 'uae-court' ? 'Sovereign local (uae-court)' : 'Legal · organisation memory') : 'Cloud')
+    ? (local ? 'Legal · organisation memory' : 'Cloud')
     : dag.engine.badge_ar;
   return (
     <NeuroCard className="flex flex-col gap-5">
@@ -354,11 +339,6 @@ function DagView({
           <ShieldCheck className="h-3.5 w-3.5" aria-hidden />
           {engineBadge}
         </NeuroPill>
-        {local && dag.engine.model === 'uae-court' && health && (
-          <NeuroPill tone={health.model ? 'success' : 'warning'}>
-            {health.model ? t('النموذج المحلي جاهز', 'Local model ready') : t('النموذج المحلي غير متصل', 'Local model offline')}
-          </NeuroPill>
-        )}
         <NeuroPill>
           {dag.source === 'server'
             ? (en ? `Saved #${dag.workflow_id}` : `محفوظ #${dag.workflow_id}`)

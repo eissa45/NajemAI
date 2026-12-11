@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { backendRequest } from '@/lib/api/client';
 import { NAJEM_CATALOG } from '@/lib/agents/catalog';
 import { buildDag } from '@/lib/agents/semanticRouter';
-import type { OllamaHealth, WorkflowDag } from '@/types/automation';
+import type { WorkflowDag } from '@/types/automation';
 
 export const runtime = 'nodejs';
 
@@ -18,20 +18,7 @@ const synthesizeInput = z.object({
   notify: z.enum(['whatsapp', 'email', 'both']).optional(),
 }).strict();
 
-const runLocalInput = z.object({
-  action: z.literal('run_local'),
-  prompt: z.string().trim().min(3).max(20000),
-  system: z.string().max(4000).optional(),
-}).strict();
-
-const input = z.union([runLocalInput, synthesizeInput]);
-
-/** Ollama / uae-court availability, for the sovereign badge. */
-export async function GET() {
-  const result = await backendRequest<OllamaHealth>('ollama/health', { timeoutMs: 6000 });
-  const health: OllamaHealth = result.ok ? result.data : { daemon: false, model: false, model_name: NAJEM_CATALOG.routing.local_model };
-  return Response.json({ ...health, backend: result.ok }, { headers: { 'Cache-Control': 'no-store' } });
-}
+const input = synthesizeInput;
 
 export async function POST(req: NextRequest) {
   const denied = await userGuard(req);
@@ -41,17 +28,6 @@ export async function POST(req: NextRequest) {
     body = input.parse(await req.json());
   } catch {
     return Response.json({ error: 'يرجى كتابة وصف واضح لسير العمل.' }, { status: 422 });
-  }
-
-  if (body.action === 'run_local') {
-    const result = await backendRequest<{ response: string }>('ollama/uae-court', {
-      method: 'POST',
-      body: { prompt: body.prompt, system: body.system, user_id: (await currentUser())?.id },
-      timeoutMs: 130_000,
-    });
-    return result.ok
-      ? Response.json(result.data)
-      : Response.json({ error: result.message }, { status: result.status === 429 || result.status === 403 ? result.status : 503 });
   }
 
   const payload = {

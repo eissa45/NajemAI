@@ -440,15 +440,6 @@ function SystemStatus({ overview }: { overview: AdminOverview }) {
   const rows: { label: string; ok: boolean; text: string }[] = [
     { label: t('خادم نجم', 'Najem server'), ok: true, text: t('متصل', 'Connected') },
     {
-      label: t('النموذج القضائي المحلي', 'Local legal model'),
-      ok: system.ollama.model,
-      text: system.ollama.model
-        ? t(`جاهز (${system.ollama.model_name})`, `Ready (${system.ollama.model_name})`)
-        : system.ollama.daemon
-          ? t('الخدمة تعمل والنموذج غير محمّل', 'Service is running but the model is not loaded')
-          : t('غير متصل', 'Not connected'),
-    },
-    {
       label: t('تصعيد واتساب', 'WhatsApp escalation'),
       ok: system.whatsapp_configured,
       text: system.whatsapp_configured ? t('مفعّل', 'On') : t('غير مفعّل: تُتابع الطلبات يدوياً', 'Off: requests are followed up by hand'),

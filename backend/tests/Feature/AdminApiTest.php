@@ -16,7 +16,7 @@ class AdminApiTest extends TestCase
         parent::setUp();
         // No WhatsApp credentials: escalations are recorded as awaiting manual follow-up.
         config()->set('najem_orchestrator.whatsapp', ['token' => null, 'phone_number_id' => null, 'approver' => null, 'graph_version' => 'v21.0']);
-        Http::fake(['127.0.0.1:11434/*' => Http::response(['models' => [['name' => 'uae-court:latest']]])]);
+        Http::fake();
     }
 
     public function test_overview_counts_invoices_workflows_and_system_state(): void
@@ -40,7 +40,7 @@ class AdminApiTest extends TestCase
             ->assertJsonPath('workflows.by_engine.ollama_local', 1)
             ->assertJsonPath('system.catalog_agents', 189)
             ->assertJsonPath('system.whatsapp_configured', false)
-            ->assertJsonPath('system.ollama.model', true);
+            ->assertJsonMissingPath('system.ollama');
 
         $this->assertCount(1, $response->json('invoices.pending'));
         $this->assertSame('INV-2', $response->json('invoices.pending.0.invoice_number'));

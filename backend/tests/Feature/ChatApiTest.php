@@ -144,37 +144,33 @@ class ChatApiTest extends TestCase
         Http::assertNotSent(fn (Request $r) => str_contains($r->url(), '127.0.0.1:11434'));
     }
 
-    public function test_with_the_local_route_a_legal_question_never_reaches_a_cloud_model(): void
+    public function test_legal_history_or_files_keep_a_follow_up_legal_and_nothing_goes_to_a_local_model(): void
     {
-        config(['najem_llm.legal_route' => 'local', 'najem_llm.providers.anthropic.key' => 'a', 'najem_llm.providers.openai.key' => 'o']);
-        Http::fake(['127.0.0.1:11434/*' => Http::response(['error' => 'model not found'], 404), '*' => Http::response([], 500)]);
-
-        $this->ask('هل أرفع دعوى أمام المحكمة بسبب العقد؟')
-            ->assertOk()
-            ->assertJsonPath('legal_context', true)
-            ->assertJsonPath('provider', 'extractive')
-            ->assertJsonPath('answer', fn (string $a) => str_contains($a, 'سؤال قانوني'));
-
-        Http::assertNotSent(fn (Request $r) => ! str_contains($r->url(), '127.0.0.1:11434'));
-    }
-
-    public function test_with_the_local_route_legal_history_or_files_keep_a_plain_follow_up_off_the_cloud(): void
-    {
-        config(['najem_llm.legal_route' => 'local', 'najem_llm.providers.anthropic.key' => 'a', 'najem_llm.providers.openai.key' => 'o']);
-        Http::fake(['127.0.0.1:11434/*' => Http::response(['error' => 'model not found'], 404), '*' => Http::response([], 500)]);
+        // A server that still has the retired NAJEM_LEGAL_ROUTE=local set behaves the same way.
+        putenv('NAJEM_LEGAL_ROUTE=local');
+        config(['najem_llm.order' => ['openai'], 'najem_llm.providers.openai.key' => 'o']);
+        Http::fake([
+            'api.openai.com/*' => Http::response(['output' => [
+                ['type' => 'message', 'content' => [['type' => 'output_text', 'text' => 'ثلاث نقاط']]],
+            ]]),
+            '*' => Http::response([], 500),
+        ]);
 
         $this->ask('اختصرها في ثلاث نقاط', ['messages' => [
             ['role' => 'user', 'content' => 'اكتب صحيفة دعوى ضد المقاول'],
             ['role' => 'assistant', 'content' => 'هذه مسودة الصحيفة…'],
             ['role' => 'user', 'content' => 'اختصرها في ثلاث نقاط'],
-        ]])->assertOk()->assertJsonPath('legal_context', true);
+        ]])->assertOk()->assertJsonPath('legal_context', true)->assertJsonPath('provider', 'openai');
 
         $this->ask('لخص الملف المرفق', ['attachments' => [['name' => 'ملف القضية.docx', 'text' => 'مذكرة دفاع مقدمة من المدعى عليه']]])
             ->assertOk()->assertJsonPath('legal_context', true);
 
         $this->ask('أريد الطعن بالنقض في هذا الحكم')->assertOk()->assertJsonPath('legal_context', true);
 
-        Http::assertNotSent(fn (Request $r) => ! str_contains($r->url(), '127.0.0.1:11434'));
+        Http::assertSent(fn (Request $r) => str_contains($r->url(), 'api.openai.com')
+            && str_contains(json_encode($r->data(), JSON_UNESCAPED_UNICODE), 'ذاكرة المنشأة'));
+        Http::assertNotSent(fn (Request $r) => str_contains($r->url(), '11434'));
+        putenv('NAJEM_LEGAL_ROUTE');
     }
 
     public function test_ordinary_words_near_legal_ones_stay_on_the_cloud(): void

@@ -102,21 +102,36 @@ class PlanLimitsTest extends TestCase
         $this->postJson('/api/v1/invoices/post-ledger', $this->invoice($user, 8))->assertCreated();
     }
 
-    public function test_the_local_legal_model_needs_the_business_plan(): void
+    public function test_a_duplicate_invoice_is_looked_for_only_within_the_account(): void
     {
-        Http::fake(['*/api/generate' => Http::response(['response' => 'نص'])]);
+        Http::fake();
+        $first = User::factory()->create();
+        $second = User::factory()->create();
+
+        $reference = $this->postJson('/api/v1/invoices/post-ledger', $this->invoice($first, 1))->assertCreated()->json('reference');
+
+        // Another organisation may post the same supplier invoice, and learns nothing about the first.
+        $this->postJson('/api/v1/invoices/post-ledger', $this->invoice($second, 1))->assertCreated();
+
+        // The same account posting it again is stopped, with its own reference.
+        $this->postJson('/api/v1/invoices/post-ledger', $this->invoice($first, 1))
+            ->assertStatus(409)->assertJsonPath('reference', $reference);
+        $this->assertSame(2, PurchaseInvoice::count());
+    }
+
+    public function test_legal_questions_need_the_business_plan(): void
+    {
+        Http::fake();
         $starter = $this->on('starter');
         $business = $this->on('business');
 
         $this->postJson('/api/v1/orchestrator/synthesize', ['prompt' => self::LEGAL, 'user_id' => $starter->id])
             ->assertStatus(403)->assertJsonPath('limit', 'legal');
         $this->postJson('/api/v1/orchestrator/synthesize', ['prompt' => self::PLAIN, 'force_local_ollama' => true, 'user_id' => $starter->id])->assertStatus(403);
-        $this->postJson('/api/v1/ollama/uae-court', ['prompt' => self::LEGAL, 'user_id' => $starter->id])->assertStatus(403);
         $chat = ['messages' => [['role' => 'user', 'content' => self::LEGAL]], 'depth' => 'medium', 'mode' => 'chat'];
         $this->postJson('/api/v1/chat', $chat + ['user_id' => $starter->id])->assertStatus(403)->assertJsonPath('limit', 'legal');
 
         $this->postJson('/api/v1/orchestrator/synthesize', ['prompt' => self::LEGAL, 'user_id' => $business->id])->assertCreated();
-        $this->postJson('/api/v1/ollama/uae-court', ['prompt' => self::LEGAL, 'user_id' => $business->id])->assertOk();
         $this->postJson('/api/v1/chat', $chat + ['user_id' => $business->id])->assertOk()->assertJsonPath('legal_context', true);
 
         // A saved workflow cannot be turned into a legal one on a plan without the model.

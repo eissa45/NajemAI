@@ -18,9 +18,8 @@ use Throwable;
  * trigger → privacy guard → agents (with their skills) → decision gate → saved run → notification.
  *
  * Input is masked before anything else sees it. A workflow in a legal context runs on the cloud
- * models grounded in the organisation's memory, or only on the local model when
- * NAJEM_LEGAL_ROUTE=local. The agents also read the passages of the organisation's memory files that fit
- * the task, when the owner's plan includes them. Amounts above the workflow's limit wait for approval: the approver is asked
+ * models grounded in the organisation's memory. The agents also read the passages of the
+ * organisation's memory files that fit the task, when the owner's plan includes them. Amounts above the workflow's limit wait for approval: the approver is asked
  * on WhatsApp and nothing is marked done. Every run is recorded, including the failed ones.
  */
 final class WorkflowRunner
@@ -72,13 +71,10 @@ final class WorkflowRunner
 
         $agents = array_values(array_filter(array_map(fn (string $id) => $this->catalog->find($id), $workflow->agents ?? [])));
         $skills = $this->catalog->skillsFor($agents);
-        $legal = $workflow->engine === 'ollama_local';
         $sources = $this->memorySources($workflow, $input);
 
         $answer = null;
-        $local = $legal && $this->llm->legalIsLocal();
-        $providers = $legal ? $this->llm->legalProviders() : $this->llm->available();
-        foreach ($providers as $provider) {
+        foreach ($this->llm->available() as $provider) {
             try {
                 $answer = $this->llm->complete($provider, 'medium', $this->systemPrompt($workflow, $agents, $sources), [
                     ['role' => 'user', 'content' => $input !== '' ? $input : $this->scheduledAsk($workflow)],
@@ -98,9 +94,7 @@ final class WorkflowRunner
         };
         $output = $answer !== null
             ? $this->privacy->mask($answer['text']).$this->memoryNote($sources)
-            : ($local
-                ? 'لم يعمل سير العمل: النموذج المحلي غير جاهز الآن، ونجم لا يرسل المواد القانونية إلى أي نموذج خارجي.'
-                : 'لم يعمل سير العمل: لم يُضبط نموذج لغوي على الخادم بعد. يستطيع المسؤول إضافته من لوحة الإدارة.');
+            : 'لم يعمل سير العمل: لم يُضبط نموذج لغوي على الخادم بعد. يستطيع المسؤول إضافته من لوحة الإدارة.';
 
         $run = AutomationRun::create([
             'workflow_id' => $workflow->id,
@@ -241,7 +235,8 @@ final class WorkflowRunner
             $lines[] = 'حد الاعتماد التلقائي '.number_format((int) $workflow->threshold_aed).' درهم؛ نبّه بوضوح إلى أي مبلغ يتجاوزه.';
         }
 
-        if ($workflow->engine === 'ollama_local' && ! $this->llm->legalIsLocal()) {
+        // 'ollama_local' is the stored marker for a legal workflow; it no longer means a local model.
+        if ($workflow->engine === 'ollama_local') {
             $lines[] = 'هذا سير عمل قانوني: اعتمد أولاً على مقاطع ذاكرة المنشأة واذكر اسم الملف، واذكر اسم القانون أو المرسوم ورقمه فقط حين تكون متأكداً منه، ولا تخترع مواد أو أرقام قوانين. إن لم تجد سنداً فقل ذلك صراحة.';
         }
 

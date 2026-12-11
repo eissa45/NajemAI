@@ -24,11 +24,6 @@ const SAMPLE_PAYLOAD = JSON.stringify(
 
 const mask = maskSensitive;
 
-const LOCAL_MODEL_OFF =
-  'النموذج المحلي uae-court غير مشغّل على الخادم الآن، فجرت هذه الخطوة محاكاةً، ولم تُرسل البيانات إلى أي نموذج آخر.';
-const LOCAL_MODEL_OFF_EN =
-  'The local uae-court model is not running on the server right now, so this step was simulated. The data was not sent to any other model.';
-
 const STATE_LABELS: Record<StageState, { ar: string; en: string }> = {
   idle: { ar: 'بانتظار التشغيل', en: 'Waiting' },
   running: { ar: 'قيد التنفيذ', en: 'Running' },
@@ -39,9 +34,8 @@ const STATE_LABELS: Record<StageState, { ar: string; en: string }> = {
 
 /**
  * Dry run of a synthesized DAG on a sample payload. Stages run one after another
- * in the browser; only the agent-core stage of a sovereign workflow calls the
- * real `uae-court` model, through the BFF. Nothing is posted to the ledger and
- * no WhatsApp message is sent.
+ * in the browser and call no model. Nothing is posted to the ledger and no
+ * WhatsApp message is sent.
  */
 export function SandboxModal({ dag, onClose }: { dag: WorkflowDag; onClose: () => void }) {
   const [payload, setPayload] = useState(SAMPLE_PAYLOAD);
@@ -53,7 +47,6 @@ export function SandboxModal({ dag, onClose }: { dag: WorkflowDag; onClose: () =
   const t = useT();
   const locale = useLocale();
   const en = locale === 'en';
-  const localModelOff = en ? LOCAL_MODEL_OFF_EN : LOCAL_MODEL_OFF;
   const amount = (total: number) => (en ? `AED ${total.toLocaleString('en-US')}` : `${total.toLocaleString('en-US')} درهم`);
 
   useEffect(() => {
@@ -88,33 +81,11 @@ export function SandboxModal({ dag, onClose }: { dag: WorkflowDag; onClose: () =
         write(en
           ? `Agents: ${dag.agents.map(agent => agent.name_en).join(', ')}.`
           : `الوكلاء: ${dag.agents.map(agent => agent.name_ar).join('، ')}.`);
-        // A legal workflow grounded in organisation memory has no local model to call here.
-        if (dag.engine.mode !== 'ollama_local' || dag.engine.model !== 'uae-court') return 'done';
-        // The sovereign model runs on the server only when its daemon is up. When it is not,
-        // the test run carries on as a simulation: the data is not sent to any other model.
-        const health = await fetch('/api/orchestrator', { cache: 'no-store' })
-          .then(r => (r.ok ? r.json() : null))
-          .catch(() => null);
-        if (!health?.daemon || !health?.model) {
-          write(localModelOff);
-          return 'skipped';
+        // The test run calls no model: a legal workflow is grounded in the organisation's memory
+        // when it runs for real.
+        if (dag.engine.mode === 'ollama_local') {
+          write(t('سير عمل قانوني: عند التشغيل الفعلي يستند الوكلاء إلى ذاكرة منشأتك.', "A legal workflow: when it runs for real, the agents work from your organisation's memory."));
         }
-        const response = await fetch('/api/orchestrator', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ action: 'run_local', prompt: `حلّل الحمولة التالية باختصار:\n${mask(payload)}` }),
-        });
-        const body = await response.json().catch(() => null);
-        if (response.status === 403 || response.status === 429) {
-          // A plan limit or the rate limit: a real refusal the user has to act on.
-          write(typeof body?.error === 'string' ? body.error : t('تعذر تشغيل النموذج المحلي الآن.', 'Could not run the local model right now.'));
-          return 'failed';
-        }
-        if (!response.ok) {
-          write(localModelOff);
-          return 'skipped';
-        }
-        write(`uae-court: ${String(body.response).slice(0, 400)}`);
         return 'done';
       }
       case 'decision_gate': {

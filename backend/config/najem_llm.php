@@ -3,8 +3,8 @@
 /*
  * Cloud language models behind Najem Bot. Keys stay on this server; the browser never
  * sees them. A provider without a key is skipped. Every text is masked by
- * PrivacyGuardService before it leaves, and prompts with a legal context never leave:
- * they go to the local Ollama model or get an extractive answer.
+ * PrivacyGuardService before it leaves. A legal question goes to the same models, grounded in
+ * the organisation's memory files, or gets an extractive answer from those files.
  *
  * Depth (قليل / متوسط / قوي / قوي جداً) picks the model tier, the reasoning effort,
  * how many agents take part and how many memory passages are read.
@@ -19,11 +19,6 @@ return [
 
     // Tried in this order when the user leaves the choice to Najem.
     'order' => $list((string) env('NAJEM_LLM_ORDER', 'anthropic,openai,gemini')),
-
-    // Where legal questions and legal workflows go. 'memory' (default): the cloud models above,
-    // grounded in the organisation's memory files; everything is masked first. 'local': only the
-    // local Ollama model (uae-court), so legal material never leaves the server.
-    'legal_route' => env('NAJEM_LEGAL_ROUTE', 'memory') === 'local' ? 'local' : 'memory',
 
     'timeout' => (int) env('NAJEM_LLM_TIMEOUT', 180),
 

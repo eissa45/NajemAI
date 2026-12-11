@@ -28,11 +28,13 @@ final class WorkflowSynthesizer
         $agents = $this->catalog->select($prompt, $pinned);
         $local = $forceLocal || $legalHits !== [];
 
+        // 'ollama_local' stays as the stored marker of a legal workflow (saved rows and the plan
+        // check use it); such a workflow runs on the cloud models grounded in the organisation's memory.
         $engine = $local
             ? [
                 'mode' => 'ollama_local',
-                'model' => config('najem_llm.legal_route') === 'local' ? (string) config('najem_orchestrator.ollama.model', $routing['local_model']) : 'org-memory',
-                'badge_ar' => config('najem_llm.legal_route') === 'local' ? 'محلي سيادي (uae-court)' : 'قانوني · ذاكرة المنشأة',
+                'model' => 'org-memory',
+                'badge_ar' => 'قانوني · ذاكرة المنشأة',
                 'reason' => $forceLocal ? 'forced' : 'legal_context',
             ]
             : ['mode' => 'cloud', 'model' => null, 'badge_ar' => 'سحابي', 'reason' => 'default'];
@@ -52,7 +54,7 @@ final class WorkflowSynthesizer
             ['order' => 5, 'key' => 'system_sync', 'title_ar' => 'مزامنة الأنظمة', 'title_en' => 'System Sync',
                 'detail_ar' => 'ترحيل قيود متوازنة إلى دفتر الأستاذ', 'config' => ['target' => 'ledger']],
             ['order' => 6, 'key' => 'notification', 'title_ar' => 'الإشعار', 'title_en' => 'Notification',
-                'detail_ar' => 'واتساب وسلاك ولوحة المتابعة', 'config' => ['channels' => ['whatsapp', 'slack', 'dashboard']]],
+                'detail_ar' => 'قنواتك المربوطة: البريد وواتساب وعنوان Webhook، ولوحة المتابعة', 'config' => ['channels' => ['email', 'whatsapp', 'webhook', 'dashboard']]],
         ];
 
         return [
