@@ -88,7 +88,8 @@ export function SandboxModal({ dag, onClose }: { dag: WorkflowDag; onClose: () =
         write(en
           ? `Agents: ${dag.agents.map(agent => agent.name_en).join(', ')}.`
           : `الوكلاء: ${dag.agents.map(agent => agent.name_ar).join('، ')}.`);
-        if (dag.engine.mode !== 'ollama_local') return 'done';
+        // A legal workflow grounded in organisation memory has no local model to call here.
+        if (dag.engine.mode !== 'ollama_local' || dag.engine.model !== 'uae-court') return 'done';
         // The sovereign model runs on the server only when its daemon is up. When it is not,
         // the test run carries on as a simulation: the data is not sent to any other model.
         const health = await fetch('/api/orchestrator', { cache: 'no-store' })
