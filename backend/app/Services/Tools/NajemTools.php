@@ -6,6 +6,7 @@ use App\Models\FoodicsConnection;
 use App\Models\PayrollEmployee;
 use App\Models\PurchaseInvoice;
 use App\Models\User;
+use App\Services\DailyClosings;
 use App\Services\FoodicsPos;
 use App\Services\GovSources\UaeSources;
 use App\Services\PlanLimits;
@@ -14,6 +15,7 @@ use App\Services\Tools\Registry\ToolContext;
 use App\Services\Tools\Registry\ToolRegistry;
 use App\Services\Workspace\Workspace;
 use Carbon\CarbonImmutable;
+use InvalidArgumentException;
 use Throwable;
 
 /**
@@ -26,7 +28,7 @@ use Throwable;
 final class NajemTools
 {
     /** The line every system prompt carries when the tools are offered. */
-    public const PROMPT_AR = 'لديك أدوات حسابية دقيقة (ضريبة القيمة المضافة، مكافأة نهاية الخدمة، ضريبة الشركات، زيادة الإيجار في دبي، رسوم نقل الملكية، المواعيد، صيغة الرقم الضريبي، وملخص فواتير المنشأة، وملخص مبيعات نقاط البيع Foodics، وملخص إقرار ضريبة القيمة المضافة، وملخص الرواتب). استدعِ الأداة لأي رقم من هذا النوع ولا تحسبه بنفسك، وانقل الأرقام كما أعادتها الأداة. لا تملأ خانة اختيارية بقيمة لم يذكرها المستخدم (تاريخ، إيراد، مدة): اتركها، وإن احتاجها الجواب فاسأله عنها.';
+    public const PROMPT_AR = 'لديك أدوات حسابية دقيقة (ضريبة القيمة المضافة، مكافأة نهاية الخدمة، ضريبة الشركات، زيادة الإيجار في دبي، رسوم نقل الملكية، المواعيد، صيغة الرقم الضريبي، وملخص فواتير المنشأة، وملخص المبيعات من Foodics أو من إقفال اليوم، وتسجيل إقفال اليوم، وملخص إقرار ضريبة القيمة المضافة، وملخص الرواتب). استدعِ الأداة لأي رقم من هذا النوع ولا تحسبه بنفسك، وانقل الأرقام كما أعادتها الأداة. لا تملأ خانة اختيارية بقيمة لم يذكرها المستخدم (تاريخ، إيراد، مدة): اتركها، وإن احتاجها الجواب فاسأله عنها.';
 
     /** Model rounds that may ask for tools before the answer is required. */
     public const MAX_ROUNDS = 4;
@@ -52,6 +54,9 @@ final class NajemTools
     private bool $foodicsLoaded = false;
 
     private ?FoodicsConnection $foodicsConnection = null;
+
+    /** Whether the account has entered any closing day by hand (looked up once). */
+    private ?bool $hasClosings = null;
 
     /** Najem Bot: the official UAE government sources are offered (directory and page reading). */
     private bool $gov = false;
@@ -192,12 +197,12 @@ final class NajemTools
             ];
             $tools[] = [
                 'name' => 'vat_return_summary',
-                'description' => 'Draft UAE VAT return for one tax period: standard-rated sales and output VAT (from Foodics when linked, else the figures the person gives), purchases and input VAT from the organisation\'s posted purchase invoices, the net VAT payable or refundable, and the filing deadline (28 days after the period ends). Use it for any question about a VAT return, VAT due or VAT payable.',
+                'description' => 'Draft UAE VAT return for one tax period: standard-rated sales and output VAT (from Foodics when linked, else from the daily closings entered in Najem, else the figures the person gives), purchases and input VAT from the organisation\'s posted purchase invoices, the net VAT payable or refundable, and the filing deadline (28 days after the period ends). Use it for any question about a VAT return, VAT due or VAT payable.',
                 'parameters' => ['type' => 'object', 'properties' => [
                     'from' => $date('First day of the tax period'),
                     'to' => $date('Last day of the tax period'),
-                    'sales_before_vat' => $number('Standard-rated sales before VAT for the period in AED, only when Foodics is not linked'),
-                    'output_vat' => $number('Output VAT charged on those sales in AED, only when Foodics is not linked'),
+                    'sales_before_vat' => $number('Standard-rated sales before VAT for the period in AED, only when the person states them'),
+                    'output_vat' => $number('Output VAT charged on those sales in AED, only when the person states it'),
                 ], 'required' => ['from', 'to']],
             ];
             if (PayrollEmployee::query()->where('user_id', $this->userId)->where('active', true)->exists()) {
@@ -207,10 +212,24 @@ final class NajemTools
                     'parameters' => ['type' => 'object', 'properties' => (object) []],
                 ];
             }
-            if ($this->foodics() !== null) {
+            if ($this->foodics() === null) {
+                $tools[] = [
+                    'name' => 'record_daily_closing',
+                    'description' => 'Saves one business day\'s sales from the till\'s end-of-day (Z) report, as the person states them: the total with VAT, and optionally the VAT, the number of orders, and cash and card. Saving the same day again replaces it. Use it only when the person gives the day\'s figures and asks to record them; never make figures up.',
+                    'parameters' => ['type' => 'object', 'properties' => [
+                        'date' => $date('The business day; leave out for today'),
+                        'total_with_vat' => $number('The day\'s sales including VAT in AED, as the person gave it'),
+                        'vat' => $number('The VAT in that total in AED, only if the person gave it'),
+                        'orders' => ['type' => 'integer', 'description' => 'Number of orders or receipts, only if given'],
+                        'cash' => $number('Cash taken in AED, only if given'),
+                        'card' => $number('Card payments in AED, only if given'),
+                    ], 'required' => ['total_with_vat']],
+                ];
+            }
+            if ($this->foodics() !== null || $this->closings()) {
                 $tools[] = [
                     'name' => 'my_sales_summary',
-                    'description' => 'Sales of this organisation from its Foodics point of sale between two business dates: closed orders, sales before VAT, output VAT and total. Use it for questions about the organisation\'s own sales, revenue or output VAT, and with my_purchase_invoices for a VAT return.',
+                    'description' => 'Sales of this organisation between two business dates, from its Foodics point of sale when linked, else from the days entered as daily closings: orders, sales before VAT, output VAT and total, and the days with no figures. Use it for questions about the organisation\'s own sales, revenue or output VAT, and with my_purchase_invoices for a VAT return.',
                     'parameters' => ['type' => 'object', 'properties' => [
                         'from' => $date('First business day'),
                         'to' => $date('Last business day'),
@@ -270,7 +289,8 @@ final class NajemTools
                 'dubai_transfer_fee' => $this->transferFee($input),
                 'date_add_days' => $this->addDays($input),
                 'my_purchase_invoices' => $this->userId !== null ? $this->invoices($input) : ['error' => 'unknown tool'],
-                'my_sales_summary' => $this->foodics() !== null ? $this->sales($input) : ['error' => 'unknown tool'],
+                'my_sales_summary' => $this->foodics() !== null || $this->closings() ? $this->sales($input) : ['error' => 'unknown tool'],
+                'record_daily_closing' => $this->userId !== null && $this->foodics() === null ? $this->recordClosing($input) : ['error' => 'unknown tool'],
                 'my_payroll_summary' => $this->userId !== null ? $this->payroll() : ['error' => 'unknown tool'],
                 'vat_return_summary' => $this->userId !== null ? $this->vatReturn($input) : ['error' => 'unknown tool'],
                 'uae_gov_directory' => $this->gov ? ['sources' => app(UaeSources::class)->relevant((string) ($input['question'] ?? ''))] : ['error' => 'unknown tool'],
@@ -331,7 +351,8 @@ final class NajemTools
         'dubai_transfer_fee' => ['رسوم نقل الملكية في دبي', 'Dubai transfer fee'],
         'date_add_days' => ['حاسبة المواعيد', 'Deadline calculator'],
         'my_purchase_invoices' => ['ملخص فواتير المنشأة', 'Your purchase invoices'],
-        'my_sales_summary' => ['ملخص مبيعات Foodics', 'Foodics sales summary'],
+        'my_sales_summary' => ['ملخص المبيعات', 'Sales summary'],
+        'record_daily_closing' => ['تسجيل إقفال اليوم', 'Daily closing saved'],
         'my_payroll_summary' => ['ملخص الرواتب', 'Payroll summary'],
         'vat_return_summary' => ['ملخص إقرار ضريبة القيمة المضافة', 'VAT return summary'],
         'uae_gov_directory' => ['دليل الجهات الحكومية الرسمية', 'Official UAE entities'],
@@ -583,6 +604,55 @@ final class NajemTools
         return $this->foodicsConnection;
     }
 
+    /** Whether the account has entered any daily closing; false without a known account. */
+    private function closings(): bool
+    {
+        if ($this->userId === null) {
+            return false;
+        }
+
+        return $this->hasClosings ??= app(DailyClosings::class)->hasAny(User::query()->find($this->userId));
+    }
+
+    /** Saves a day's closing figures as the person stated them. */
+    private function recordClosing(array $in): array
+    {
+        if (! isset($in['total_with_vat'])) {
+            throw new ToolInputError('total_with_vat is needed; ask the person for the day\'s sales including VAT');
+        }
+        $figures = ['total' => $this->fils($in, 'total_with_vat', positive: true)];
+        foreach (['vat' => 'vat', 'cash' => 'cash', 'card' => 'card'] as $key => $field) {
+            if (isset($in[$key])) {
+                $figures[$field] = $this->fils($in, $key);
+            }
+        }
+        foreach ($figures as $key => $fils) {
+            if (! $this->wasStated($fils)) {
+                throw new ToolInputError("the person did not give the $key figure; save only figures the person wrote, and ask for the missing one");
+            }
+        }
+        if (isset($in['orders'])) {
+            $figures['orders'] = max(0, (int) $in['orders']);
+        }
+        $day = isset($in['date']) ? $this->date((string) $in['date'], 'date') : $this->today();
+        try {
+            $row = app(DailyClosings::class)->record(User::query()->findOrFail($this->userId), $day, $figures);
+        } catch (InvalidArgumentException $e) {
+            throw new ToolInputError($e->getMessage());
+        }
+        $this->hasClosings = true;
+
+        return [
+            'saved' => true,
+            'date' => $row->business_date->toDateString(),
+            'total_aed' => $this->aed($row->total_fils),
+            'sales_before_vat_aed' => $this->aed($row->net_fils),
+            'vat_aed' => $this->aed($row->vat_fils),
+            'orders' => $row->orders,
+            'note' => isset($figures['vat']) ? 'Saved as stated.' : 'VAT was taken as 5% inside the total: say so, and that zero-rated or exempt sales would lower it.',
+        ];
+    }
+
     private function sales(array $in): array
     {
         foreach (['from', 'to'] as $key) {
@@ -597,6 +667,24 @@ final class NajemTools
         }
         if ($from->diffInDays($to) > 366) {
             throw new ToolInputError('the period is longer than a year; ask the person for a shorter one');
+        }
+        if ($this->foodics() === null) {
+            $sum = app(DailyClosings::class)->summary(User::query()->findOrFail($this->userId), $from, $to, $this->today());
+
+            return [
+                'from' => $from->toDateString(),
+                'to' => $to->toDateString(),
+                'source' => 'daily closings entered in Najem',
+                'orders' => $sum['orders'],
+                'sales_before_vat_aed' => $this->aed($sum['net_fils']),
+                'output_vat_aed' => $this->aed($sum['vat_fils']),
+                'total_aed' => $this->aed($sum['total_fils']),
+                'days_entered' => $sum['days'],
+                'days_without_closing' => array_slice($sum['missing'], 0, 31),
+                'note' => $sum['missing_days'] > 0
+                    ? 'Some days have no closing entered: name them and say the totals leave them out.'
+                    : 'Figures are the daily closings as entered from the till.',
+            ];
         }
         $sum = app(FoodicsPos::class)->summary($this->foodics(), $from, $to, $this->today());
 
@@ -674,6 +762,15 @@ final class NajemTools
             $salesSource = 'foodics';
             $incomplete = $sum['missing_days'] > 0;
             $notes[] = 'Sales are closed Foodics orders by business date; returns and voids are not deducted, so check refunds and the VAT total in Foodics before filing.';
+        } elseif ($this->closings() && ($sum = app(DailyClosings::class)->summary(User::query()->findOrFail($this->userId), $from, $to, $this->today()))['days'] > 0) {
+            $salesNet = $sum['net_fils'];
+            $outputVat = $sum['vat_fils'];
+            $salesSource = 'daily closings entered in Najem';
+            if ($sum['missing_days'] > 0) {
+                $incomplete = true;
+                $notes[] = $sum['missing_days'].' day(s) in the period have no closing entered ('.implode(', ', array_slice($sum['missing'], 0, 10)).($sum['missing_days'] > 10 ? ', …' : '').'): say the sales leave them out.';
+            }
+            $notes[] = 'Sales are the daily closings as entered; check them against the till reports before filing.';
         } elseif (isset($in['sales_before_vat'])) {
             $salesNet = $this->fils($in, 'sales_before_vat', positive: true);
             if (! $this->wasStated($salesNet)) {
@@ -711,7 +808,7 @@ final class NajemTools
             $notes[] = "$pending purchase invoice(s) in the period await management approval and are not counted: say so.";
         }
         if ($incomplete) {
-            $notes[] = 'Some sales days are still being read from Foodics: say the figures are incomplete and to ask again in a few minutes.';
+            $notes[] = $salesSource === 'foodics' ? 'Some sales days are still being read from Foodics: say the figures are incomplete and to ask again in a few minutes.' : 'The figures are incomplete: say so.';
         }
         $notes[] = 'A draft to check before filing on the FTA portal (EmaraTax); figures are not a filing.';
 

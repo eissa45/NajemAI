@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\V1\ConnectController;
 use App\Http\Controllers\Api\V1\WorkflowController;
 use App\Http\Controllers\Api\V1\ZohoBooksController;
 use App\Http\Controllers\Api\V1\WeeklyReportController;
+use App\Http\Controllers\Api\V1\DailyClosingController;
 use App\Http\Controllers\Api\V1\FoodicsController;
 use App\Http\Controllers\Api\V1\PayrollController;
 use App\Http\Controllers\Api\V1\AuthController;
@@ -152,6 +153,10 @@ Route::prefix('v1')
         Route::get('account', [AccountController::class, 'show'])->name('account.show');
         Route::put('account', [AccountController::class, 'update'])->name('account.update');
         Route::delete('account', [AccountController::class, 'destroy'])->name('account.destroy');
+        // «إقفال اليوم»: the day's sales from the till's end-of-day report, entered by hand.
+        Route::get('account/closings', [DailyClosingController::class, 'index'])->name('closings.index');
+        Route::put('account/closings', [DailyClosingController::class, 'store'])->name('closings.store');
+        Route::delete('account/closings/{date}', [DailyClosingController::class, 'destroy'])->where('date', '\\d{4}-\\d{2}-\\d{2}')->name('closings.destroy');
         Route::put('account/plan-request', [AccountController::class, 'requestPlan'])->name('account.plan-request');
         Route::post('account/channels/test', [ChannelTestController::class, 'test'])->name('account.channels.test');
 

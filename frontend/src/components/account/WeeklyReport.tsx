@@ -66,8 +66,8 @@ export function WeeklyReport() {
         </h2>
         <p className="mt-2 text-sm leading-7 text-mist">
           {t(
-            'كل يوم اثنين صباحاً يصلك ملخص الأسبوع الماضي: المبيعات من Foodics مقارنةً بالأسبوع الذي قبله، والمشتريات وضريبة المدخلات، وأعلى الموردين، والفواتير التي تنتظر الاعتماد، وتقدير ضريبة القيمة المضافة للأسبوع.',
-            'Every Monday morning you get last week in brief: sales from Foodics against the week before, purchases and input VAT, the suppliers paid most, invoices awaiting approval, and an estimate of the week’s VAT.',
+            'كل يوم اثنين صباحاً يصلك ملخص الأسبوع الماضي: المبيعات (من Foodics أو من إقفال اليوم) مقارنةً بالأسبوع الذي قبله، والمشتريات وضريبة المدخلات، وأعلى الموردين، والفواتير التي تنتظر الاعتماد، وتقدير ضريبة القيمة المضافة للأسبوع.',
+            'Every Monday morning you get last week in brief: sales (from Foodics or your daily closings) against the week before, purchases and input VAT, the suppliers paid most, invoices awaiting approval, and an estimate of the week’s VAT.',
           )}
         </p>
         {state && <p className="mt-1 text-xs text-mist">{t(`يُرسل إلى ${state.email}`, `Sent to ${state.email}`)}</p>}

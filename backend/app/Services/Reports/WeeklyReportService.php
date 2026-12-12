@@ -6,6 +6,7 @@ use App\Mail\NajemMail;
 use App\Models\PurchaseInvoice;
 use App\Models\User;
 use App\Models\WeeklyReport;
+use App\Services\DailyClosings;
 use App\Services\FoodicsPos;
 use App\Services\PlanLimits;
 use Carbon\CarbonImmutable;
@@ -26,7 +27,11 @@ class WeeklyReportService
 
     private const TOP_SUPPLIERS = 5;
 
-    public function __construct(private readonly PlanLimits $limits, private readonly FoodicsPos $foodics) {}
+    public function __construct(
+        private readonly PlanLimits $limits,
+        private readonly FoodicsPos $foodics,
+        private readonly DailyClosings $closings,
+    ) {}
 
     /** Monday of the week before the one $now falls in, in UAE time. */
     public static function lastWeekStart(?CarbonImmutable $now = null): CarbonImmutable
@@ -91,10 +96,17 @@ class WeeklyReportService
         $ids = $this->limits->accountIds($user);
         $today = CarbonImmutable::now(self::TIMEZONE)->startOfDay();
 
+        // Sales: from Foodics when linked, else from the days closed by hand in Najem.
         $sales = $previous = null;
+        $source = null;
         if ($connection = $this->foodics->connectionFor($user)) {
             $sales = $this->foodics->summary($connection, $from, $to, $today);
             $previous = $this->foodics->summary($connection, $from->subWeek(), $to->subWeek(), $today);
+            $source = 'foodics';
+        } elseif ($this->closings->hasAny($user)) {
+            $sales = $this->closings->summary($user, $from, $to, $today);
+            $previous = $this->closings->summary($user, $from->subWeek(), $to->subWeek(), $today);
+            $source = 'closings';
         }
 
         $posted = $this->invoices($ids, $from, $to)->where('status', PurchaseInvoice::STATUS_POSTED);
@@ -110,6 +122,7 @@ class WeeklyReportService
             'from' => $from->toDateString(),
             'to' => $to->toDateString(),
             'sales' => $sales,
+            'sales_source' => $source,
             'previous_sales' => $previous,
             'purchases' => [
                 'count' => (int) ($totals->count ?? 0),
@@ -130,20 +143,24 @@ class WeeklyReportService
         $sales = $data['sales'];
         if ($sales !== null) {
             $prev = $data['previous_sales'];
-            $lines[] = '## المبيعات من Foodics';
+            $fromClosings = ($data['sales_source'] ?? null) === 'closings';
+            $lines[] = $fromClosings ? '## المبيعات من إقفال اليوم' : '## المبيعات من Foodics';
             $lines[] = '| البند | هذا الأسبوع | الأسبوع السابق | التغيّر |';
             $lines[] = '| --- | --- | --- | --- |';
-            $lines[] = '| الطلبات المغلقة | '.number_format($sales['orders']).' | '.number_format($prev['orders']).' | '.$this->change($sales['orders'], $prev['orders']).' |';
+            $lines[] = '| '.($fromClosings ? 'الطلبات' : 'الطلبات المغلقة').' | '.number_format($sales['orders']).' | '.number_format($prev['orders']).' | '.$this->change($sales['orders'], $prev['orders']).' |';
             foreach ([['المبيعات قبل الضريبة', 'net_fils'], ['ضريبة المخرجات', 'vat_fils'], ['الإجمالي', 'total_fils']] as [$label, $key]) {
                 $lines[] = "| $label | ".$this->aed($sales[$key]).' | '.$this->aed($prev[$key]).' | '.$this->change($sales[$key], $prev[$key]).' |';
             }
-            if ($sales['missing_days'] > 0 || $prev['missing_days'] > 0) {
+            if ($fromClosings && $sales['missing_days'] > 0) {
+                $lines[] = '';
+                $lines[] = '**أيام بلا إقفال:** '.implode('، ', $sales['missing']).'. أدخلها من الإعدادات أو اكتبها لنجم في المحادثة لتكتمل الأرقام.';
+            } elseif (! $fromClosings && ($sales['missing_days'] > 0 || $prev['missing_days'] > 0)) {
                 $lines[] = '';
                 $lines[] = 'بعض الأيام ما زالت تُقرأ من Foodics، فالأرقام أعلاه ناقصة.';
             }
         } else {
             $lines[] = '## المبيعات';
-            $lines[] = 'اربط نظام نقاط البيع Foodics من إعدادات حسابك، فتظهر مبيعاتك وضريبة المخرجات هنا كل أسبوع.';
+            $lines[] = 'سجّل «إقفال اليوم» من إعدادات حسابك أو اكتبه لنجم في المحادثة، أو اربط نظام نقاط البيع Foodics، فتظهر مبيعاتك وضريبة المخرجات هنا كل أسبوع.';
         }
 
         $p = $data['purchases'];
@@ -178,7 +195,9 @@ class WeeklyReportService
             $lines[] = 'ضريبة المخرجات '.$this->aed($sales['vat_fils']).' ناقص ضريبة المدخلات '.$this->aed($p['vat_fils']).' = **'
                 .$this->aed(abs($net)).' '.($net >= 0 ? 'مستحقة' : 'قابلة للاسترداد').'**.';
             $lines[] = '';
-            $lines[] = 'هذا تقدير لأسبوع واحد وليس إقراراً. المرتجعات والطلبات الملغاة في Foodics غير مخصومة، فراجعها قبل تقديم الإقرار.';
+            $lines[] = $fromClosings
+                ? 'هذا تقدير لأسبوع واحد وليس إقراراً، مبني على أرقام إقفال اليوم كما أُدخلت. راجعها مع تقارير الكاشير قبل تقديم الإقرار.'
+                : 'هذا تقدير لأسبوع واحد وليس إقراراً. المرتجعات والطلبات الملغاة في Foodics غير مخصومة، فراجعها قبل تقديم الإقرار.';
         }
 
         return implode("\n", $lines);
