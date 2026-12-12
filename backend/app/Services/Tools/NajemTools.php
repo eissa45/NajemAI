@@ -58,6 +58,9 @@ final class NajemTools
     /** Whether the account has entered any closing day by hand (looked up once). */
     private ?bool $hasClosings = null;
 
+    /** The person's latest message, for a step that needs their go-ahead in it. */
+    private ?string $latest = null;
+
     /** Najem Bot: the official UAE government sources are offered (directory and page reading). */
     private bool $gov = false;
 
@@ -110,11 +113,26 @@ final class NajemTools
      * What the person wrote, so a tool can tell a date they gave from one the model made up.
      * Without it (a direct call, a test) every input is taken as given.
      */
-    public function heard(string $text): self
+    public function heard(string $text, ?string $latest = null): self
     {
-        $this->heard = strtr($text, ['٠' => '0', '١' => '1', '٢' => '2', '٣' => '3', '٤' => '4', '٥' => '5', '٦' => '6', '٧' => '7', '٨' => '8', '٩' => '9']);
+        $digits = ['٠' => '0', '١' => '1', '٢' => '2', '٣' => '3', '٤' => '4', '٥' => '5', '٦' => '6', '٧' => '7', '٨' => '8', '٩' => '9'];
+        $this->heard = strtr($text, $digits);
+        $this->latest = $latest === null ? null : strtr($latest, $digits);
 
         return $this;
+    }
+
+    /**
+     * Whether the person's latest message agrees to replace something already saved ("نعم",
+     * "استبدل", "عدّل", "yes"). Without the conversation (a direct call, a test) it is taken as yes.
+     */
+    private function agreed(): bool
+    {
+        if ($this->latest === null) {
+            return true;
+        }
+
+        return (bool) preg_match('/نعم|ايوه|أيوه|ايه|إيه|تمام|موافق|استبدل|بدّل|بدل|عدّل|عدل|صحّح|صحح|حدّث|\b(?:yes|yeah|ok|okay|replace|update)\b/iu', $this->latest);
     }
 
     /** @return list<array{name: string, description: string, parameters: array}> */
@@ -215,7 +233,7 @@ final class NajemTools
             if ($this->foodics() === null) {
                 $tools[] = [
                     'name' => 'record_daily_closing',
-                    'description' => 'Saves one business day\'s sales from the till\'s end-of-day (Z) report, as the person states them: the total with VAT, and optionally the VAT, the number of orders, and cash and card. Saving the same day again replaces it. Use it only when the person gives the day\'s figures and asks to record them; never make figures up.',
+                    'description' => 'Saves one business day\'s sales from the till\'s end-of-day (Z) report, as the person states them: the total with VAT, and optionally the VAT, the number of orders, and cash and card. A day already saved is replaced only after the person agrees. Use it only when the person gives the day\'s figures and asks to record them; never make figures up.',
                     'parameters' => ['type' => 'object', 'properties' => [
                         'date' => $date('The business day; leave out for today'),
                         'total_with_vat' => $number('The day\'s sales including VAT in AED, as the person gave it'),
@@ -223,6 +241,7 @@ final class NajemTools
                         'orders' => ['type' => 'integer', 'description' => 'Number of orders or receipts, only if given'],
                         'cash' => $number('Cash taken in AED, only if given'),
                         'card' => $number('Card payments in AED, only if given'),
+                        'replace' => ['type' => 'boolean', 'description' => 'True only when the day already has a closing and the person said yes to replacing it'],
                     ], 'required' => ['total_with_vat']],
                 ];
             }
@@ -632,11 +651,21 @@ final class NajemTools
             }
         }
         if (isset($in['orders'])) {
-            $figures['orders'] = max(0, (int) $in['orders']);
+            $orders = max(0, (int) $in['orders']);
+            if (! $this->wasStated($orders * 100)) {
+                throw new ToolInputError('the person did not give the number of orders; leave orders out, or ask the person for it');
+            }
+            $figures['orders'] = $orders;
         }
         $day = isset($in['date']) ? $this->date((string) $in['date'], 'date') : $this->today();
+        $closings = app(DailyClosings::class);
+        $owner = User::query()->findOrFail($this->userId);
+        if (($existing = $closings->find($owner, $day)) !== null && ! (filter_var($in['replace'] ?? false, FILTER_VALIDATE_BOOLEAN) && $this->agreed())) {
+            throw new ToolInputError('this day already has a closing (total '.$this->aed($existing->total_fils).' AED'
+                .($existing->orders !== null ? ', '.$existing->orders.' orders' : '').'); tell the person and ask the person whether to replace it, and call again with replace true only after they say yes');
+        }
         try {
-            $row = app(DailyClosings::class)->record(User::query()->findOrFail($this->userId), $day, $figures);
+            $row = $closings->record($owner, $day, $figures);
         } catch (InvalidArgumentException $e) {
             throw new ToolInputError($e->getMessage());
         }

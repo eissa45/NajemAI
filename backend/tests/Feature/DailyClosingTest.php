@@ -143,4 +143,34 @@ class DailyClosingTest extends TestCase
             return true;
         });
     }
+
+    public function test_an_order_count_the_person_never_wrote_is_refused(): void
+    {
+        $owner = User::factory()->create();
+        $tools = NajemTools::for($owner->id)->asOf('2026-12-14')->heard('سجّل مبيعات اليوم 4,200 شامل الضريبة');
+        $refused = $tools->call('record_daily_closing', ['total_with_vat' => 4200, 'orders' => 130]);
+        $this->assertStringContainsString('did not give the number of orders', $refused['error']);
+        $this->assertSame(0, DailyClosing::query()->count());
+    }
+
+    public function test_a_day_already_saved_is_replaced_only_after_the_person_says_yes(): void
+    {
+        $owner = User::factory()->create();
+        app(DailyClosings::class)->record($owner, CarbonImmutable::parse('2026-12-13'), ['total' => 420000, 'orders' => 130]);
+        $input = ['date' => '2026-12-13', 'total_with_vat' => 5250];
+
+        // First time: Najem is told the day exists and must ask; nothing changes.
+        $tools = NajemTools::for($owner->id)->asOf('2026-12-14')->heard('سجّل مبيعات أمس 5,250', 'سجّل مبيعات أمس 5,250');
+        $asked = $tools->call('record_daily_closing', $input);
+        $this->assertStringContainsString('already has a closing (total 4200.00 AED, 130 orders)', $asked['error']);
+        // The model setting replace on its own, without the person's yes, is refused too.
+        $this->assertArrayHasKey('error', $tools->call('record_daily_closing', $input + ['replace' => true]));
+        $this->assertSame(420000, DailyClosing::query()->sole()->total_fils);
+
+        // The person agrees: replaced.
+        $tools = NajemTools::for($owner->id)->asOf('2026-12-14')->heard("سجّل مبيعات أمس 5,250\nنعم استبدله", 'نعم استبدله');
+        $saved = $tools->call('record_daily_closing', $input + ['replace' => true]);
+        $this->assertTrue($saved['saved'] ?? false);
+        $this->assertSame(525000, DailyClosing::query()->sole()->total_fils);
+    }
 }

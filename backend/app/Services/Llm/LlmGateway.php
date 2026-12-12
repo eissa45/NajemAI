@@ -58,10 +58,12 @@ final class LlmGateway
         CostScope::current()->assertPaidApiAllowed("llm $provider");
         $model = $this->model($provider, $depth);
         // The tools check a date against what the person actually wrote.
-        $tools?->heard(implode("\n", array_map(
+        // The latest message is kept apart: a step that replaces saved data needs the person's yes in it.
+        $said = array_values(array_map(
             fn (array $m) => is_string($m['content'] ?? null) ? $m['content'] : (json_encode($m['content'] ?? '', JSON_UNESCAPED_UNICODE) ?: ''),
             array_filter($messages, fn ($m) => is_array($m) && ($m['role'] ?? null) === 'user'),
-        )));
+        ));
+        $tools?->heard(implode("\n", $said), $said === [] ? null : $said[count($said) - 1]);
 
         try {
             $text = match ($provider) {

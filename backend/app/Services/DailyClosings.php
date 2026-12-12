@@ -115,6 +115,13 @@ class DailyClosings
         return [$net, $vat, $total];
     }
 
+    /** The day's closing already saved for the account, or null. */
+    public function find(User $user, CarbonImmutable $day): ?DailyClosing
+    {
+        return DailyClosing::query()->where('account_id', $this->accountOf($user))
+            ->whereDate('business_date', self::day($day)->toDateString())->first();
+    }
+
     public function forget(User $by, CarbonImmutable $day): bool
     {
         return DailyClosing::query()->where('account_id', $this->accountOf($by))
