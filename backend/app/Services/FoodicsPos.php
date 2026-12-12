@@ -39,8 +39,17 @@ class FoodicsPos
     /** Foodics returns 50 orders a page. */
     private const PAGE_SIZE = 50;
 
-    /** A guard against a reply that never ends: 400 pages is 20,000 orders in one day. */
-    private const MAX_PAGES = 400;
+    /**
+     * A guard against a reply that never ends, and a bound on one day's reading time so a queued job
+     * ends inside its timeout: 200 pages is 10,000 orders in one business day.
+     */
+    private const MAX_PAGES = 200;
+
+    /** Days one queued job reads, so it ends well inside the queue's retry window. */
+    public const DAYS_PER_JOB = 7;
+
+    /** Requests this instance has sent to Foodics, for pacing the ones after the first. */
+    private int $requests = 0;
 
     public function __construct(private readonly PlanLimits $limits) {}
 
@@ -155,9 +164,8 @@ class FoodicsPos
         $seen = [];
 
         for ($page = 0; $page < self::MAX_PAGES; $page++) {
-            if ($pace && $page > 0) {
-                // Foodics allows 90 requests a minute for a token.
-                usleep((int) config('services.foodics.pause_ms', 700) * 1000);
+            if ($pace) {
+                $this->pause();
             }
             $rows = $this->get($connection, 'orders', [
                 'filter[business_date]' => $date,
@@ -247,6 +255,17 @@ class FoodicsPos
             'days' => $rows->count(),
             'missing_days' => $missing,
         ];
+    }
+
+    /**
+     * Foodics allows 90 requests a minute for a token. A run of reads waits between every request,
+     * across pages and across days, so a backfill of many quiet days stays under it.
+     */
+    private function pause(): void
+    {
+        if ($this->requests++ > 0) {
+            usleep(max(0, (int) config('services.foodics.pause_ms', 700)) * 1000);
+        }
     }
 
     /** The business name, when Foodics tells it; a missing name never fails the connection. */

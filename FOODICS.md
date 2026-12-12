@@ -22,8 +22,12 @@ it never creates or changes anything in Foodics.
 - **API:** v5, at `https://api.foodics.com/v5`. Sandbox: `api-sandbox.foodics.com` (set
   `FOODICS_SANDBOX=true`).
 - **Token:** it does not expire. The business can revoke it in its Foodics console.
-- **Rate limit:** 90 requests a minute per token. The queue pauses `FOODICS_PAUSE_MS`
-  (700 ms) between pages.
+- **Rate limit:** 90 requests a minute per token. A run of reads pauses `FOODICS_PAUSE_MS`
+  (700 ms) before every request after the first, across pages and days.
+- **Queue:** one `SyncFoodicsSales` job reads at most 7 days or for 6 minutes, then queues the
+  rest. Its timeout (540 s) stays under the worker's `--timeout` (600 s) and the queue's
+  `retry_after` (660 s), so a job is never run twice at once. A day is read up to 200 pages
+  (10,000 orders).
 - **Orders:** `GET /orders`, 50 a page. Najem pages with `sort=reference` and
   `filter[reference_after]`, because `page=` stops after 10 pages.
 - **Filters:** `filter[business_date]=<day>` and `filter[status]=4`. Status 4 is Closed.

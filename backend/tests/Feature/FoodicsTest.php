@@ -186,4 +186,27 @@ class FoodicsTest extends TestCase
         $this->assertStringContainsString('Foodics', (string) $connection->refresh()->sync_error);
         $this->assertStringNotContainsString('Unauthenticated', (string) $connection->sync_error);
     }
+
+    public function test_a_long_backfill_is_read_in_short_jobs_and_stops_on_a_refusal(): void
+    {
+        Queue::fake();
+        $refuse = false;
+        Http::fake(['api.foodics.com/v5/orders*' => function () use (&$refuse) {
+            return $refuse ? Http::response([], 429) : Http::response(['data' => []]);
+        }]);
+        $connection = $this->connection(User::factory()->create());
+
+        (new SyncFoodicsSales($connection->id, '2026-12-01', '2026-12-10'))->handle(app(FoodicsPos::class));
+
+        $this->assertSame(FoodicsPos::DAYS_PER_JOB, FoodicsDailySale::query()->count());
+        $this->assertSame('2026-12-07', $connection->refresh()->synced_through->toDateString());
+        Queue::assertPushed(SyncFoodicsSales::class, fn (SyncFoodicsSales $job) => $job->from === '2026-12-08' && $job->to === '2026-12-10');
+
+        // A refused token stops the run: nothing more is queued, and the page shows why.
+        Queue::fake();
+        $refuse = true;
+        (new SyncFoodicsSales($connection->id, '2026-12-08', '2026-12-10'))->handle(app(FoodicsPos::class));
+        Queue::assertNothingPushed();
+        $this->assertStringContainsString('حد الطلبات', (string) $connection->refresh()->sync_error);
+    }
 }
