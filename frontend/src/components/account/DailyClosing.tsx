@@ -48,7 +48,7 @@ export function DailyClosing({ refresh = 0 }: { refresh?: number }) {
 
   const labels: Record<Field, string> = {
     total: t('إجمالي المبيعات شامل الضريبة (درهم)', 'Sales including VAT (AED)'),
-    vat: t('الضريبة (اختياري)', 'VAT (optional)'),
+    vat: t('مبلغ الضريبة بالدرهم (اختياري)', 'VAT amount in AED (optional)'),
     orders: t('عدد الطلبات (اختياري)', 'Orders (optional)'),
     cash: t('نقداً (اختياري)', 'Cash (optional)'),
     card: t('بطاقات (اختياري)', 'Card (optional)'),
@@ -61,6 +61,13 @@ export function DailyClosing({ refresh = 0 }: { refresh?: number }) {
     const body: Record<string, unknown> = { date, ...(state && state.branches.length > 0 ? { branch_id: branch } : {}) };
     for (const field of FIELDS) {
       const raw = values[field].replace(/[,\s]/g, '');
+      // «5%» in the VAT field is the rate: left out, so the server works VAT out at 5%.
+      if (field === 'vat' && /[%٪]/.test(raw)) {
+        if (Number(raw.replace(/[%٪]/g, '')) === 5) continue;
+        setNote({ ok: false, text: t('ضريبة القيمة المضافة في الإمارات 5%. اترك الخانة فارغة أو اكتب مبلغ الضريبة بالدرهم.', 'UAE VAT is 5%. Leave the field empty or enter the VAT amount in AED.') });
+        setBusy(null);
+        return;
+      }
       if (raw !== '') body[field] = field === 'orders' ? Math.round(Number(raw)) : Number(raw);
     }
     try {

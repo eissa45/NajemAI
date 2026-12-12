@@ -180,6 +180,16 @@ class DailyClosings
                 throw new InvalidArgumentException('المبالغ لا تكون سالبة.');
             }
         }
+        // «5» in the VAT field is the rate with its % left off, not five dirhams: VAT is then worked
+        // out at 5%, unless the day is so small that five dirhams really is about 5% of it.
+        if ($vat === self::VAT_RATE * 100) {
+            $guess = $total !== null
+                ? intdiv($total * self::VAT_RATE * 2 + (100 + self::VAT_RATE), (100 + self::VAT_RATE) * 2)
+                : intdiv($net * self::VAT_RATE + 50, 100);
+            if ($vat * 2 < $guess) {
+                $vat = null;
+            }
+        }
         if ($total !== null && $net !== null && $vat === null) {
             $vat = $total - $net;
         }
@@ -192,6 +202,16 @@ class DailyClosings
         }
         if ($net < 0 || $net + $vat !== $total) {
             throw new InvalidArgumentException('الأرقام لا تتطابق: الإجمالي يساوي المبيعات قبل الضريبة مع الضريبة.');
+        }
+        // A VAT figure far from 5% of the sales before VAT is a typing slip: most often the rate «5»
+        // written in the amount field. The day is refused with what Najem would have worked out.
+        $expected = intdiv($total * self::VAT_RATE * 2 + (100 + self::VAT_RATE), (100 + self::VAT_RATE) * 2);
+        if ($total > 0 && ($vat * 2 < $expected || $vat > intdiv($net * self::VAT_RATE + 50, 100) + 100)) {
+            $hint = $vat === self::VAT_RATE * 100 ? ' يبدو أنك كتبت النسبة 5% في خانة المبلغ.' : '';
+            throw new InvalidArgumentException(sprintf(
+                'الضريبة %s درهم لا تناسب مبيعات بـ%s درهم؛ ضريبة 5%% منها نحو %s درهم.%s اترك خانة الضريبة فارغة ليحسبها نجم، أو اكتب مبلغ الضريبة المطبوع في التقرير.',
+                number_format($vat / 100, 2), number_format($total / 100, 2), number_format($expected / 100, 2), $hint,
+            ));
         }
 
         return [$net, $vat, $total];

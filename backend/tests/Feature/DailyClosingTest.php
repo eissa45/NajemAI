@@ -41,6 +41,35 @@ class DailyClosingTest extends TestCase
         $closings->split(['vat' => 100]);
     }
 
+    public function test_a_vat_figure_far_from_five_percent_is_refused(): void
+    {
+        $closings = app(DailyClosings::class);
+        // The rate «5» typed without its %, as on 2026-12-12 (8,000 with VAT 5): read as 5%.
+        $this->assertSame([761905, 38095, 800000], $closings->split(['total' => 800000, 'vat' => 500]));
+        $this->assertSame([400000, 20000, 420000], $closings->split(['net' => 400000, 'vat' => 500]));
+        // On a day of about 105 dirhams, 5 dirhams is the 5% itself and stays as written.
+        $this->assertSame([10000, 500, 10500], $closings->split(['total' => 10500, 'vat' => 500]));
+        // Any other figure far below 5% is refused with what Najem would work out.
+        try {
+            $closings->split(['total' => 800000, 'vat' => 1000]);
+            $this->fail('VAT of 10.00 on 8,000 was accepted');
+        } catch (\InvalidArgumentException $e) {
+            $this->assertStringContainsString('380.95', $e->getMessage());
+        }
+        // More VAT than 5% of the sales before VAT.
+        $this->expectExceptionMessage('اترك خانة الضريبة فارغة');
+        $closings->split(['total' => 800000, 'vat' => 80000]);
+    }
+
+    public function test_a_printed_vat_close_to_five_percent_is_kept(): void
+    {
+        $closings = app(DailyClosings::class);
+        // A till's own rounding, a little either side of the exact 380.95.
+        $this->assertSame([761905, 38095, 800000], $closings->split(['total' => 800000, 'vat' => 38095]));
+        $this->assertSame([762000, 38000, 800000], $closings->split(['total' => 800000, 'vat' => 38000]));
+        $this->assertSame([0, 0, 0], $closings->split(['total' => 0]));
+    }
+
     public function test_the_owner_enters_replaces_lists_and_removes_a_day(): void
     {
         $owner = User::factory()->create();
