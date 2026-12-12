@@ -17,8 +17,8 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   };
 }
 
-const UPDATED = '11 ديسمبر 2026';
-const UPDATED_EN = '11 December 2026';
+const UPDATED = '12 ديسمبر 2026';
+const UPDATED_EN = '12 December 2026';
 const CONTACT = 'admin@najemai.ae';
 
 /** Plain statement of what the app stores. Keep it in step with the code (and both languages) when storage changes. */
@@ -128,6 +128,22 @@ function Arabic() {
           قبل الضريبة وضريبة المخرجات والإجمالي فقط، دون أسماء العملاء أو بياناتهم أو بنود الطلبات. لا يغيّر نجم شيئاً في Foodics.
           نحفظ صلاحية الربط مشفّرة على خادمنا، ونحذفها مع المبيعات المحفوظة حين تفصل الربط.
         </p>
+      </Section>
+
+      <Section title="الرواتب ونظام حماية الأجور">
+        <p>
+          إذا أضفت موظفيك في بطاقة الرواتب، نحفظ رقم المنشأة لدى وزارة الموارد البشرية ورمز توجيه بنكها، ولكل موظف اسمه
+          ورقمه الشخصي لدى الوزارة ورمز توجيه بنكه وحسابه أو الآيبان وراتبه الأساسي وبدلاته الثابتة.
+        </p>
+        <p>
+          الرقم الشخصي والحساب يُحفظان مشفّرين على خادمنا، ولا يظهر منهما في الصفحة إلا آخر أربعة أرقام. يظهران كاملين
+          داخل ملف الرواتب (SIF) الذي تنزّله أنت لترفعه إلى بنكك فقط، ولا نحفظ هذا الملف على الخادم. كل حساب يرى موظفيه هو فقط.
+        </p>
+        <p>
+          حين تسأل نجم بوت عن الرواتب، يصل إلى مزوّد النموذج عدد الموظفين ومجموع رواتبهم الثابتة فقط، دون الأسماء أو راتب
+          كل موظف أو الأرقام الشخصية أو الحسابات.
+        </p>
+        <p>تُحذف بيانات الموظف حين تحذفه، وتُحذف كل بيانات الرواتب مع حسابك.</p>
       </Section>
 
       <Section title="ملفات تعريف الارتباط">
@@ -283,6 +299,24 @@ function English() {
           nothing in Foodics. The permission is kept encrypted on our server and deleted, with the kept sales, when you
           disconnect.
         </p>
+      </Section>
+
+      <Section title="Payroll and WPS">
+        <p>
+          If you add your employees in the payroll card, we keep your establishment’s MOHRE number and your bank’s routing code,
+          and for each employee their name, MOHRE person number, their bank’s routing code, their account or IBAN, basic salary
+          and fixed allowances.
+        </p>
+        <p>
+          The person number and the account are kept encrypted on our server, and only their last four digits are shown on the
+          page. They appear in full only inside the salary file (SIF) that you download to upload to your bank, and we do not
+          keep that file on the server. Each account sees only its own employees.
+        </p>
+        <p>
+          When you ask Najem Bot about payroll, the model provider receives only the number of employees and their total fixed
+          pay, without names, individual salaries, person numbers or accounts.
+        </p>
+        <p>An employee’s data is deleted when you remove them, and all payroll data is deleted with your account.</p>
       </Section>
 
       <Section title="Cookies">
