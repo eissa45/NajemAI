@@ -88,7 +88,7 @@ export function DailyClosing({ refresh = 0, onChange }: { refresh?: number; onCh
   /**
    * A photo or PDF of the till's end-of-day report, read in this browser (a PDF's text through the
    * in-memory reader, a photo by optical recognition). The figures fill the form to be checked and
-   * saved; the photo is not uploaded or kept.
+   * saved. A photo is not uploaded; a PDF is read on the server in memory and not kept.
    */
   async function readPhoto(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -211,7 +211,7 @@ export function DailyClosing({ refresh = 0, onChange }: { refresh?: number; onCh
           <span id="zreport-read" className="text-xs text-mist">
             {reading ?? (read.size > 0
               ? t('الحقول المحاطة قرأها نجم من الصورة.', 'Outlined fields were read from the photo.')
-              : t('تُقرأ الصورة على جهازك ولا تُرفع.', 'The photo is read on your device and not uploaded.'))}
+              : t('الصورة تُقرأ على جهازك ولا تُرفع. ملف PDF يُقرأ على خادم نجم ولا يُحفظ.', 'A photo is read on your device and not uploaded. A PDF is read on Najem’s server and not kept.'))}
           </span>
         </div>
       )}
