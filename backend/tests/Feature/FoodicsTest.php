@@ -242,6 +242,35 @@ class FoodicsTest extends TestCase
         $this->assertNotContains('vat_return_summary', array_column(NajemTools::for(null)->definitions(), 'name'));
     }
 
+    public function test_the_vat_return_sets_aside_figures_the_person_never_wrote(): void
+    {
+        $owner = User::factory()->create();
+        $period = ['from' => '2026-11-01', 'to' => '2026-11-30'];
+        $asked = fn (string $question) => NajemTools::for($owner->id)->asOf('2026-12-12')->heard($question);
+
+        // As on najemai.ae: the person gave the sales, the model worked out 6,000 itself and sent it as output_vat.
+        $out = $asked('مبيعاتي في نوفمبر 2026 كانت 120,000 درهم قبل الضريبة، كم ضريبة القيمة المضافة المستحقة عليّ؟')
+            ->call('vat_return_summary', $period + ['sales_before_vat' => 120000, 'output_vat' => 6000]);
+        $this->assertSame('6000.00', $out['output_vat_aed']);
+        $this->assertStringContainsString('5%', $out['note']);
+
+        // An output VAT the person did write is used as given (some sales zero-rated).
+        $given = $asked('مبيعات نوفمبر ١٢٠٬٠٠٠ درهم، وضريبة المخرجات في نظامي 5,400.50 درهم')
+            ->call('vat_return_summary', $period + ['sales_before_vat' => 120000, 'output_vat' => 5400.5]);
+        $this->assertSame('5400.50', $given['output_vat_aed']);
+        $this->assertStringNotContainsString('5%', $given['note']);
+
+        // Amounts in words count as written.
+        $this->assertSame('6000.00', $asked('مبيعاتي 120 ألف درهم في نوفمبر')->call('vat_return_summary', $period + ['sales_before_vat' => 120000])['output_vat_aed']);
+        $this->assertSame('60000.00', $asked('بعنا بـ 1.2 مليون')->call('vat_return_summary', $period + ['sales_before_vat' => 1200000])['output_vat_aed']);
+
+        // Sales nobody gave are refused, and the model is told to ask.
+        $this->assertStringContainsString('ask the person', $asked('كم ضريبة القيمة المضافة المستحقة عليّ لنوفمبر؟')
+            ->call('vat_return_summary', $period + ['sales_before_vat' => 50000])['error']);
+        // 120000 is not read inside a longer number.
+        $this->assertArrayHasKey('error', $asked('رقم الرخصة 1120000')->call('vat_return_summary', $period + ['sales_before_vat' => 120000]));
+    }
+
     public function test_a_revoked_token_is_reported_in_arabic(): void
     {
         Http::fake(['api.foodics.com/v5/orders*' => Http::response(['message' => 'Unauthenticated.'], 401)]);

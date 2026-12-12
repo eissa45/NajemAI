@@ -585,6 +585,32 @@ final class NajemTools
         ];
     }
 
+    /**
+     * Whether an amount appears in what the person wrote ("120,000", "120000", "١٢٠٬٠٠٠" or "120000.00").
+     * Without the conversation (a direct call, a test) every amount is taken as given.
+     */
+    private function wasStated(int $fils): bool
+    {
+        if ($this->heard === null) {
+            return true;
+        }
+        // Drop the thousands separators between digits, so "120,000" reads as 120000.
+        $text = preg_replace('/(?<=\d)[,٬\s](?=\d{3}(?!\d))/u', '', $this->heard) ?? $this->heard;
+        // "120 ألف" and "1.2 مليون" are amounts too.
+        $text = preg_replace_callback('/(\d+(?:[.٫]\d+)?)\s*(ألف|الف|آلاف|مليون|ملايين|k|K|m|M)(?![a-zA-Z])/u', function (array $m) {
+            $scale = in_array($m[2], ['مليون', 'ملايين', 'm', 'M'], true) ? 1_000_000 : 1_000;
+
+            return $m[0].' '.number_format((float) str_replace('٫', '.', $m[1]) * $scale, 2, '.', '');
+        }, $text) ?? $text;
+        $whole = intdiv(abs($fils), 100);
+        $cents = abs($fils) % 100;
+        $number = $cents === 0
+            ? $whole.'(?:[.٫]0{1,2})?'
+            : $whole.'[.٫]'.sprintf('%02d', $cents).'|'.($cents % 10 === 0 ? $whole.'[.٫]'.intdiv($cents, 10) : '(?!)');
+
+        return (bool) preg_match('/(?<![\d.٫])(?:'.$number.')(?![\d])/u', $text);
+    }
+
     /** A UAE tax period's return is due 28 days after the period ends. */
     private const VAT_RETURN_DUE_DAYS = 28;
 
@@ -620,6 +646,14 @@ final class NajemTools
             $notes[] = 'Sales are closed Foodics orders by business date; returns and voids are not deducted, so check refunds and the VAT total in Foodics before filing.';
         } elseif (isset($in['sales_before_vat'])) {
             $salesNet = $this->fils($in, 'sales_before_vat', positive: true);
+            if (! $this->wasStated($salesNet)) {
+                throw new ToolInputError('the person did not give their sales for the period; ask the person for their sales before VAT, or to link Foodics in Settings');
+            }
+            // An output VAT the model worked out itself (5% of the sales) is not the person's figure: it is set aside,
+            // so the answer carries the 5% assumption.
+            if (isset($in['output_vat']) && ! $this->wasStated($this->fils($in, 'output_vat'))) {
+                unset($in['output_vat']);
+            }
             if (isset($in['output_vat'])) {
                 $outputVat = $this->fils($in, 'output_vat');
             } else {
