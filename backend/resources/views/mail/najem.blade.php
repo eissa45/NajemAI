@@ -31,7 +31,7 @@
           {{-- Header: the logo, then a gold rule. --}}
           <tr>
             <td class="pad" style="padding:26px 32px 18px">
-              <img src="{{ $message->embed($logo) }}" width="208" alt="NAJEM AI 2.0 — نجم للذكاء الاصطناعي" style="display:block;width:208px;max-width:60%;height:auto;border:0">
+              <img src="{{ $message->embed($logo) }}" width="208" alt="Najem AI — نجم للذكاء الاصطناعي" style="display:block;width:208px;max-width:60%;height:auto;border:0">
             </td>
           </tr>
           <tr><td style="padding:0 32px"><div style="height:3px;line-height:3px;background:#C8A56A;border-radius:3px">&nbsp;</div></td></tr>

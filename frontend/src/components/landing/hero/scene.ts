@@ -34,7 +34,8 @@ type Options = {
   onFirstFrame?: () => void;
 };
 
-const CHARCOAL = 0x0d0b0e;
+// Deep plum (#1A0B2E), the brand dark background, so the scene meets the page without a seam.
+const CHARCOAL = 0x1a0b2e;
 // The brand's champagne gold, and the hotter tone of the same hue at the heart of a light.
 const GOLD = new THREE.Color('#C8A56A');
 const GLOW = new THREE.Color('#FFD08A');

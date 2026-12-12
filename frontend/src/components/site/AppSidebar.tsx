@@ -174,7 +174,7 @@ function SidebarView({ locale, user, mode }: { locale: string; user: SessionUser
   const panel = (
     <nav aria-label={t('التنقل الرئيسي', 'Main navigation')} className="flex h-full flex-col gap-4 p-3">
       <Link href={`/${locale}/chat`} className="self-start rounded-[14px] px-1 py-1" aria-label={t('نجم للذكاء الاصطناعي — الصفحة الرئيسية للتطبيق', 'Najem AI — app home')}>
-        <NajemBrandMark height={30} priority />
+        <NajemBrandMark height={44} priority />
       </Link>
 
       <div role="tablist" aria-label={t('أقسام القائمة', 'Menu sections')} className="grid grid-cols-2 gap-1 rounded-[14px] p-1 shadow-well">
@@ -232,7 +232,7 @@ function SidebarView({ locale, user, mode }: { locale: string; user: SessionUser
       {/* Phone bar */}
       <header className="sticky top-0 z-40 flex items-center justify-between gap-3 bg-night/80 px-3 py-2 backdrop-blur-xl lg:hidden">
         <Link href={`/${locale}/chat`} className="rounded-[12px] px-1 py-1" aria-label={t('نجم للذكاء الاصطناعي — الصفحة الرئيسية للتطبيق', 'Najem AI — app home')}>
-          <NajemBrandMark height={26} />
+          <NajemBrandMark height={34} />
         </Link>
         <button
           type="button"

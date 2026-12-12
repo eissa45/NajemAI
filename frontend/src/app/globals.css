@@ -8,8 +8,9 @@
   :root,
   html[data-theme='light'] .journey {
     color-scheme: dark;
-    --c-night: 13 11 14;
-    --c-abyss: 23 20 26;
+    /* Brand identity: deep plum (#1A0B2E) canvas, warm ivory ink, champagne gold accents. */
+    --c-night: 26 11 46;
+    --c-abyss: 36 18 62;
     --c-ink: 247 243 234;
     --c-mist: 184 175 163;
     --c-gold: 217 188 134;
@@ -23,6 +24,9 @@
     --c-operations: 143 184 255;
     --c-marketing: 242 156 196;
     --c-real-estate: 126 214 192;
+    /* The logo (components/branding/NajemBrandMark.tsx): the dark-background version. */
+    --logo-mark: #C8A56A;
+    --logo-text: #F7F3EA;
     --glass: rgb(255 255 255 / 0.045);
     --shadow-raised: inset 0 1px 0 rgb(255 255 255 / 0.07), 0 0 0 1px rgb(200 170 255 / 0.09), 0 18px 40px -18px rgb(0 0 0 / 0.8);
     --shadow-raised-sm: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 0 0 1px rgb(200 170 255 / 0.08), 0 8px 20px -12px rgb(0 0 0 / 0.65);
@@ -34,16 +38,17 @@
       radial-gradient(44rem 22rem at 50% -12rem, rgb(255 208 138 / 0.07), transparent 70%),
       linear-gradient(90deg, rgb(255 255 255 / 0.022) 0 1px, transparent 1px 100%);
   }
-  /* Light: a pale lilac page, white glass and plum ink. Gold darkens so text keeps 4.5:1. */
+  /* Light: a warm ivory (#F7F3EA) page, white glass and deep plum ink, royal purple for brand
+     touches. Gold darkens so text keeps 4.5:1. */
   html[data-theme='light'] {
     color-scheme: light;
-    --c-night: 246 243 249;
+    --c-night: 247 243 234;
     --c-abyss: 255 255 255;
-    --c-ink: 28 20 36;
-    --c-mist: 84 76 94;
+    --c-ink: 26 11 46;
+    --c-mist: 84 74 96;
     --c-gold: 128 96 38;
-    --c-iris: 91 63 176;
-    --c-tint: 40 24 60;
+    --c-iris: 59 13 106;
+    --c-tint: 59 13 106;
     --c-accent: 134 101 42;
     --c-accent-hover: 150 115 52;
     --c-accent-press: 112 84 34;
@@ -52,6 +57,9 @@
     --c-operations: 38 99 190;
     --c-marketing: 184 52 112;
     --c-real-estate: 24 128 104;
+    /* The primary logo: royal purple, with the two letter stars in gold. */
+    --logo-mark: #3B0D6A;
+    --logo-text: #3B0D6A;
     --glass: rgb(255 255 255 / 0.78);
     --shadow-raised: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0 0 1px rgb(60 30 100 / 0.08), 0 18px 40px -22px rgb(50 25 80 / 0.32);
     --shadow-raised-sm: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0 0 1px rgb(60 30 100 / 0.08), 0 8px 20px -14px rgb(50 25 80 / 0.28);
@@ -135,7 +143,7 @@
   height: 440vh;
   /* Under the floating site bar, so the first screen is the whole opening shot. */
   margin-top: -4.8125rem;
-  background: #0d0b0e;
+  background: #1a0b2e;
   color: #f7f3ea;
 }
 .journey-stage {
@@ -151,7 +159,7 @@
   position: absolute;
   inset: auto 0 0 0;
   height: 46%;
-  background: linear-gradient(to top, rgb(13 11 14 / 0.94), rgb(13 11 14 / 0.6) 42%, transparent);
+  background: linear-gradient(to top, rgb(26 11 46 / 0.94), rgb(26 11 46 / 0.6) 42%, transparent);
   pointer-events: none;
 }
 .journey-shot,
@@ -222,7 +230,7 @@
     position: absolute;
     inset: -6rem -9rem;
     z-index: -1;
-    background: radial-gradient(closest-side, rgb(13 11 14 / 0.93), rgb(13 11 14 / 0.7) 55%, transparent);
+    background: radial-gradient(closest-side, rgb(26 11 46 / 0.93), rgb(26 11 46 / 0.7) 55%, transparent);
   }
   .journey-labels {
     display: block;
@@ -252,7 +260,7 @@
     position: absolute;
     inset: -5rem 0 0 0;
     z-index: -1;
-    background: linear-gradient(to top, rgb(13 11 14 / 0.96), rgb(13 11 14 / 0.86) 62%, transparent);
+    background: linear-gradient(to top, rgb(26 11 46 / 0.96), rgb(26 11 46 / 0.86) 62%, transparent);
   }
 }
 
@@ -377,7 +385,7 @@
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(to bottom, rgb(13 11 14 / 0.62), rgb(13 11 14 / 0.84) 55%, rgb(13 11 14 / 0.93));
+  background: linear-gradient(to bottom, rgb(26 11 46 / 0.62), rgb(26 11 46 / 0.84) 55%, rgb(26 11 46 / 0.93));
   opacity: 0;
   transition: opacity 1.1s ease;
 }
@@ -415,9 +423,13 @@ html[data-theme='light'] .desert {
   --c-mist: 228 212 186;
   --c-gold: 233 211 171;
   --c-tint: 255 255 255;
-  --c-accent: 242 179 82;
-  --c-accent-hover: 255 208 138;
-  --c-accent-press: 224 160 64;
+  /* Actions in the brand's champagne gold (#C8A56A). */
+  --c-accent: 200 165 106;
+  --c-accent-hover: 214 183 127;
+  --c-accent-press: 184 148 90;
+  /* The site is dark in both themes, so it always shows the dark-background logo. */
+  --logo-mark: #C8A56A;
+  --logo-text: #F7F3EA;
   --c-finance: 224 196 142;
   --c-legal: 196 166 255;
   --c-operations: 143 184 255;
@@ -427,7 +439,7 @@ html[data-theme='light'] .desert {
   --shadow-raised: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 0 0 1px rgb(233 211 171 / 0.16), 0 18px 40px -18px rgb(0 0 0 / 0.7);
   --shadow-raised-sm: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 0 0 1px rgb(233 211 171 / 0.14), 0 8px 20px -12px rgb(0 0 0 / 0.6);
   --shadow-well: inset 0 2px 6px rgb(0 0 0 / 0.45), inset 0 0 0 1px rgb(233 211 171 / 0.1);
-  --shadow-glow: 0 0 0 1px rgb(242 179 82 / 0.55), 0 0 28px -6px rgb(242 179 82 / 0.6);
+  --shadow-glow: 0 0 0 1px rgb(200 165 106 / 0.55), 0 0 28px -6px rgb(200 165 106 / 0.6);
   position: relative;
   color: rgb(var(--c-ink));
 }

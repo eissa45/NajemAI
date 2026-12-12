@@ -27,14 +27,14 @@ export function StillStar({ layout, className }: { layout: HeroLayout; className
         </radialGradient>
         <linearGradient id="still-floor" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor="#16120f" />
-          <stop offset="100%" stopColor="#0d0b0e" />
+          <stop offset="100%" stopColor="#1a0b2e" />
         </linearGradient>
         <filter id="still-glow" x="-40%" y="-40%" width="180%" height="180%">
           <feGaussianBlur stdDeviation="9" />
         </filter>
       </defs>
 
-      <rect width={W} height={H} fill="#0d0b0e" />
+      <rect width={W} height={H} fill="#1a0b2e" />
       <circle cx={CX} cy={CY} r={STAR_RADIUS * UNIT * 2.3} fill="url(#still-halo)" />
       <rect y={FLOOR} width={W} height={H - FLOOR} fill="url(#still-floor)" />
       <ellipse cx={CX} cy={FLOOR + 26} rx={420} ry={46} fill="url(#still-pool)" />

@@ -21,7 +21,7 @@ export function SiteFooter({ locale }: { locale: string }) {
       />
       <div className="relative mx-auto grid grid-cols-[minmax(0,1fr)] w-[min(72rem,100%)] gap-10 rounded-panel bg-night/90 p-8 shadow-raised backdrop-blur-xl sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
         <div className="flex flex-col items-start gap-4">
-          <NajemBrandMark height={40} />
+          <NajemBrandMark height={56} />
           <p className="max-w-xs text-sm leading-7 text-mist">{t.about}</p>
         </div>
         <FooterColumn title={t.platform}>

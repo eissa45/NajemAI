@@ -242,7 +242,7 @@ export function DesertStage({ leftToRight, label }: { leftToRight: boolean; labe
         c.lineTo(tickX[LAST], lineY);
         c.stroke();
         c.globalAlpha = 0.95;
-        c.strokeStyle = '#f2b352';
+        c.strokeStyle = '#c8a56a';
         c.lineWidth = 1.5;
         c.beginPath();
         c.moveTo(tickX[0], lineY);
