@@ -10,6 +10,7 @@ use App\Services\DailyClosings;
 use App\Services\PlanLimits;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 /**
  * The account's branches and their cashiers. Only the plan holder changes them; a cashier is an
@@ -71,9 +72,9 @@ class BranchController extends Controller
         if (array_key_exists('cashier_ids', $data)) {
             $members = $this->memberIds($holder);
             $ids = array_values(array_unique(array_map('intval', $data['cashier_ids'])));
-            if (array_diff($ids, $members) !== []) {
-                return response()->json(['message' => 'الكاشير يجب أن يكون عضواً مقبولاً في فريقك. أضفه من «المستخدمون» أولاً.'], 422);
-            }
+            // Only current team members can be cashiers. Anyone else in the list (someone who has left
+            // the team since the page was opened) is dropped, so the branch stays editable.
+            $ids = array_values(array_intersect($ids, $members));
             $row->cashiers()->sync($ids);
         }
 
@@ -123,6 +124,16 @@ class BranchController extends Controller
         $holder = $this->closings->isHolder($user);
         $account = $this->closings->accountOf($user);
         $branches = $holder ? $this->closings->branches($user) : $this->closings->branchesFor($user);
+        $members = $holder ? $this->memberIds($user) : [];
+        if ($holder) {
+            // A cashier who has left the team (removed, or left) is released from the branch, so a
+            // rejoin does not bring the role back unasked and the page never lists a non-member.
+            $former = DB::table('branch_cashiers')->whereIn('branch_id', $branches->pluck('id'))
+                ->when($members !== [], fn ($q) => $q->whereNotIn('user_id', $members))->pluck('id');
+            if ($former->isNotEmpty()) {
+                DB::table('branch_cashiers')->whereIn('id', $former)->delete();
+            }
+        }
         $branches->load('cashiers:id');
         $days = DailyClosing::query()->where('account_id', $account)->where('branch_id', '>', 0)
             ->selectRaw('branch_id, COUNT(*) as n')->groupBy('branch_id')->pluck('n', 'branch_id');
@@ -132,11 +143,11 @@ class BranchController extends Controller
             'branches' => $branches->map(fn (BusinessBranch $b) => [
                 'id' => $b->id,
                 'name' => $b->name,
-                'cashier_ids' => $holder ? $b->cashiers->pluck('id')->map(fn ($id) => (int) $id)->all() : [],
+                'cashier_ids' => $holder ? $b->cashiers->pluck('id')->map(fn ($id) => (int) $id)->intersect($members)->values()->all() : [],
                 'closings' => (int) ($days[$b->id] ?? 0),
             ])->values()->all(),
             'members' => $holder
-                ? User::query()->whereIn('id', $this->memberIds($user))->orderBy('name')->get(['id', 'name', 'email'])
+                ? User::query()->whereIn('id', $members)->orderBy('name')->get(['id', 'name', 'email'])
                     ->map(fn (User $m) => ['id' => $m->id, 'name' => $m->name, 'email' => $m->email])->all()
                 : [],
         ];

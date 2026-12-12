@@ -51,7 +51,9 @@ class BranchClosingTest extends TestCase
         $outsider = User::factory()->create();
 
         $this->postJson('/api/v1/account/branches', ['user_id' => $cashier->id, 'name' => 'x'], $this->headers())->assertForbidden();
-        $this->putJson("/api/v1/account/branches/$marina", ['user_id' => $holder->id, 'cashier_ids' => [$outsider->id]], $this->headers())->assertStatus(422);
+        // Someone outside the team is never made a cashier.
+        $this->putJson("/api/v1/account/branches/$marina", ['user_id' => $holder->id, 'cashier_ids' => [$cashier->id, $outsider->id]], $this->headers())
+            ->assertOk()->assertJsonPath('branches.0.cashier_ids', [$cashier->id]);
         $this->postJson('/api/v1/account/branches', ['user_id' => $holder->id, 'name' => 'فرع المرسى'], $this->headers())->assertStatus(422);
         // Another account cannot touch the holder's branch.
         $this->putJson("/api/v1/account/branches/$marina", ['user_id' => $outsider->id, 'name' => 'mine'], $this->headers())->assertNotFound();
@@ -159,5 +161,20 @@ class BranchClosingTest extends TestCase
 
             return true;
         });
+    }
+
+    public function test_a_cashier_who_leaves_the_team_is_released_and_the_branch_stays_editable(): void
+    {
+        [$holder, $cashier, $marina] = $this->setup2();
+        $row = \Illuminate\Support\Facades\DB::table(\App\Services\PlanLimits::TEAM_TABLE)->where('owner_id', $holder->id)->value('id');
+        $this->deleteJson("/api/v1/account/team/$row", ['user_id' => $holder->id], $this->headers())->assertOk();
+
+        // The page no longer lists the former member as cashier, and the row is gone.
+        $this->getJson('/api/v1/account/branches?user_id='.$holder->id, $this->headers())
+            ->assertOk()->assertJsonPath('branches.0.cashier_ids', [])->assertJsonCount(0, 'members');
+        $this->assertSame(0, BusinessBranch::query()->find($marina)->cashiers()->count());
+        // A list still carrying the former member (an open page) saves, without them.
+        $this->putJson("/api/v1/account/branches/$marina", ['user_id' => $holder->id, 'cashier_ids' => [$cashier->id]], $this->headers())
+            ->assertOk()->assertJsonPath('branches.0.cashier_ids', []);
     }
 }
