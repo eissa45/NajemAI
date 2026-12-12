@@ -25,6 +25,7 @@ import {
   Sparkles,
   Workflow,
   X,
+  Receipt,
   Wallet,
 } from 'lucide-react';
 import { NajemBrandMark } from '@/components/branding/NajemBrandMark';
@@ -70,6 +71,7 @@ const WORK: Item[] = [
   { href: '/saved-workflows', label: ['سير العمل المحفوظ', 'Saved workflows'], icon: ListChecks },
   { href: '/outputs', label: ['صندوق المخرجات', 'Outputs box'], icon: PackageOpen },
   { href: '/invoices/audit', label: ['تدقيق الفواتير', 'Invoice audit'], icon: FileSearch },
+  { href: '/daily-closing', label: ['إقفال اليوم', 'Daily closing'], icon: Receipt, owner: true },
   { href: '/payroll', label: ['الرواتب وحماية الأجور', 'Payroll and WPS'], icon: Wallet, owner: true },
   { href: '/performance', label: ['لوحة الأداء', 'Performance'], icon: BarChart3, admin: true },
   { href: '/settings', label: ['إعدادات المنشأة', 'Company settings'], icon: Building2, admin: true },

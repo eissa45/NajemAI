@@ -278,7 +278,7 @@ export function Payroll() {
                     {run.summary.lines.map(line => (
                       <tr key={line.id}>
                         <td className="p-2">{line.name}</td>
-                        <td className="p-2 text-end tabular-nums">{line.fixed}</td>
+                        <td className="p-2 text-end tabular-nums">{(Number(line.basic) + Number(line.allowances)).toFixed(2)}</td>
                         <td className="p-2 text-end tabular-nums">{line.deduction}</td>
                         <td className="p-2 text-end tabular-nums">{line.variable}</td>
                         <td className="p-2 text-end font-semibold tabular-nums">{line.net}</td>

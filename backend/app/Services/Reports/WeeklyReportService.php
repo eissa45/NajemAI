@@ -153,7 +153,7 @@ class WeeklyReportService
             }
             if ($fromClosings && $sales['missing_days'] > 0) {
                 $lines[] = '';
-                $lines[] = '**أيام بلا إقفال:** '.implode('، ', $sales['missing']).'. أدخلها من الإعدادات أو اكتبها لنجم في المحادثة لتكتمل الأرقام.';
+                $lines[] = '**أيام بلا إقفال:** '.implode('، ', $sales['missing']).'. أدخلها من صفحة «إقفال اليوم» في قائمة Work أو اكتبها لنجم في المحادثة لتكتمل الأرقام.';
             } elseif (! $fromClosings && ($sales['missing_days'] > 0 || $prev['missing_days'] > 0)) {
                 $lines[] = '';
                 $lines[] = 'بعض الأيام ما زالت تُقرأ من Foodics، فالأرقام أعلاه ناقصة.';
