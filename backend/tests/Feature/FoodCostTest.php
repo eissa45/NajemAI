@@ -204,4 +204,24 @@ class FoodCostTest extends TestCase
         $this->assertSame('30 5 * * 1', $event->expression);
         $this->assertSame('UTC', (string) $event->timezone);
     }
+
+    public function test_an_undated_invoice_counts_on_the_uae_day_it_was_recorded(): void
+    {
+        $owner = User::factory()->create();
+        app(DailyClosings::class)->record($owner, CarbonImmutable::parse('2026-12-08'), ['total' => 1050000]);
+        // 23:30 UTC on 7 Dec is 03:30 on 8 Dec in the UAE: inside the 8th, not the 7th.
+        $late = $this->invoice($owner, 'Night Bakery', 1000, '2026-12-08');
+        $late->forceFill(['invoice_date' => null, 'created_at' => '2026-12-07 23:30:00'])->save();
+        // 21:00 UTC on 8 Dec is 01:00 on 9 Dec in the UAE: outside the 8th.
+        $next = $this->invoice($owner, 'Morning Dairy', 500, '2026-12-08');
+        $next->forceFill(['invoice_date' => null, 'created_at' => '2026-12-08 21:00:00'])->save();
+
+        $day = CarbonImmutable::parse('2026-12-08', 'Asia/Dubai');
+        $r = app(FoodCost::class)->compute($owner, $day, $day);
+        $this->assertSame(100000, $r['cogs_fils']);
+        $this->assertSame(['Night Bakery'], array_column($r['suppliers'], 'name'));
+
+        // The same in a UTC-built period, as the chat tool passes.
+        $this->assertSame(100000, app(FoodCost::class)->compute($owner, CarbonImmutable::parse('2026-12-08'), CarbonImmutable::parse('2026-12-08'))['cogs_fils']);
+    }
 }

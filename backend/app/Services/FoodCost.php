@@ -58,11 +58,15 @@ class FoodCost
             ->groupBy('branch_cashiers.user_id')->get()->filter(fn ($r) => (int) $r->n === 1)
             ->mapWithKeys(fn ($r) => [(int) $r->user_id => (int) $r->branch_id])->all();
 
+        // created_at is stored in UTC: an undated invoice belongs to the UAE day it was recorded on.
+        $tz = DailyClosings::TIMEZONE;
+        $recordedFrom = CarbonImmutable::parse($from->toDateString(), $tz)->startOfDay()->utc();
+        $recordedTo = CarbonImmutable::parse($to->toDateString(), $tz)->endOfDay()->utc();
         $invoices = $ids === [] ? collect() : PurchaseInvoice::query()->whereIn('user_id', $ids)
             ->where('status', PurchaseInvoice::STATUS_POSTED)
             ->where(fn ($q) => $q
                 ->where(fn ($q) => $q->whereDate('invoice_date', '>=', $from->toDateString())->whereDate('invoice_date', '<=', $to->toDateString()))
-                ->orWhere(fn ($q) => $q->whereNull('invoice_date')->whereBetween('created_at', [$from->startOfDay(), $to->endOfDay()])))
+                ->orWhere(fn ($q) => $q->whereNull('invoice_date')->whereBetween('created_at', [$recordedFrom->toDateTimeString(), $recordedTo->toDateTimeString()])))
             ->orderBy('invoice_date')->get(['id', 'reference', 'user_id', 'supplier_name', 'invoice_date', 'created_at', 'subtotal', 'branch_id']);
 
         $cogs = 0;
@@ -94,7 +98,7 @@ class FoodCost
                     $noBranch[] = [
                         'reference' => $invoice->reference,
                         'supplier' => (string) $invoice->supplier_name,
-                        'date' => ($invoice->invoice_date ?? $invoice->created_at)?->toDateString(),
+                        'date' => $invoice->invoice_date?->toDateString() ?? $invoice->created_at?->copy()->setTimezone($tz)->toDateString(),
                         'net_fils' => $net,
                     ];
                 }
