@@ -2,7 +2,7 @@
 export const SITE_URL = (process.env.NAJEM_SITE_URL ?? 'https://najemai.ae').replace(/\/+$/, '');
 
 /** Public pages search engines may list, by path after the locale ('' is the home page). */
-export const PUBLIC_PAGES = ['', '/plans', '/privacy'] as const;
+export const PUBLIC_PAGES = ['', '/privacy'] as const;
 
 /** App pages behind sign-in: never listed. */
 export const PRIVATE_PAGES = ['account', 'admin', 'chat', 'invoices', 'performance', 'saved-workflows', 'settings', 'workflow'] as const;

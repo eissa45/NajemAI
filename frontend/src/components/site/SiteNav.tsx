@@ -7,10 +7,11 @@ export function SiteNav({ locale }: { locale: string }) {
   const site = siteLocale(locale);
   const t = siteCopy(site).nav;
   const links = [
-    { href: `/${site}#what`, label: t.what },
-    { href: `/${site}#outputs`, label: t.outputs },
-    { href: `/${site}#how`, label: t.how },
-    { href: `/${site}/plans`, label: t.plans },
+    // The sections of the homepage (najemai.ae), which replaced the old site pages.
+    { href: `/${site}#journey`, label: site === 'en' ? 'How it works' : 'كيف يعمل' },
+    { href: `/${site}#companies`, label: site === 'en' ? 'Agents' : 'الوكلاء' },
+    { href: `/${site}#privacy`, label: site === 'en' ? 'Privacy' : 'الخصوصية' },
+    { href: `/${site}#plans`, label: t.plans },
   ];
 
   return (

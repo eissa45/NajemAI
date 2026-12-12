@@ -27,7 +27,7 @@ export function SiteFooter({ locale }: { locale: string }) {
         <FooterColumn title={t.platform}>
           <FooterLink href={`/${site}/workflow`}>{t.builder}</FooterLink>
           <FooterLink href={`/${site}/invoices/audit`}>{t.audit}</FooterLink>
-          <FooterLink href={`/${site}#how`}>{t.how}</FooterLink>
+          <FooterLink href={`/${site}#journey`}>{t.how}</FooterLink>
           <FooterLink href={`/${site}/chat`}>{t.chat}</FooterLink>
         </FooterColumn>
         <FooterColumn title={t.companies}>
@@ -45,7 +45,7 @@ export function SiteFooter({ locale }: { locale: string }) {
         </FooterColumn>
         <p className="border-t border-tint/10 pt-6 text-xs text-mist sm:col-span-2 lg:col-span-4">
           © {new Date().getFullYear()} {t.owner}
-          <Link href={`/${site}/plans`} className="ms-4 underline underline-offset-4 transition-colors hover:text-accent">
+          <Link href={`/${site}#plans`} className="ms-4 underline underline-offset-4 transition-colors hover:text-accent">
             {t.plans}
           </Link>
           <Link href={`/${site}/privacy`} className="ms-4 underline underline-offset-4 transition-colors hover:text-accent">
