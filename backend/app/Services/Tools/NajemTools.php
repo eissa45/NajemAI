@@ -58,6 +58,8 @@ final class NajemTools
     /** Whether the account has entered any closing day by hand (looked up once). */
     private ?bool $hasClosings = null;
 
+    private ?bool $isCashier = null;
+
     /** The person's latest message, for a step that needs their go-ahead in it. */
     private ?string $latest = null;
 
@@ -213,6 +215,7 @@ final class NajemTools
                     'to' => $date('Last day'),
                 ], 'required' => ['from', 'to']],
             ];
+            if (! $this->cashier()) {
             $tools[] = [
                 'name' => 'vat_return_summary',
                 'description' => 'Draft UAE VAT return for one tax period: standard-rated sales and output VAT (from Foodics when linked, else from the daily closings entered in Najem, else the figures the person gives), purchases and input VAT from the organisation\'s posted purchase invoices, the net VAT payable or refundable, and the filing deadline (28 days after the period ends). Use it for any question about a VAT return, VAT due or VAT payable.',
@@ -223,6 +226,7 @@ final class NajemTools
                     'output_vat' => $number('Output VAT charged on those sales in AED, only when the person states it'),
                 ], 'required' => ['from', 'to']],
             ];
+            }
             if (PayrollEmployee::query()->where('user_id', $this->userId)->where('active', true)->exists()) {
                 $tools[] = [
                     'name' => 'my_payroll_summary',
@@ -241,6 +245,7 @@ final class NajemTools
                         'orders' => ['type' => 'integer', 'description' => 'Number of orders or receipts, only if given'],
                         'cash' => $number('Cash taken in AED, only if given'),
                         'card' => $number('Card payments in AED, only if given'),
+                        'branch' => ['type' => 'string', 'description' => 'The branch name as the person said it; needed when the account has more than one branch'],
                         'replace' => ['type' => 'boolean', 'description' => 'True only when the day already has a closing and the person said yes to replacing it'],
                     ], 'required' => ['total_with_vat']],
                 ];
@@ -311,7 +316,7 @@ final class NajemTools
                 'my_sales_summary' => $this->foodics() !== null || $this->closings() ? $this->sales($input) : ['error' => 'unknown tool'],
                 'record_daily_closing' => $this->userId !== null && $this->foodics() === null ? $this->recordClosing($input) : ['error' => 'unknown tool'],
                 'my_payroll_summary' => $this->userId !== null ? $this->payroll() : ['error' => 'unknown tool'],
-                'vat_return_summary' => $this->userId !== null ? $this->vatReturn($input) : ['error' => 'unknown tool'],
+                'vat_return_summary' => $this->userId !== null && ! $this->cashier() ? $this->vatReturn($input) : ['error' => 'unknown tool'],
                 'uae_gov_directory' => $this->gov ? ['sources' => app(UaeSources::class)->relevant((string) ($input['question'] ?? ''))] : ['error' => 'unknown tool'],
                 'uae_gov_source' => $this->gov ? $this->govPage((string) ($input['url'] ?? '')) : ['error' => 'unknown tool'],
                 default => ['error' => 'unknown tool'],
@@ -623,6 +628,13 @@ final class NajemTools
         return $this->foodicsConnection;
     }
 
+    /** Whether the person closes only their own branches (a branch cashier). */
+    private function cashier(): bool
+    {
+        return $this->userId !== null
+            && ($this->isCashier ??= app(DailyClosings::class)->allowedBranchIds(User::query()->find($this->userId)) !== null);
+    }
+
     /** Whether the account has entered any daily closing; false without a known account. */
     private function closings(): bool
     {
@@ -660,12 +672,19 @@ final class NajemTools
         $day = isset($in['date']) ? $this->date((string) $in['date'], 'date') : $this->today();
         $closings = app(DailyClosings::class);
         $owner = User::query()->findOrFail($this->userId);
-        if (($existing = $closings->find($owner, $day)) !== null && ! (filter_var($in['replace'] ?? false, FILTER_VALIDATE_BOOLEAN) && $this->agreed())) {
+        try {
+            $branch = $closings->resolveBranch($owner, null, isset($in['branch']) ? (string) $in['branch'] : null);
+        } catch (InvalidArgumentException $e) {
+            throw new ToolInputError($e->getCode() === DailyClosings::BRANCH_NEEDED
+                ? 'the account has several branches ('.$closings->branchesFor($owner)->pluck('name')->implode(', ').'); ask the person which branch this closing is for'
+                : $e->getMessage());
+        }
+        if (($existing = $closings->find($owner, $day, $branch)) !== null && ! (filter_var($in['replace'] ?? false, FILTER_VALIDATE_BOOLEAN) && $this->agreed())) {
             throw new ToolInputError('this day already has a closing (total '.$this->aed($existing->total_fils).' AED'
                 .($existing->orders !== null ? ', '.$existing->orders.' orders' : '').'); tell the person and ask the person whether to replace it, and call again with replace true only after they say yes');
         }
         try {
-            $row = $closings->record($owner, $day, $figures);
+            $row = $closings->record($owner, $day, $figures, $branch);
         } catch (InvalidArgumentException $e) {
             throw new ToolInputError($e->getMessage());
         }
@@ -674,6 +693,7 @@ final class NajemTools
         return [
             'saved' => true,
             'date' => $row->business_date->toDateString(),
+            'branch' => $branch ? $closings->branchesFor($owner)->firstWhere('id', $branch)?->name : null,
             'total_aed' => $this->aed($row->total_fils),
             'sales_before_vat_aed' => $this->aed($row->net_fils),
             'vat_aed' => $this->aed($row->vat_fils),
@@ -710,6 +730,14 @@ final class NajemTools
                 'total_aed' => $this->aed($sum['total_fils']),
                 'days_entered' => $sum['days'],
                 'days_without_closing' => array_slice($sum['missing'], 0, 31),
+                'by_branch' => array_map(fn (array $b) => [
+                    'branch' => $b['name'],
+                    'orders' => $b['orders'],
+                    'sales_before_vat_aed' => $this->aed($b['net_fils']),
+                    'output_vat_aed' => $this->aed($b['vat_fils']),
+                    'total_aed' => $this->aed($b['total_fils']),
+                    'days_without_closing' => array_slice($b['missing'], 0, 31),
+                ], $sum['branches']),
                 'note' => $sum['missing_days'] > 0
                     ? 'Some days have no closing entered: name them and say the totals leave them out.'
                     : 'Figures are the daily closings as entered from the till.',
@@ -783,6 +811,7 @@ final class NajemTools
 
         // Output side.
         $notes = [];
+        $byBranch = [];
         $incomplete = false;
         if (($connection = $this->foodics()) !== null) {
             $sum = app(FoodicsPos::class)->summary($connection, $from, $to, $this->today());
@@ -795,6 +824,7 @@ final class NajemTools
             $salesNet = $sum['net_fils'];
             $outputVat = $sum['vat_fils'];
             $salesSource = 'daily closings entered in Najem';
+            $byBranch = array_map(fn (array $b) => ['branch' => $b['name'], 'sales_before_vat_aed' => $this->aed($b['net_fils']), 'output_vat_aed' => $this->aed($b['vat_fils'])], $sum['branches']);
             if ($sum['missing_days'] > 0) {
                 $incomplete = true;
                 $notes[] = $sum['missing_days'].' day(s) in the period have no closing entered ('.implode(', ', array_slice($sum['missing'], 0, 10)).($sum['missing_days'] > 10 ? ', …' : '').'): say the sales leave them out.';
@@ -855,6 +885,7 @@ final class NajemTools
             'input_vat_aed' => $this->aed($inputVat),
             $net >= 0 ? 'net_vat_payable_aed' : 'net_vat_refundable_aed' => $this->aed(abs($net)),
             'incomplete' => $incomplete,
+            ...($byBranch === [] ? [] : ['sales_by_branch' => $byBranch]),
             'note' => implode(' ', $notes),
         ];
     }

@@ -151,6 +151,15 @@ class WeeklyReportService
             foreach ([['المبيعات قبل الضريبة', 'net_fils'], ['ضريبة المخرجات', 'vat_fils'], ['الإجمالي', 'total_fils']] as [$label, $key]) {
                 $lines[] = "| $label | ".$this->aed($sales[$key]).' | '.$this->aed($prev[$key]).' | '.$this->change($sales[$key], $prev[$key]).' |';
             }
+            if ($fromClosings && count($sales['branches'] ?? []) > 1) {
+                $lines[] = '';
+                $lines[] = '### حسب الفرع';
+                $lines[] = '| الفرع | الطلبات | قبل الضريبة | الضريبة | الإجمالي |';
+                $lines[] = '| --- | --- | --- | --- | --- |';
+                foreach ($sales['branches'] as $branch) {
+                    $lines[] = '| '.str_replace('|', '/', $branch['name']).' | '.number_format($branch['orders']).' | '.$this->aed($branch['net_fils']).' | '.$this->aed($branch['vat_fils']).' | '.$this->aed($branch['total_fils']).' |';
+                }
+            }
             if ($fromClosings && $sales['missing_days'] > 0) {
                 $lines[] = '';
                 $lines[] = '**أيام بلا إقفال:** '.implode('، ', $sales['missing']).'. أدخلها من صفحة «إقفال اليوم» في قائمة Work أو اكتبها لنجم في المحادثة لتكتمل الأرقام.';
@@ -160,7 +169,7 @@ class WeeklyReportService
             }
         } else {
             $lines[] = '## المبيعات';
-            $lines[] = 'سجّل «إقفال اليوم» من إعدادات حسابك أو اكتبه لنجم في المحادثة، أو اربط نظام نقاط البيع Foodics، فتظهر مبيعاتك وضريبة المخرجات هنا كل أسبوع.';
+            $lines[] = 'سجّل «إقفال اليوم» من صفحته في قائمة Work أو اكتبه لنجم في المحادثة، أو اربط نظام نقاط البيع Foodics، فتظهر مبيعاتك وضريبة المخرجات هنا كل أسبوع.';
         }
 
         $p = $data['purchases'];

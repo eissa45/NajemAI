@@ -15,6 +15,7 @@ const input = z.object({
   cash: amount,
   card: amount,
   note: z.string().max(300).nullable().optional(),
+  branch_id: z.number().int().min(0).nullable().optional(),
 }).strict();
 
 /** The account's latest daily closings («إقفال اليوم»). */

@@ -11,5 +11,7 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ d
   if (denied) return denied;
   const { date } = await params;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return Response.json({ error: 'تاريخ غير صحيح.' }, { status: 422 });
-  return forward(await backendRequest(`account/closings/${date}?user_id=${(await currentUser())!.id}`, { method: 'DELETE' }));
+  const branch = req.nextUrl.searchParams.get('branch_id');
+  const branchQuery = branch && /^\d{1,12}$/.test(branch) ? `&branch_id=${branch}` : '';
+  return forward(await backendRequest(`account/closings/${date}?user_id=${(await currentUser())!.id}${branchQuery}`, { method: 'DELETE' }));
 }

@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { DailyClosing } from '@/components/account/DailyClosing';
+import { ClosingsSection } from '@/components/account/ClosingsSection';
 import { NeuroCard, NeuroSurface } from '@/components/neuromorphic/NeuroPrimitives';
 import { currentUser } from '@/lib/admin/session';
 import { tr } from '@/lib/i18n';
@@ -26,7 +26,7 @@ export default async function DailyClosingPage({ params }: { params: Promise<{ l
           </p>
         </NeuroCard>
       ) : (
-        <DailyClosing />
+        <ClosingsSection />
       )}
     </NeuroSurface>
   );

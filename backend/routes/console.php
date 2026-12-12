@@ -37,3 +37,11 @@ Artisan::command('najem:weekly-reports', function () {
     );
 })->purpose('Queue the weekly email report for every account that turned it on');
 Schedule::command('najem:weekly-reports')->weeklyOn(1, '05:00')->timezone('UTC')->withoutOverlapping(60);
+
+// «إقفال اليوم» reminder: every morning at 11:00 UAE time (07:00 UTC), for yesterday if it has no closing.
+Artisan::command('najem:closing-reminders', function () {
+    \App\Models\ClosingReminder::query()->where('enabled', true)->pluck('user_id')->each(
+        fn (int $id) => \App\Jobs\SendClosingReminder::dispatch($id)
+    );
+})->purpose('Queue the morning reminder for everyone whose yesterday has no daily closing');
+Schedule::command('najem:closing-reminders')->dailyAt('07:00')->timezone('UTC')->withoutOverlapping(30);

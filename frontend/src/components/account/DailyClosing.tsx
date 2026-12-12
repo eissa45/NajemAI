@@ -1,13 +1,14 @@
 'use client';
 
 import { FormEvent, useEffect, useState } from 'react';
-import { Loader2, Receipt, Trash2 } from 'lucide-react';
-import { NeuroButton, NeuroCard, NeuroInput } from '@/components/neuromorphic/NeuroPrimitives';
+import { BellRing, Loader2, Receipt, Trash2 } from 'lucide-react';
+import { NeuroButton, NeuroCard, NeuroInput, NeuroPill } from '@/components/neuromorphic/NeuroPrimitives';
 import { call, messageOf } from '@/lib/api/call';
 import { useT } from '@/lib/useT';
 
-type Day = { date: string; orders: number | null; net: number; vat: number; total: number; cash: number | null; card: number | null; note: string | null };
-type State = { foodics_linked: boolean; today: string; days: Day[] };
+type Day = { date: string; branch_id: number; branch: string | null; orders: number | null; net: number; vat: number; total: number; cash: number | null; card: number | null; note: string | null };
+type Branch = { id: number; name: string };
+type State = { foodics_linked: boolean; today: string; days: Day[]; reminder: boolean; email: string; is_holder: boolean; branches: Branch[] };
 type Note = { ok: boolean; text: string } | null;
 
 const FIELDS = ['total', 'vat', 'orders', 'cash', 'card'] as const;
@@ -19,19 +20,26 @@ const aed = (value: number) => value.toLocaleString('en-US', { minimumFractionDi
  * Account → «إقفال اليوم»: the day's sales from the till's end-of-day report, entered by hand when
  * no point of sale is linked. They feed the weekly report and the VAT draft like Foodics days do.
  */
-export function DailyClosing() {
+export function DailyClosing({ refresh = 0 }: { refresh?: number }) {
   const t = useT();
   const [state, setState] = useState<State | null>(null);
   const [date, setDate] = useState('');
+  const [branch, setBranch] = useState<number>(0);
   const [values, setValues] = useState<Record<Field, string>>({ total: '', vat: '', orders: '', cash: '', card: '' });
   const [busy, setBusy] = useState<string | null>(null);
   const [note, setNote] = useState<Note>(null);
 
   useEffect(() => {
     call<State>('/api/account/closings')
-      .then(next => { setState(next); setDate(next.today); })
+      .then(next => {
+        setState(next);
+        setDate(current => current || next.today);
+        setBranch(current => (next.branches.some(b => b.id === current) ? current : next.branches[0]?.id ?? 0));
+      })
       .catch(failure => setNote({ ok: false, text: messageOf(failure) }));
-  }, []);
+  }, [refresh]);
+
+  const branchName = (id: number) => state?.branches.find(b => b.id === id)?.name ?? '';
 
   const labels: Record<Field, string> = {
     total: t('إجمالي المبيعات شامل الضريبة (درهم)', 'Sales including VAT (AED)'),
@@ -45,7 +53,7 @@ export function DailyClosing() {
     event.preventDefault();
     setBusy('save');
     setNote(null);
-    const body: Record<string, unknown> = { date };
+    const body: Record<string, unknown> = { date, ...(state && state.branches.length > 0 ? { branch_id: branch } : {}) };
     for (const field of FIELDS) {
       const raw = values[field].replace(/[,\s]/g, '');
       if (raw !== '') body[field] = field === 'orders' ? Math.round(Number(raw)) : Number(raw);
@@ -54,7 +62,8 @@ export function DailyClosing() {
       const next = await call<State>('/api/account/closings', 'PUT', body);
       setState(next);
       setValues({ total: '', vat: '', orders: '', cash: '', card: '' });
-      setNote({ ok: true, text: t(`حُفظ إقفال يوم ${date}.`, `Closing for ${date} saved.`) });
+      const where = branch ? ` — ${branchName(branch)}` : '';
+      setNote({ ok: true, text: t(`حُفظ إقفال يوم ${date}${where}.`, `Closing for ${date}${where} saved.`) });
     } catch (failure) {
       setNote({ ok: false, text: messageOf(failure) });
     } finally {
@@ -62,12 +71,31 @@ export function DailyClosing() {
     }
   }
 
-  async function remove(day: string) {
-    setBusy(day);
+  async function toggleReminder() {
+    if (!state) return;
+    setBusy('reminder');
     setNote(null);
     try {
-      setState(await call<State>(`/api/account/closings/${day}`, 'DELETE'));
-      setNote({ ok: true, text: t(`حُذف إقفال يوم ${day}.`, `Closing for ${day} removed.`) });
+      const next = await call<State>('/api/account/closings/reminder', 'PUT', { enabled: !state.reminder });
+      setState(next);
+      setNote({ ok: true, text: next.reminder
+        ? t(`فُعّل التذكير. إن لم يُسجَّل إقفال الأمس، يصلك تنبيه في نجم وبريد إلى ${next.email} الساعة 11 صباحاً.`, `Reminder on. If yesterday has no closing, you get a note in Najem and an email to ${next.email} at 11 am.`)
+        : t('أُوقف التذكير.', 'Reminder off.') });
+    } catch (failure) {
+      setNote({ ok: false, text: messageOf(failure) });
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function remove(day: Day) {
+    const key = `${day.date}-${day.branch_id}`;
+    setBusy(key);
+    setNote(null);
+    try {
+      setState(await call<State>(`/api/account/closings/${day.date}${day.branch_id ? `?branch_id=${day.branch_id}` : ''}`, 'DELETE'));
+      const where = day.branch ? ` — ${day.branch}` : '';
+      setNote({ ok: true, text: t(`حُذف إقفال يوم ${day.date}${where}.`, `Closing for ${day.date}${where} removed.`) });
     } catch (failure) {
       setNote({ ok: false, text: messageOf(failure) });
     } finally {
@@ -95,6 +123,19 @@ export function DailyClosing() {
 
       {state && (
         <form onSubmit={save} className="grid gap-3 sm:grid-cols-3">
+          {state.branches.length > 0 && (
+            <label className="flex flex-col gap-1 text-sm">
+              {t('الفرع', 'Branch')}
+              <select
+                value={branch}
+                onChange={event => setBranch(Number(event.target.value))}
+                disabled={state.branches.length === 1}
+                className="rounded-xl border border-white/10 bg-transparent px-3 py-2"
+              >
+                {state.branches.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
+              </select>
+            </label>
+          )}
           <label className="flex flex-col gap-1 text-sm">
             {t('اليوم', 'Day')}
             <NeuroInput type="date" required max={state.today} value={date} onChange={event => setDate(event.target.value)} dir="ltr" />
@@ -112,11 +153,18 @@ export function DailyClosing() {
               />
             </label>
           ))}
-          <div className="sm:col-span-3">
+          <div className="flex flex-wrap items-center gap-2 sm:col-span-3">
             <NeuroButton type="submit" tone="primary" disabled={busy !== null}>
               {busy === 'save' && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
               {t('احفظ إقفال اليوم', 'Save the closing')}
             </NeuroButton>
+            {!state.foodics_linked && (
+              <NeuroButton onClick={toggleReminder} disabled={busy !== null}>
+                {busy === 'reminder' ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <BellRing className="h-4 w-4" aria-hidden />}
+                {state.reminder ? t('أوقف تذكير الإقفال', 'Turn off the reminder') : t('ذكّرني إن نسيت الإقفال', 'Remind me if I forget')}
+              </NeuroButton>
+            )}
+            {state.reminder && !state.foodics_linked && <NeuroPill tone="success">{t('التذكير مفعّل', 'Reminder on')}</NeuroPill>}
           </div>
         </form>
       )}
@@ -129,6 +177,7 @@ export function DailyClosing() {
             <thead>
               <tr className="text-mist">
                 <th className="py-2 text-start font-medium">{t('اليوم', 'Day')}</th>
+                {state.days.some(d => d.branch_id > 0) && <th className="py-2 text-start font-medium">{t('الفرع', 'Branch')}</th>}
                 <th className="py-2 text-start font-medium">{t('الطلبات', 'Orders')}</th>
                 <th className="py-2 text-start font-medium">{t('قبل الضريبة', 'Before VAT')}</th>
                 <th className="py-2 text-start font-medium">{t('الضريبة', 'VAT')}</th>
@@ -138,8 +187,9 @@ export function DailyClosing() {
             </thead>
             <tbody>
               {state.days.map(day => (
-                <tr key={day.date} className="border-t border-white/10">
+                <tr key={`${day.date}-${day.branch_id}`} className="border-t border-white/10">
                   <td className="py-2 tabular-nums" dir="ltr">{day.date}</td>
+                  {state.days.some(d => d.branch_id > 0) && <td className="max-w-[10rem] truncate py-2">{day.branch ?? t('بلا فرع', 'No branch')}</td>}
                   <td className="py-2 tabular-nums">{day.orders ?? '—'}</td>
                   <td className="py-2 tabular-nums">{aed(day.net)}</td>
                   <td className="py-2 tabular-nums">{aed(day.vat)}</td>
@@ -147,12 +197,12 @@ export function DailyClosing() {
                   <td className="py-2 text-end">
                     <button
                       type="button"
-                      onClick={() => remove(day.date)}
+                      onClick={() => remove(day)}
                       disabled={busy !== null}
                       className="rounded p-1 text-mist hover:text-red-300 disabled:opacity-50"
                       aria-label={t(`احذف إقفال ${day.date}`, `Remove ${day.date}`)}
                     >
-                      {busy === day.date ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Trash2 className="h-4 w-4" aria-hidden />}
+                      {busy === `${day.date}-${day.branch_id}` ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Trash2 className="h-4 w-4" aria-hidden />}
                     </button>
                   </td>
                 </tr>

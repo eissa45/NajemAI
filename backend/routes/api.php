@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\V1\WorkflowController;
 use App\Http\Controllers\Api\V1\ZohoBooksController;
 use App\Http\Controllers\Api\V1\WeeklyReportController;
 use App\Http\Controllers\Api\V1\DailyClosingController;
+use App\Http\Controllers\Api\V1\BranchController;
 use App\Http\Controllers\Api\V1\FoodicsController;
 use App\Http\Controllers\Api\V1\PayrollController;
 use App\Http\Controllers\Api\V1\AuthController;
@@ -156,6 +157,12 @@ Route::prefix('v1')
         // «إقفال اليوم»: the day's sales from the till's end-of-day report, entered by hand.
         Route::get('account/closings', [DailyClosingController::class, 'index'])->name('closings.index');
         Route::put('account/closings', [DailyClosingController::class, 'store'])->name('closings.store');
+        // Branches and their cashiers; the plan holder changes them.
+        Route::get('account/branches', [BranchController::class, 'index'])->name('branches.index');
+        Route::post('account/branches', [BranchController::class, 'store'])->name('branches.store');
+        Route::put('account/branches/{branch}', [BranchController::class, 'update'])->whereNumber('branch')->name('branches.update');
+        Route::delete('account/branches/{branch}', [BranchController::class, 'destroy'])->whereNumber('branch')->name('branches.destroy');
+        Route::put('account/closings/reminder', [DailyClosingController::class, 'reminder'])->name('closings.reminder');
         Route::delete('account/closings/{date}', [DailyClosingController::class, 'destroy'])->where('date', '\\d{4}-\\d{2}-\\d{2}')->name('closings.destroy');
         Route::put('account/plan-request', [AccountController::class, 'requestPlan'])->name('account.plan-request');
         Route::post('account/channels/test', [ChannelTestController::class, 'test'])->name('account.channels.test');
