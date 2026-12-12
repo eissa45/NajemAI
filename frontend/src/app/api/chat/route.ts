@@ -2,7 +2,7 @@ import { NextRequest } from 'next/server';
 import { currentUser, userGuard } from '@/lib/admin/session';
 import { backendRequest } from '@/lib/api/client';
 import { firstError } from '@/types/settings';
-import { CHAT_MODES, CHAT_PROVIDERS, DEPTHS, type ChatReply } from '@/types/chat';
+import { CHAT_MODES, CHAT_PROVIDERS, DEPTHS, type ChatReply, CHAT_ASSISTANTS } from '@/types/chat';
 
 export const runtime = 'nodejs';
 
@@ -40,6 +40,7 @@ export async function POST(req: NextRequest) {
       mode: pick(body.mode, CHAT_MODES, 'chat'),
       provider: pick(body.provider, CHAT_PROVIDERS, 'auto'),
       private: body.private === true,
+      assistant: pick(body.assistant, CHAT_ASSISTANTS, 'gov'),
       user_id: (await currentUser())?.id,
     },
     // Several providers may be tried in turn at the deepest level.

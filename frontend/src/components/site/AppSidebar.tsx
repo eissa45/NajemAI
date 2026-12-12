@@ -56,7 +56,7 @@ interface Item {
 }
 
 const CHAT: Item[] = [
-  { href: '/chat', label: ['نجم بوت', 'Najem Bot'], icon: Sparkles, star: true, mode: null },
+  { href: '/chat?bot=1', label: ['نجم بوت', 'Najem Bot'], icon: Sparkles, star: true, mode: null },
   { href: '/chat?new=1', label: ['محادثة جديدة', 'New chat'], icon: Plus },
   { href: '/chat?mode=slides', label: ['الشرائح', 'Slides'], icon: Presentation, mode: 'slides' },
   { href: '/chat?mode=documents', label: ['المستندات', 'Documents'], icon: FileText, mode: 'documents' },

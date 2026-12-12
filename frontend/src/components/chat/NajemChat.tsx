@@ -38,6 +38,7 @@ import {
   type ChatMode,
   type ChatReply,
   type Conversation,
+  type ChatAssistant,
   type Depth,
 } from '@/types/chat';
 
@@ -123,6 +124,8 @@ export function NajemChat({ locale }: { locale: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [historyOpen, setHistoryOpen] = useState(false);
+  // A conversation started from «محادثة جديدة» asks every model; one from «نجم بوت» reads the official sources.
+  const [freshAssistant, setFreshAssistant] = useState<ChatAssistant>('gov');
   const abortRef = useRef<AbortController | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
@@ -130,6 +133,7 @@ export function NajemChat({ locale }: { locale: string }) {
 
   const active = conversations.find(c => c.id === activeId) ?? null;
   const messages = active?.messages ?? [];
+  const assistant: ChatAssistant = active ? (active.assistant ?? 'gov') : freshAssistant;
 
   useEffect(() => {
     setConversations(loadConversations());
@@ -155,9 +159,10 @@ export function NajemChat({ locale }: { locale: string }) {
     inputRef.current?.focus();
   }, []);
 
-  // «محادثة جديدة» in the sidebar links to ?new=1.
+  // «محادثة جديدة» in the sidebar links to ?new=1 (every model), «نجم بوت» to ?bot=1 (official sources).
   useEffect(() => {
-    if (params.get('new') === '1') {
+    if (params.get('new') === '1' || params.get('bot') === '1') {
+      setFreshAssistant(params.get('new') === '1' ? 'all' : 'gov');
       startNew();
       router.replace(`/${locale}/chat${mode === 'chat' ? '' : `?mode=${mode}`}`);
     }
@@ -216,7 +221,7 @@ export function NajemChat({ locale }: { locale: string }) {
     setBusy(true);
 
     const userMessage: ChatMessage = { role: 'user', content, files: attachments.map(a => a.name) };
-    const base: Conversation = active ?? { id: newId(), title: content.slice(0, 48), mode, updated: Date.now(), messages: [] };
+    const base: Conversation = active ?? { id: newId(), title: content.slice(0, 48), mode, assistant, updated: Date.now(), messages: [] };
     const pending: Conversation = { ...base, mode, updated: Date.now(), messages: [...base.messages, userMessage] };
     const others = conversations.filter(c => c.id !== pending.id);
     persist([pending, ...others]);
@@ -236,6 +241,7 @@ export function NajemChat({ locale }: { locale: string }) {
           depth,
           mode,
           provider: 'auto',
+          assistant,
           private: sensitive,
         }),
       });
@@ -387,8 +393,20 @@ export function NajemChat({ locale }: { locale: string }) {
                 <ModeIcon className="h-6 w-6" aria-hidden />
               </span>
               <div>
-                <h1 className="text-2xl font-semibold">{mode === 'chat' ? t('كيف أساعدك اليوم؟', 'How can I help today?') : chatModeLabel(mode, locale)}</h1>
-                <p className="mt-2 text-sm leading-7 text-mist">{chatModeHint(mode, locale)}</p>
+                <h1 className="text-2xl font-semibold">
+                  {mode !== 'chat'
+                    ? chatModeLabel(mode, locale)
+                    : assistant === 'gov'
+                      ? t('نجم بوت: المصادر الحكومية الرسمية', 'Najem Bot: official UAE sources')
+                      : t('محادثة جديدة بجميع النماذج', 'New chat with every model')}
+                </h1>
+                <p className="mx-auto mt-2 max-w-xl text-sm leading-7 text-mist">
+                  {mode !== 'chat'
+                    ? chatModeHint(mode, locale)
+                    : assistant === 'gov'
+                      ? t('اسأل عن القوانين والإجراءات والرسوم والخدمات في دولة الإمارات. يقرأ نجم بوت مواقع الجهات الاتحادية والمحلية الرسمية، ويذكر الجهة والرابط مع كل معلومة.', 'Ask about UAE laws, procedures, fees and services. Najem Bot reads the official federal and local government sites and cites the entity and link for each point.')
+                      : t('تكتب النماذج المتاحة إجاباتها، ثم تُقارن وتُدمج في إجابة واحدة هي الأدق.', 'The available models each write an answer; they are compared and merged into the single most accurate one.')}
+                </p>
               </div>
               <div className="w-full text-start">{composer}</div>
               <ul aria-label={t('اقتراحات للبدء', 'Suggestions to get started')} className="-mt-2 flex w-full flex-wrap justify-center gap-2">
@@ -534,6 +552,12 @@ function AssistantAnswer({ message, mode }: { message: ChatMessage; mode: ChatMo
               </span>
             )}
             {meta.legal_context && <span className="rounded-md bg-gold/10 px-2 py-0.5 text-gold">{t('سؤال قانوني: من ذاكرة المنشأة', 'Legal question: from organisation memory')}</span>}
+            {meta.models && meta.models.length > 1 && (
+              <span className="rounded-md bg-accent/10 px-2 py-0.5 text-accent">{t(`دُمجت من ${meta.models.length} نماذج: ${meta.models.join('، ')}`, `Merged from ${meta.models.length} models: ${meta.models.join(', ')}`)}</span>
+            )}
+            {meta.sources.some(s => s.url) && (
+              <span className="rounded-md bg-emerald-500/10 px-2 py-0.5 text-emerald-600 dark:text-emerald-400">{t('من مصادر حكومية رسمية', 'From official government sources')}</span>
+            )}
           </>
         )}
         <span className="flex-1" />
@@ -582,7 +606,12 @@ function AssistantAnswer({ message, mode }: { message: ChatMessage; mode: ChatMo
           <ol className="mt-2 flex flex-col gap-2">
             {meta.sources.map((s, i) => (
               <li key={i} className="leading-6">
-                <span className="text-accent">[{i + 1}]</span> <span className="text-ink/85" dir="auto">{s.name}</span>
+                <span className="text-accent">[{i + 1}]</span>{' '}
+                {s.url && /^https:\/\//.test(s.url) ? (
+                  <a href={s.url} target="_blank" rel="noopener noreferrer" className="text-accent underline underline-offset-2 hover:no-underline" dir="auto">{s.name}</a>
+                ) : (
+                  <span className="text-ink/85" dir="auto">{s.name}</span>
+                )}
                 <p className="line-clamp-3 whitespace-pre-line" dir="auto">{s.excerpt}</p>
               </li>
             ))}

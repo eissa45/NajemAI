@@ -209,7 +209,7 @@ class NajemToolsTest extends TestCase
     {
         config(['najem_llm.providers.anthropic.key' => 'k']);
         $call = ['content' => [['type' => 'tool_use', 'id' => 't', 'name' => 'dubai_transfer_fee', 'input' => ['sale_price' => 1000000]]], 'stop_reason' => 'tool_use'];
-        Http::fake(['api.anthropic.com/*' => Http::sequence()->push($call)->push($call)->push($call)
+        Http::fake(['api.anthropic.com/*' => tap(Http::sequence(), function ($seq) use ($call) { for ($i = 0; $i < NajemTools::MAX_ROUNDS; $i++) { $seq->push($call); } })
             ->push(['content' => [['type' => 'text', 'text' => '40,000 درهم']], 'stop_reason' => 'end_turn'])]);
 
         $this->postJson('/api/v1/chat', ['messages' => [['role' => 'user', 'content' => 'رسوم نقل بيت بمليون؟']], 'depth' => 'low', 'mode' => 'chat'])

@@ -27,6 +27,16 @@ class ChatController extends Controller
 
     public const DEPTHS = ['low', 'medium', 'high', 'max'];
 
+    /**
+     * Which assistant answers. «نجم بوت» (gov): grounded in the official UAE government sources,
+     * read live and cited. «محادثة جديدة» (all): every active model drafts an answer and the first
+     * one compares the drafts into the most accurate reply.
+     */
+    public const ASSISTANTS = ['gov', 'all'];
+
+    // Drafts in an «all models» answer; one more call merges them.
+    private const ENSEMBLE_MAX = 3;
+
     // Characters of attached text sent with the question, by depth.
     private const ATTACHMENT_BUDGET = ['low' => 12000, 'medium' => 30000, 'high' => 60000, 'max' => 120000];
 
@@ -90,6 +100,7 @@ class ChatController extends Controller
             'user_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
             // «حساس»: the user asks that nothing in this conversation leaves Najem's server.
             'private' => ['sometimes', 'boolean'],
+            'assistant' => ['sometimes', 'nullable', 'in:'.implode(',', self::ASSISTANTS)],
         ], [
             'messages.required' => 'اكتب رسالتك.',
             'messages.*.content.max' => 'الرسالة أطول من المسموح (20 ألف حرف).',
@@ -132,6 +143,12 @@ class ChatController extends Controller
         $owner = $limits->userOf($request->input('user_id'));
         $tools = NajemTools::for($owner?->id, is_string($question) ? $question : null);
 
+        $assistant = $data['assistant'] ?? 'gov';
+        if ($assistant === 'gov') {
+            $tools->withGovSources();
+            $system .= "\n".NajemTools::GOV_PROMPT_AR;
+        }
+
         if (($line = $tools->workspacePrompt()) !== '') {
             $system .= "
 ".$line;
@@ -139,13 +156,23 @@ class ChatController extends Controller
 
         $answer = null;
         $private = (bool) ($data['private'] ?? false);
-        foreach ($this->candidates($data['provider'] ?? 'auto', $private) as $provider) {
-            try {
-                $answer = $this->llm->complete($provider, $depth, $system, $messages, $tools);
-                break;
-            } catch (LlmUnavailable) {
-                continue;
+        $candidates = $this->candidates($data['provider'] ?? 'auto', $private);
+        $models = [];
+        if ($assistant === 'all' && count($candidates) > 1) {
+            [$answer, $models] = $this->ensemble($candidates, $depth, $system, $messages, $tools);
+        }
+        if ($answer === null) {
+            foreach ($candidates as $provider) {
+                try {
+                    $answer = $this->llm->complete($provider, $depth, $system, $messages, $tools);
+                    break;
+                } catch (LlmUnavailable) {
+                    continue;
+                }
             }
+        }
+        if ($answer !== null && $models === [] && $answer['provider'] !== ChatLog::PROVIDER_EXTRACTIVE) {
+            $models = [$this->llm->label($answer['provider'])];
         }
 
         $answer ??= [
@@ -179,7 +206,12 @@ class ChatController extends Controller
             'private' => $private,
             'masked' => $masked,
             'agents' => array_map(fn (array $a) => ['id' => $a['id'], 'name' => $a['name_ar'] ?? $a['id'], 'company' => $a['company'] ?? null], $agents),
-            'sources' => array_map(fn (array $s) => ['name' => $s['name'], 'excerpt' => mb_substr($s['excerpt'], 0, 400)], $sources),
+            'assistant' => $assistant,
+            'models' => $models,
+            'sources' => array_merge(
+                array_map(fn (array $s) => ['name' => $s['name'], 'excerpt' => mb_substr($s['excerpt'], 0, 400)], $sources),
+                array_map(fn (array $p) => ['name' => $p['name'], 'excerpt' => $this->privacy->mask($p['excerpt']), 'url' => $p['url']], $tools->govPages()),
+            ),
             'tools' => array_map(fn (array $call) => [
                 'name' => $call['name'],
                 'label_ar' => $call['label_ar'],
@@ -188,6 +220,44 @@ class ChatController extends Controller
             ], $tools->shownCalls()),
             'latency_ms' => $latency,
         ]);
+    }
+
+    /**
+     * «All models»: each active model drafts an answer (up to three), then the first available one
+     * reads the drafts and writes the single most accurate reply. A model that fails is skipped;
+     * with one draft left, that draft is the answer.
+     *
+     * @param  list<string>  $candidates
+     * @return array{0: ?array{text: string, provider: string, model: ?string}, 1: list<string>}
+     */
+    private function ensemble(array $candidates, string $depth, string $system, array $messages, NajemTools $tools): array
+    {
+        $drafts = [];
+        foreach (array_slice($candidates, 0, self::ENSEMBLE_MAX) as $provider) {
+            try {
+                $drafts[] = $this->llm->complete($provider, $depth, $system, $messages, $tools);
+            } catch (LlmUnavailable) {
+                continue;
+            }
+        }
+        $models = array_values(array_unique(array_map(fn (array $d) => $this->llm->label($d['provider']), $drafts)));
+        if (count($drafts) < 2) {
+            return [$drafts[0] ?? null, $models];
+        }
+        $review = $system."\n\nكتبت عدة نماذج مسودات للإجابة على آخر رسالة من المستخدم. قارن بينها: خذ ما تتفق عليه، ورجّح عند الاختلاف ما تسنده الأدوات أو المصادر، وصحّح أي خطأ، ثم اكتب إجابة واحدة نهائية هي الأدق والأوضح. لا تذكر المسودات ولا النماذج في إجابتك.";
+        foreach ($drafts as $i => $draft) {
+            $review .= "\n\n<draft n=\"".($i + 1)."\">\n".mb_substr($draft['text'], 0, 12000)."\n</draft>";
+        }
+        foreach ($candidates as $provider) {
+            try {
+                // The merge reads the drafts; the tools already ran for them.
+                return [$this->llm->complete($provider, $depth, $review, $messages, null), $models];
+            } catch (LlmUnavailable) {
+                continue;
+            }
+        }
+
+        return [$drafts[0], $models];
     }
 
     /** Everything this request would send to a model: every message, and each file's name and text. */

@@ -4,6 +4,7 @@ namespace App\Services\Tools;
 
 use App\Models\PurchaseInvoice;
 use App\Models\User;
+use App\Services\GovSources\UaeSources;
 use App\Services\PlanLimits;
 use App\Services\Tools\Registry\RoleRouter;
 use App\Services\Tools\Registry\ToolContext;
@@ -25,7 +26,7 @@ final class NajemTools
     public const PROMPT_AR = 'لديك أدوات حسابية دقيقة (ضريبة القيمة المضافة، مكافأة نهاية الخدمة، ضريبة الشركات، زيادة الإيجار في دبي، رسوم نقل الملكية، المواعيد، صيغة الرقم الضريبي، وملخص فواتير المنشأة). استدعِ الأداة لأي رقم من هذا النوع ولا تحسبه بنفسك، وانقل الأرقام كما أعادتها الأداة. لا تملأ خانة اختيارية بقيمة لم يذكرها المستخدم (تاريخ، إيراد، مدة): اتركها، وإن احتاجها الجواب فاسأله عنها.';
 
     /** Model rounds that may ask for tools before the answer is required. */
-    public const MAX_ROUNDS = 3;
+    public const MAX_ROUNDS = 4;
 
     private const VAT_RATE = 5;
 
@@ -45,6 +46,14 @@ final class NajemTools
 
     private ?CarbonImmutable $today = null;
 
+    /** Najem Bot: the official UAE government sources are offered (directory and page reading). */
+    private bool $gov = false;
+
+    /** @var list<array{name: string, url: string, excerpt: string}> official pages read for this answer */
+    private array $govPages = [];
+
+    public const GOV_PROMPT_AR = 'أنت «نجم بوت» للمصادر الحكومية الرسمية في دولة الإمارات. لكل سؤال عن قانون أو إجراء أو رسوم أو خدمة حكومية: استدعِ uae_gov_directory لتعرف الجهة الرسمية المختصة، ثم uae_gov_source لقراءة صفحتها الرسمية (رابط https من موقع الجهة نفسها)، وابنِ الجواب على ما قرأته. اذكر بعد كل معلومة اسم الجهة ورابط الصفحة بين قوسين. إن لم تقرأ صفحة رسمية تؤكد المعلومة فقل ذلك صراحة، وأحِل المستخدم إلى رابط الجهة المختصة، ولا تخترع أرقام مواد أو رسوماً أو مدداً.';
+
     /** What the person wrote in this conversation, when known; digits folded to 0-9. */
     private ?string $heard = null;
 
@@ -63,6 +72,20 @@ final class NajemTools
         $context = $workspace && $roles !== [] ? new ToolContext($workspace, $source, $roles, $automationId) : null;
 
         return new self(app(PlanLimits::class), $userId, $context);
+    }
+
+    /** Offers the official UAE government sources (Najem Bot). */
+    public function withGovSources(): self
+    {
+        $this->gov = true;
+
+        return $this;
+    }
+
+    /** @return list<array{name: string, url: string, excerpt: string}> */
+    public function govPages(): array
+    {
+        return $this->govPages;
     }
 
     /** The prompt line for the workspace tools offered this time, or empty. */
@@ -162,6 +185,23 @@ final class NajemTools
             ];
         }
 
+        if ($this->gov) {
+            $tools[] = [
+                'name' => 'uae_gov_directory',
+                'description' => 'Official UAE government entities (federal and each emirate) that answer a question, with their official site. Call first for any question about UAE law, a government procedure, fee, licence, visa, labour, tax or service.',
+                'parameters' => ['type' => 'object', 'properties' => [
+                    'question' => ['type' => 'string', 'description' => 'The topic, in the words of the question (Arabic or English)'],
+                ], 'required' => ['question']],
+            ];
+            $tools[] = [
+                'name' => 'uae_gov_source',
+                'description' => 'Reads an official UAE government web page (https, on an entity site from uae_gov_directory, such as u.ae, uaelegislation.gov.ae, tax.gov.ae, mohre.gov.ae, dubailand.gov.ae) and returns its text. Base the answer on it and cite the url.',
+                'parameters' => ['type' => 'object', 'properties' => [
+                    'url' => ['type' => 'string', 'description' => 'Full https address of the official page'],
+                ], 'required' => ['url']],
+            ];
+        }
+
         if ($this->workspace !== null) {
             foreach (app(ToolRegistry::class)->available($this->workspace) as $spec) {
                 $tools[] = $spec->definition();
@@ -196,6 +236,8 @@ final class NajemTools
                 'dubai_transfer_fee' => $this->transferFee($input),
                 'date_add_days' => $this->addDays($input),
                 'my_purchase_invoices' => $this->userId !== null ? $this->invoices($input) : ['error' => 'unknown tool'],
+                'uae_gov_directory' => $this->gov ? ['sources' => app(UaeSources::class)->relevant((string) ($input['question'] ?? ''))] : ['error' => 'unknown tool'],
+                'uae_gov_source' => $this->gov ? $this->govPage((string) ($input['url'] ?? '')) : ['error' => 'unknown tool'],
                 default => ['error' => 'unknown tool'],
             };
         } catch (ToolInputError $e) {
@@ -252,7 +294,23 @@ final class NajemTools
         'dubai_transfer_fee' => ['رسوم نقل الملكية في دبي', 'Dubai transfer fee'],
         'date_add_days' => ['حاسبة المواعيد', 'Deadline calculator'],
         'my_purchase_invoices' => ['ملخص فواتير المنشأة', 'Your purchase invoices'],
+        'uae_gov_directory' => ['دليل الجهات الحكومية الرسمية', 'Official UAE entities'],
+        'uae_gov_source' => ['قراءة مصدر حكومي رسمي', 'Official UAE source'],
     ];
+
+    /** Reads an official page and keeps it for the answer's source list. */
+    private function govPage(string $url): array
+    {
+        $page = app(UaeSources::class)->fetch($url);
+        if (! isset($page['error'])) {
+            $name = $page['source'].($page['title'] !== '' ? ' — '.$page['title'] : '');
+            if (! in_array($page['url'], array_column($this->govPages, 'url'), true)) {
+                $this->govPages[] = ['name' => mb_substr($name, 0, 200), 'url' => $page['url'], 'excerpt' => mb_substr($page['text'], 0, 400)];
+            }
+        }
+
+        return $page;
+    }
 
     private function vat(array $in): array
     {

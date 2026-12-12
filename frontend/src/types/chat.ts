@@ -85,6 +85,10 @@ export interface Attachment {
   truncated: boolean;
 }
 
+/** «نجم بوت»: official UAE government sources. «محادثة جديدة»: every active model, merged. */
+export const CHAT_ASSISTANTS = ['gov', 'all'] as const;
+export type ChatAssistant = (typeof CHAT_ASSISTANTS)[number];
+
 export interface ChatReply {
   answer: string;
   provider: string;
@@ -97,7 +101,11 @@ export interface ChatReply {
   /** The user marked the question «حساس»: only Najem's own server answered it. */
   private?: boolean;
   agents: { id: string; name: string; company: string | null }[];
-  sources: { name: string; excerpt: string }[];
+  /** An official government page has its address. */
+  sources: { name: string; excerpt: string; url?: string }[];
+  assistant?: ChatAssistant;
+  /** The models that wrote this answer (several in «all models»). */
+  models?: string[];
   /** Najem's tools the model ran for this answer. */
   tools?: { name: string; label_ar: string; label_en: string; ok: boolean }[];
   latency_ms: number;
@@ -114,6 +122,8 @@ export interface Conversation {
   id: string;
   title: string;
   mode: ChatMode;
+  /** Older conversations have none: they were Najem Bot's. */
+  assistant?: ChatAssistant;
   updated: number;
   messages: ChatMessage[];
 }
