@@ -219,7 +219,8 @@ class FoodicsPos
     {
         $today ??= CarbonImmutable::today();
         $to = $to->gt($today) ? $today : $to;
-        $rows = $connection->days()->whereBetween('business_date', [$from->toDateString(), $to->toDateString()])->get()
+        // whereDate: SQLite keeps a date with a time (2026-09-30 00:00:00), which a plain between on the last day misses.
+        $rows = $connection->days()->whereDate('business_date', '>=', $from->toDateString())->whereDate('business_date', '<=', $to->toDateString())->get()
             ->keyBy(fn (FoodicsDailySale $row) => $row->business_date->toDateString());
 
         $stale = [];

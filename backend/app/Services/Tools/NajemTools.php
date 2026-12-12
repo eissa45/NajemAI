@@ -25,7 +25,7 @@ use Throwable;
 final class NajemTools
 {
     /** The line every system prompt carries when the tools are offered. */
-    public const PROMPT_AR = 'لديك أدوات حسابية دقيقة (ضريبة القيمة المضافة، مكافأة نهاية الخدمة، ضريبة الشركات، زيادة الإيجار في دبي، رسوم نقل الملكية، المواعيد، صيغة الرقم الضريبي، وملخص فواتير المنشأة، وملخص مبيعات نقاط البيع Foodics). استدعِ الأداة لأي رقم من هذا النوع ولا تحسبه بنفسك، وانقل الأرقام كما أعادتها الأداة. لا تملأ خانة اختيارية بقيمة لم يذكرها المستخدم (تاريخ، إيراد، مدة): اتركها، وإن احتاجها الجواب فاسأله عنها.';
+    public const PROMPT_AR = 'لديك أدوات حسابية دقيقة (ضريبة القيمة المضافة، مكافأة نهاية الخدمة، ضريبة الشركات، زيادة الإيجار في دبي، رسوم نقل الملكية، المواعيد، صيغة الرقم الضريبي، وملخص فواتير المنشأة، وملخص مبيعات نقاط البيع Foodics، وملخص إقرار ضريبة القيمة المضافة). استدعِ الأداة لأي رقم من هذا النوع ولا تحسبه بنفسك، وانقل الأرقام كما أعادتها الأداة. لا تملأ خانة اختيارية بقيمة لم يذكرها المستخدم (تاريخ، إيراد، مدة): اتركها، وإن احتاجها الجواب فاسأله عنها.';
 
     /** Model rounds that may ask for tools before the answer is required. */
     public const MAX_ROUNDS = 4;
@@ -189,6 +189,16 @@ final class NajemTools
                     'to' => $date('Last day'),
                 ], 'required' => ['from', 'to']],
             ];
+            $tools[] = [
+                'name' => 'vat_return_summary',
+                'description' => 'Draft UAE VAT return for one tax period: standard-rated sales and output VAT (from Foodics when linked, else the figures the person gives), purchases and input VAT from the organisation\'s posted purchase invoices, the net VAT payable or refundable, and the filing deadline (28 days after the period ends). Use it for any question about a VAT return, VAT due or VAT payable.',
+                'parameters' => ['type' => 'object', 'properties' => [
+                    'from' => $date('First day of the tax period'),
+                    'to' => $date('Last day of the tax period'),
+                    'sales_before_vat' => $number('Standard-rated sales before VAT for the period in AED, only when Foodics is not linked'),
+                    'output_vat' => $number('Output VAT charged on those sales in AED, only when Foodics is not linked'),
+                ], 'required' => ['from', 'to']],
+            ];
             if ($this->foodics() !== null) {
                 $tools[] = [
                     'name' => 'my_sales_summary',
@@ -253,6 +263,7 @@ final class NajemTools
                 'date_add_days' => $this->addDays($input),
                 'my_purchase_invoices' => $this->userId !== null ? $this->invoices($input) : ['error' => 'unknown tool'],
                 'my_sales_summary' => $this->foodics() !== null ? $this->sales($input) : ['error' => 'unknown tool'],
+                'vat_return_summary' => $this->userId !== null ? $this->vatReturn($input) : ['error' => 'unknown tool'],
                 'uae_gov_directory' => $this->gov ? ['sources' => app(UaeSources::class)->relevant((string) ($input['question'] ?? ''))] : ['error' => 'unknown tool'],
                 'uae_gov_source' => $this->gov ? $this->govPage((string) ($input['url'] ?? '')) : ['error' => 'unknown tool'],
                 default => ['error' => 'unknown tool'],
@@ -312,6 +323,7 @@ final class NajemTools
         'date_add_days' => ['حاسبة المواعيد', 'Deadline calculator'],
         'my_purchase_invoices' => ['ملخص فواتير المنشأة', 'Your purchase invoices'],
         'my_sales_summary' => ['ملخص مبيعات Foodics', 'Foodics sales summary'],
+        'vat_return_summary' => ['ملخص إقرار ضريبة القيمة المضافة', 'VAT return summary'],
         'uae_gov_directory' => ['دليل الجهات الحكومية الرسمية', 'Official UAE entities'],
         'uae_gov_source' => ['قراءة مصدر حكومي رسمي', 'Official UAE source'],
     ];
@@ -570,6 +582,90 @@ final class NajemTools
             'note' => $sum['missing_days'] > 0
                 ? 'Some days are still being read from Foodics: say these figures are incomplete and to ask again in a few minutes. Closed orders by business date; returns and voids are not deducted.'
                 : 'Closed Foodics orders by business date. Returns and voids are not deducted: check refunds in Foodics before filing.',
+        ];
+    }
+
+    /** A UAE tax period's return is due 28 days after the period ends. */
+    private const VAT_RETURN_DUE_DAYS = 28;
+
+    /**
+     * A draft VAT return: output VAT on sales less input VAT on posted purchase invoices.
+     * Sales come from Foodics when the account is linked, otherwise only from figures the person gave.
+     */
+    private function vatReturn(array $in): array
+    {
+        foreach (['from', 'to'] as $key) {
+            if (blank($in[$key] ?? null)) {
+                throw new ToolInputError("$key is needed; ask the person for the tax period");
+            }
+        }
+        $from = $this->date((string) $in['from'], 'from');
+        $to = $this->date((string) $in['to'], 'to');
+        if ($to->lt($from)) {
+            throw new ToolInputError('to is before from');
+        }
+        if ($from->diffInDays($to) > 366) {
+            throw new ToolInputError('a tax period is at most a year; ask the person for the period');
+        }
+
+        // Output side.
+        $notes = [];
+        $incomplete = false;
+        if (($connection = $this->foodics()) !== null) {
+            $sum = app(FoodicsPos::class)->summary($connection, $from, $to, $this->today());
+            $salesNet = $sum['net_fils'];
+            $outputVat = $sum['vat_fils'];
+            $salesSource = 'foodics';
+            $incomplete = $sum['missing_days'] > 0;
+            $notes[] = 'Sales are closed Foodics orders by business date; returns and voids are not deducted, so check refunds and the VAT total in Foodics before filing.';
+        } elseif (isset($in['sales_before_vat'])) {
+            $salesNet = $this->fils($in, 'sales_before_vat', positive: true);
+            if (isset($in['output_vat'])) {
+                $outputVat = $this->fils($in, 'output_vat');
+            } else {
+                $outputVat = intdiv($salesNet * self::VAT_RATE + 50, 100);
+                $notes[] = 'Output VAT was worked out at 5% on all sales: say so, and that zero-rated or exempt sales would lower it.';
+            }
+            $salesSource = 'stated by the person';
+        } else {
+            throw new ToolInputError('the sales for the period are needed: ask the person for their sales before VAT and the output VAT, or to link Foodics in Settings');
+        }
+
+        // Input side: posted invoices dated in the period (by invoice date, or the day recorded when it has none).
+        $ids = $this->limits->accountIds(User::query()->find($this->userId));
+        $inPeriod = fn ($query) => $query->whereIn('user_id', $ids)->where(fn ($q) => $q
+            ->where(fn ($q) => $q->whereDate('invoice_date', '>=', $from->toDateString())->whereDate('invoice_date', '<=', $to->toDateString()))
+            ->orWhere(fn ($q) => $q->whereNull('invoice_date')->whereBetween('created_at', [$from->startOfDay(), $to->endOfDay()])));
+        $posted = $ids === [] ? null : $inPeriod(PurchaseInvoice::query())
+            ->where('status', PurchaseInvoice::STATUS_POSTED)
+            ->selectRaw('COUNT(*) as count, COALESCE(SUM(subtotal),0) as subtotal, COALESCE(SUM(vat_total),0) as vat')
+            ->first();
+        $pending = $ids === [] ? 0 : $inPeriod(PurchaseInvoice::query())->where('status', PurchaseInvoice::STATUS_PENDING_APPROVAL)->count();
+        $purchasesNet = (int) round(((float) ($posted->subtotal ?? 0)) * 100);
+        $inputVat = (int) round(((float) ($posted->vat ?? 0)) * 100);
+        if ($pending > 0) {
+            $notes[] = "$pending purchase invoice(s) in the period await management approval and are not counted: say so.";
+        }
+        if ($incomplete) {
+            $notes[] = 'Some sales days are still being read from Foodics: say the figures are incomplete and to ask again in a few minutes.';
+        }
+        $notes[] = 'A draft to check before filing on the FTA portal (EmaraTax); figures are not a filing.';
+
+        $net = $outputVat - $inputVat;
+
+        return [
+            'from' => $from->toDateString(),
+            'to' => $to->toDateString(),
+            'filing_deadline' => $to->addDays(self::VAT_RETURN_DUE_DAYS)->toDateString(),
+            'sales_source' => $salesSource,
+            'sales_before_vat_aed' => $this->aed($salesNet),
+            'output_vat_aed' => $this->aed($outputVat),
+            'posted_purchase_invoices' => (int) ($posted->count ?? 0),
+            'purchases_before_vat_aed' => $this->aed($purchasesNet),
+            'input_vat_aed' => $this->aed($inputVat),
+            $net >= 0 ? 'net_vat_payable_aed' : 'net_vat_refundable_aed' => $this->aed(abs($net)),
+            'incomplete' => $incomplete,
+            'note' => implode(' ', $notes),
         ];
     }
 

@@ -172,6 +172,76 @@ class FoodicsTest extends TestCase
         $this->assertStringContainsString('ask the person', NajemTools::for($owner->id)->call('my_sales_summary', ['to' => '2026-12-02'])['error']);
     }
 
+    private function invoice(User $user, string $status, float $subtotal, ?string $date): void
+    {
+        \App\Models\PurchaseInvoice::query()->forceCreate([
+            'user_id' => $user->id, 'reference' => 'NJM-'.uniqid(), 'invoice_number' => uniqid(), 'supplier_name' => 'مورد البن',
+            'supplier_trn' => '100123456789012', 'invoice_date' => $date, 'currency' => 'AED',
+            'subtotal' => $subtotal, 'vat_total' => round($subtotal * 0.05, 2), 'grand_total' => round($subtotal * 1.05, 2),
+            'status' => $status, 'threshold_aed' => 10000, 'decision' => 'auto', 'ledger_entries' => [],
+        ]);
+    }
+
+    public function test_the_vat_return_nets_foodics_output_vat_against_posted_input_vat(): void
+    {
+        Queue::fake();
+        $owner = User::factory()->create();
+        $connection = $this->connection($owner);
+        // A quarter of kept, final sales: 90 days of 1,000.00 before VAT and 50.00 VAT.
+        for ($day = CarbonImmutable::parse('2026-07-01'); $day->lte(CarbonImmutable::parse('2026-09-30')); $day = $day->addDay()) {
+            FoodicsDailySale::query()->create(['foodics_connection_id' => $connection->id, 'business_date' => $day->toDateString(), 'orders' => 40,
+                'net_fils' => 100000, 'vat_fils' => 5000, 'total_fils' => 105000, 'synced_at' => $day->addDays(2)]);
+        }
+        $this->invoice($owner, 'posted', 20000, '2026-08-10');           // input VAT 1,000.00
+        $this->invoice($owner, 'posted', 6000, '2026-09-30');            // 300.00, last day counts
+        $this->invoice($owner, 'posted', 50000, '2026-10-01');           // next quarter
+        $this->invoice($owner, 'pending_approval', 4000, '2026-09-01');  // not yet approved
+        $this->invoice($owner, 'rejected', 8000, '2026-09-02');
+        $this->invoice(User::factory()->create(), 'posted', 99999, '2026-08-01'); // another business
+
+        $tools = NajemTools::for($owner->id)->asOf('2026-12-12');
+        $this->assertContains('vat_return_summary', array_column($tools->definitions(), 'name'));
+        $out = $tools->call('vat_return_summary', ['from' => '2026-07-01', 'to' => '2026-09-30', 'sales_before_vat' => 1]);
+
+        $this->assertArrayNotHasKey('error', $out, json_encode($out));
+        $this->assertSame('foodics', $out['sales_source']);           // a figure the model passes is not used over Foodics
+        $this->assertSame('92000.00', $out['sales_before_vat_aed']);  // 92 days
+        $this->assertSame('4600.00', $out['output_vat_aed']);
+        $this->assertSame(2, $out['posted_purchase_invoices']);
+        $this->assertSame('26000.00', $out['purchases_before_vat_aed']);
+        $this->assertSame('1300.00', $out['input_vat_aed']);
+        $this->assertSame('3300.00', $out['net_vat_payable_aed']);
+        $this->assertSame('2026-10-28', $out['filing_deadline']);
+        $this->assertFalse($out['incomplete']);
+        $this->assertStringContainsString('1 purchase invoice(s)', $out['note']);
+    }
+
+    public function test_the_vat_return_without_foodics_uses_stated_sales_or_asks_for_them(): void
+    {
+        $owner = User::factory()->create();
+        $this->invoice($owner, 'posted', 30000, null); // no invoice date: the day it was recorded counts
+        $tools = NajemTools::for($owner->id)->asOf('2026-12-12');
+        $today = CarbonImmutable::now('Asia/Dubai');
+        $period = ['from' => $today->startOfMonth()->toDateString(), 'to' => $today->endOfMonth()->toDateString()];
+
+        $asked = $tools->call('vat_return_summary', $period);
+        $this->assertStringContainsString('link Foodics', $asked['error']);
+        $this->assertStringContainsString('ask the person', $tools->call('vat_return_summary', $period + ['sales_before_vat' => 0])['error']);
+        $this->assertStringContainsString('ask the person', $tools->call('vat_return_summary', ['to' => '2026-09-30'])['error']);
+
+        // Purchases above sales: a refund, and the 5% assumption is spelt out.
+        $out = $tools->call('vat_return_summary', $period + ['sales_before_vat' => 20000]);
+        $this->assertSame('stated by the person', $out['sales_source']);
+        $this->assertSame('1000.00', $out['output_vat_aed']);
+        $this->assertSame('1500.00', $out['input_vat_aed']);
+        $this->assertSame('500.00', $out['net_vat_refundable_aed']);
+        $this->assertArrayNotHasKey('net_vat_payable_aed', $out);
+        $this->assertStringContainsString('5%', $out['note']);
+
+        $this->assertSame('0.00', $tools->call('vat_return_summary', $period + ['sales_before_vat' => 30000, 'output_vat' => 1500])['net_vat_payable_aed']);
+        $this->assertNotContains('vat_return_summary', array_column(NajemTools::for(null)->definitions(), 'name'));
+    }
+
     public function test_a_revoked_token_is_reported_in_arabic(): void
     {
         Http::fake(['api.foodics.com/v5/orders*' => Http::response(['message' => 'Unauthenticated.'], 401)]);
