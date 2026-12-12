@@ -10,8 +10,6 @@ import {
   CalendarDays,
   KanbanSquare,
   Building2,
-  Clapperboard,
-  ImageIcon,
   FileSearch,
   FileText,
   LogOut,
@@ -57,8 +55,6 @@ const CHAT: Item[] = [
   { href: '/chat?mode=slides', label: ['الشرائح', 'Slides'], icon: Presentation, mode: 'slides' },
   { href: '/chat?mode=documents', label: ['المستندات', 'Documents'], icon: FileText, mode: 'documents' },
   { href: '/chat?mode=search', label: ['البحث', 'Search'], icon: Search, mode: 'search' },
-  { href: '/image', label: ['Image', 'Image'], icon: ImageIcon },
-  { href: '/video', label: ['Video', 'Video'], icon: Clapperboard },
   { href: '/performance', label: ['لوحة الأداء', 'Performance'], icon: BarChart3, admin: true },
 ];
 
