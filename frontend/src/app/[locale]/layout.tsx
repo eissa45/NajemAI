@@ -25,7 +25,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
     description: english
       ? 'A UAE platform that coordinates 196 AI agents across finance, legal, operations, marketing and real estate: a workflow builder and purchase invoice audit.'
       : 'منصة إماراتية لتنسيق 196 وكيلاً ذكياً في المالية والقانون والعمليات والتسويق والعقارات: منشئ سير العمل وتدقيق فواتير المشتريات.',
-    icons: { icon: '/assets/branding/najem-mark.svg' },
+    icons: { icon: [{ url: '/assets/branding/najem-icon.svg', type: 'image/svg+xml' }, { url: '/favicon.ico', sizes: '48x48' }], apple: '/assets/branding/najem-apple-icon.png' },
     robots: { index: false, follow: false },
   };
 }

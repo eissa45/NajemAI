@@ -599,3 +599,28 @@ html[data-theme='light'] .desert {
     scroll-snap-type: none;
   }
 }
+
+/* The approved Najem AI logo (components/branding). On dark surfaces (and the public pages, which stay
+   dark in both themes): gold N, ivory wordmarks; on light surfaces: royal purple.
+   The stars are always champagne gold; the monogram's star twinkles softly. */
+:root,
+html[data-theme='light'] .journey,
+html[data-theme='light'] .desert {
+  --najem-logo-ink: #F7F3EA;
+  --najem-logo-mark: #C8A56A;
+}
+html[data-theme='light'] {
+  --najem-logo-ink: #3B0D6A;
+  --najem-logo-mark: #3B0D6A;
+}
+.najem-logo .najem-star {
+  animation: najem-twinkle 4.8s ease-in-out infinite;
+}
+@keyframes najem-twinkle {
+  0%, 70%, 100% { transform: scale(1) rotate(0deg); opacity: 1; }
+  80% { transform: scale(1.18) rotate(12deg); opacity: 0.85; }
+  88% { transform: scale(0.92) rotate(-4deg); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .najem-logo .najem-star { animation: none; }
+}
