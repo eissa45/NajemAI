@@ -83,10 +83,10 @@ export function DocBody({ doc }: { doc: Node | null | undefined }) {
         </ul>
       );
       case 'blockquote': return <blockquote key={i} className="border-s-2 border-accent/50 ps-3 text-mist">{b.content?.map((p, j) => <p key={j}><Inline nodes={p.content} /></p>)}</blockquote>;
-      case 'codeBlock': return <pre key={i} dir="ltr" className="overflow-x-auto rounded-[12px] bg-tint/5 p-3 text-xs"><Inline nodes={b.content} /></pre>;
+      case 'codeBlock': return <pre key={i} dir="ltr" className="relative overflow-x-auto rounded-[12px] bg-tint/5 p-3 text-xs"><Inline nodes={b.content} /></pre>;
       case 'horizontalRule': return <hr key={i} className="border-tint/15" />;
       case 'table': return (
-        <div key={i} className="overflow-x-auto">
+        <div key={i} className="relative overflow-x-auto">
           <table className="w-full border-collapse text-sm">
             <tbody>
               {b.content?.map((row, r) => (

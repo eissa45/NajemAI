@@ -100,7 +100,7 @@ export function DocsApp({ initial }: { initial?: string | null }) {
               ))}
             </div>
           )}
-          <ul className="flex max-h-[60vh] flex-col gap-1 overflow-y-auto">
+          <ul className="relative flex max-h-[60vh] flex-col gap-1 overflow-y-auto">
             {docs.map((d) => (
               <li key={d.uuid}>
                 <button type="button" onClick={() => void show(d.uuid)} className={cn('w-full rounded-[12px] px-3 py-2 text-start text-sm', open?.uuid === d.uuid ? 'bg-accent/10 text-accent' : 'hover:bg-tint/5')}>

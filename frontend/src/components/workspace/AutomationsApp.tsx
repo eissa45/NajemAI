@@ -160,7 +160,7 @@ export function AutomationsApp() {
       {catalog && (
         <NeuroCard>
           <h2 className="mb-3 font-semibold">{t('الأدوات التي يستخدمها الوكلاء', 'Tools the agents use')}</h2>
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto">
             <table className="w-full min-w-[36rem] text-sm">
               <thead><tr className="border-b border-tint/10 text-mist"><th className="py-2 text-start font-medium">{t('الأداة', 'Tool')}</th><th className="text-start font-medium">{t('الوكلاء', 'Agents')}</th><th className="text-start font-medium">{t('التكلفة', 'Cost')}</th><th className="text-start font-medium">{t('الحالة', 'Status')}</th></tr></thead>
               <tbody>

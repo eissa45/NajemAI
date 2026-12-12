@@ -168,7 +168,7 @@ export function RecordingsApp() {
 
       <div className="grid gap-5 lg:grid-cols-[18rem_1fr]">
         <NeuroCard className="self-start">
-          <ul className="flex max-h-[60vh] flex-col gap-1 overflow-y-auto">
+          <ul className="relative flex max-h-[60vh] flex-col gap-1 overflow-y-auto">
             {list.map((r) => (
               <li key={r.id}>
                 <button type="button" onClick={() => void show(r.id)} className={cn('w-full rounded-[12px] px-3 py-2 text-start text-sm', open?.id === r.id ? 'bg-accent/10 text-accent' : 'hover:bg-tint/5')}>
@@ -219,7 +219,7 @@ export function RecordingsApp() {
               {open.transcript && (
                 <section className="flex flex-col gap-2">
                   <h3 className="flex items-center gap-2 font-semibold">{t('النص', 'Transcript')} <NeuroPill>{t('محلي على خادم نجم', 'Local on Najem’s server')}</NeuroPill></h3>
-                  <ol className="flex max-h-[50vh] flex-col gap-1 overflow-y-auto text-sm leading-7">
+                  <ol className="relative flex max-h-[50vh] flex-col gap-1 overflow-y-auto text-sm leading-7">
                     {open.transcript.segments.map((s, i) => (
                       <li key={i} className="flex gap-3">
                         <button type="button" className="shrink-0 font-mono text-xs text-accent" dir="ltr" onClick={() => { if (player.current) { player.current.currentTime = s.start; void player.current.play(); } }}>{fmtDuration(s.start)}</button>

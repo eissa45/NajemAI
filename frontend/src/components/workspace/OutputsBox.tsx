@@ -158,7 +158,7 @@ export function OutputsBox() {
           <Search className="pointer-events-none absolute inset-y-0 start-3 my-auto h-4 w-4 text-mist" aria-hidden />
           <NeuroInput value={query} onChange={(e) => { setQuery(e.target.value); setPage(1); }} placeholder={t('ابحث: اسم مورد، رقم فاتورة، بند…', 'Search: a supplier, an invoice number, a clause…')} className="ps-9" />
         </label>
-        <div role="tablist" aria-label={t('الأرفف', 'Shelves')} className="flex gap-2 overflow-x-auto pb-1">
+        <div role="tablist" aria-label={t('الأرفف', 'Shelves')} className="relative flex gap-2 overflow-x-auto pb-1">
           {[{ key: '', ar: 'الكل', en: 'All', count: all }, ...kinds.filter((k) => k.count > 0 || k.key === kind)].map((k) => (
             <button
               key={k.key || 'all'}
@@ -282,7 +282,7 @@ export function OutputsBox() {
                   ))}
                 </div>
               )}
-              <div className="max-h-[70dvh] min-w-0 overflow-y-auto rounded-2xl p-3 text-sm shadow-well sm:p-4 [&_p]:leading-7" dir="auto">
+              <div className="relative max-h-[70dvh] min-w-0 overflow-y-auto rounded-2xl p-3 text-sm shadow-well sm:p-4 [&_p]:leading-7" dir="auto">
                 {open.body ? <Markdown text={open.body} /> : <p className="text-mist">{t('لا يوجد نص في هذه النتيجة.', 'This result has no text.')}</p>}
               </div>
             </NeuroCard>

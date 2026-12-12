@@ -88,7 +88,7 @@ export function ProjectsApp() {
     const rows = tasks.filter((x) => x.due_date || x.start_date);
     if (rows.length === 0) return <Empty>{t('لا توجد مهام بتواريخ.', 'No tasks with dates.')}</Empty>;
     return (
-      <div className="flex flex-col gap-1.5 overflow-x-auto">
+      <div className="relative flex flex-col gap-1.5 overflow-x-auto">
         {rows.map((x) => {
           const from = Math.max(0, pos(x.start_date ?? x.due_date!));
           const to = Math.min(days - 1, pos(x.due_date ?? x.start_date!));
