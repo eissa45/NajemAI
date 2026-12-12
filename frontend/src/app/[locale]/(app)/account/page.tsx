@@ -5,6 +5,7 @@ import { MemoryFiles } from '@/components/account/MemoryFiles';
 import { NajemConnect } from '@/components/account/NajemConnect';
 import { ZohoBooksConnect } from '@/components/account/ZohoBooksConnect';
 import { FoodicsConnect } from '@/components/account/FoodicsConnect';
+import { WeeklyReport } from '@/components/account/WeeklyReport';
 import { ContactChannels } from '@/components/account/ContactChannels';
 import { DeleteAccount } from '@/components/account/DeleteAccount';
 import { PlanPicker } from '@/components/account/PlanPicker';
@@ -66,6 +67,7 @@ export default async function AccountPage({ params }: { params: Promise<{ locale
       <NajemConnect locale={locale} />
       {user.role !== 'admin' && <ZohoBooksConnect locale={locale} />}
       {user.role !== 'admin' && <FoodicsConnect locale={locale} />}
+      {user.role !== 'admin' && <WeeklyReport />}
       <PlanPicker plans={plans} initial={account} payments={account?.payments_enabled ?? false} locale={locale} />
       {user.role !== 'admin' && <TeamMembers />}
       {user.role !== 'admin' && <MemoryFiles />}

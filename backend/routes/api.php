@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\V1\ChannelTestController;
 use App\Http\Controllers\Api\V1\ConnectController;
 use App\Http\Controllers\Api\V1\WorkflowController;
 use App\Http\Controllers\Api\V1\ZohoBooksController;
+use App\Http\Controllers\Api\V1\WeeklyReportController;
 use App\Http\Controllers\Api\V1\FoodicsController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\ProviderKeyController;
@@ -128,6 +129,10 @@ Route::prefix('v1')
             Route::post('foodics/start', [FoodicsController::class, 'start'])->name('foodics.start');
             Route::post('foodics/callback', [FoodicsController::class, 'callback'])->middleware('throttle:10,1')->name('foodics.callback');
             Route::delete('foodics', [FoodicsController::class, 'destroy'])->name('foodics.destroy');
+            // The weekly email report: on or off, and last week's report sent now.
+            Route::get('weekly-report', [WeeklyReportController::class, 'show'])->name('weekly-report.show');
+            Route::put('weekly-report', [WeeklyReportController::class, 'update'])->name('weekly-report.update');
+            Route::post('weekly-report/send', [WeeklyReportController::class, 'send'])->middleware('throttle:3,10')->name('weekly-report.send');
         });
         // Which account an API key belongs to; the BFF asks before every public API or MCP call.
         Route::post('connect/resolve', [ConnectController::class, 'resolve'])->name('connect.resolve');

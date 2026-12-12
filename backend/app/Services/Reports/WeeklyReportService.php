@@ -1,0 +1,200 @@
+<?php
+
+namespace App\Services\Reports;
+
+use App\Mail\NajemMail;
+use App\Models\PurchaseInvoice;
+use App\Models\User;
+use App\Models\WeeklyReport;
+use App\Services\FoodicsPos;
+use App\Services\PlanLimits;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Mail;
+
+/**
+ * The weekly email to a business owner: last week's sales from Foodics (when linked) beside the
+ * week before, the purchase invoices and their input VAT, the suppliers paid most, invoices still
+ * awaiting approval, and the week's VAT position as an estimate.
+ *
+ * A week runs Monday to Sunday in UAE time. Amounts are worked in fils and shown in AED.
+ */
+class WeeklyReportService
+{
+    public const TIMEZONE = 'Asia/Dubai';
+
+    private const TOP_SUPPLIERS = 5;
+
+    public function __construct(private readonly PlanLimits $limits, private readonly FoodicsPos $foodics) {}
+
+    /** Monday of the week before the one $now falls in, in UAE time. */
+    public static function lastWeekStart(?CarbonImmutable $now = null): CarbonImmutable
+    {
+        $now = ($now ?? CarbonImmutable::now())->setTimezone(self::TIMEZONE);
+
+        return $now->startOfWeek(CarbonImmutable::MONDAY)->subWeek()->startOfDay();
+    }
+
+    /**
+     * Sends the report for the week starting $weekStart to the account's own address, once per week
+     * unless $again. Returns false when it was already sent.
+     */
+    public function send(User $user, CarbonImmutable $weekStart, bool $again = false): bool
+    {
+        $record = WeeklyReport::query()->firstOrCreate(['user_id' => $user->id]);
+        if (! $again && $record->last_week_sent?->toDateString() === $weekStart->toDateString()) {
+            return false;
+        }
+        $data = $this->build($user, $weekStart);
+        $from = $data['from'];
+        $to = $data['to'];
+
+        Mail::to($user->email)->send(new NajemMail(
+            mailSubject: 'تقرير نجم الأسبوعي — '.$from.' إلى '.$to,
+            heading: 'تقريرك الأسبوعي',
+            lead: 'ملخص أسبوع العمل من '.$from.' إلى '.$to.'.',
+            resultText: $this->markdown($data),
+            button: ['label' => 'افتح نجم', 'url' => rtrim((string) config('najem_mail.site_url'), '/').'/ar/chat?bot=1'],
+            note: 'يصلك هذا التقرير لأنك فعّلته في إعدادات حسابك على نجم. أوقفه من الإعدادات متى شئت.',
+        ));
+
+        if (! $again) {
+            $record->forceFill(['last_week_sent' => $weekStart->toDateString(), 'last_sent_at' => now()])->save();
+        }
+
+        return true;
+    }
+
+    /**
+     * The week's figures, in fils.
+     *
+     * @return array<string, mixed>
+     */
+    public function build(User $user, CarbonImmutable $weekStart): array
+    {
+        $from = $weekStart->startOfDay();
+        $to = $from->addDays(6);
+        $ids = $this->limits->accountIds($user);
+        $today = CarbonImmutable::now(self::TIMEZONE)->startOfDay();
+
+        $sales = $previous = null;
+        if ($connection = $this->foodics->connectionFor($user)) {
+            $sales = $this->foodics->summary($connection, $from, $to, $today);
+            $previous = $this->foodics->summary($connection, $from->subWeek(), $to->subWeek(), $today);
+        }
+
+        $posted = $this->invoices($ids, $from, $to)->where('status', PurchaseInvoice::STATUS_POSTED);
+        $totals = (clone $posted)->selectRaw('COUNT(*) as count, COALESCE(SUM(subtotal),0) as subtotal, COALESCE(SUM(vat_total),0) as vat, COALESCE(SUM(grand_total),0) as total')->first();
+        $suppliers = (clone $posted)->selectRaw('supplier_name, COUNT(*) as count, COALESCE(SUM(grand_total),0) as total')
+            ->groupBy('supplier_name')->orderByDesc('total')->limit(self::TOP_SUPPLIERS)->get()
+            ->map(fn ($row) => ['name' => (string) $row->supplier_name, 'count' => (int) $row->count, 'total_fils' => $this->fils($row->total)])
+            ->all();
+        $pending = $this->invoices($ids, $from, $to)->where('status', PurchaseInvoice::STATUS_PENDING_APPROVAL)
+            ->selectRaw('COUNT(*) as count, COALESCE(SUM(grand_total),0) as total')->first();
+
+        return [
+            'from' => $from->toDateString(),
+            'to' => $to->toDateString(),
+            'sales' => $sales,
+            'previous_sales' => $previous,
+            'purchases' => [
+                'count' => (int) ($totals->count ?? 0),
+                'net_fils' => $this->fils($totals->subtotal ?? 0),
+                'vat_fils' => $this->fils($totals->vat ?? 0),
+                'total_fils' => $this->fils($totals->total ?? 0),
+            ],
+            'suppliers' => $suppliers,
+            'pending' => ['count' => (int) ($pending->count ?? 0), 'total_fils' => $this->fils($pending->total ?? 0)],
+        ];
+    }
+
+    /** The email body, in the small markdown NajemMail renders. */
+    public function markdown(array $data): string
+    {
+        $lines = [];
+
+        $sales = $data['sales'];
+        if ($sales !== null) {
+            $prev = $data['previous_sales'];
+            $lines[] = '## المبيعات من Foodics';
+            $lines[] = '| البند | هذا الأسبوع | الأسبوع السابق | التغيّر |';
+            $lines[] = '| --- | --- | --- | --- |';
+            $lines[] = '| الطلبات المغلقة | '.number_format($sales['orders']).' | '.number_format($prev['orders']).' | '.$this->change($sales['orders'], $prev['orders']).' |';
+            foreach ([['المبيعات قبل الضريبة', 'net_fils'], ['ضريبة المخرجات', 'vat_fils'], ['الإجمالي', 'total_fils']] as [$label, $key]) {
+                $lines[] = "| $label | ".$this->aed($sales[$key]).' | '.$this->aed($prev[$key]).' | '.$this->change($sales[$key], $prev[$key]).' |';
+            }
+            if ($sales['missing_days'] > 0 || $prev['missing_days'] > 0) {
+                $lines[] = '';
+                $lines[] = 'بعض الأيام ما زالت تُقرأ من Foodics، فالأرقام أعلاه ناقصة.';
+            }
+        } else {
+            $lines[] = '## المبيعات';
+            $lines[] = 'اربط نظام نقاط البيع Foodics من إعدادات حسابك، فتظهر مبيعاتك وضريبة المخرجات هنا كل أسبوع.';
+        }
+
+        $p = $data['purchases'];
+        $lines[] = '';
+        $lines[] = '## المشتريات';
+        $lines[] = '| البند | القيمة |';
+        $lines[] = '| --- | --- |';
+        $lines[] = '| فواتير مرحّلة | '.number_format($p['count']).' |';
+        $lines[] = '| قبل الضريبة | '.$this->aed($p['net_fils']).' |';
+        $lines[] = '| ضريبة المدخلات | '.$this->aed($p['vat_fils']).' |';
+        $lines[] = '| الإجمالي | '.$this->aed($p['total_fils']).' |';
+        if ($data['pending']['count'] > 0) {
+            $lines[] = '';
+            $lines[] = '**بانتظار الاعتماد:** '.number_format($data['pending']['count']).' فاتورة بإجمالي '.$this->aed($data['pending']['total_fils']).'، ولم تُحسب أعلاه.';
+        }
+
+        if ($data['suppliers'] !== []) {
+            $lines[] = '';
+            $lines[] = '## أعلى الموردين هذا الأسبوع';
+            $lines[] = '| المورد | الفواتير | الإجمالي |';
+            $lines[] = '| --- | --- | --- |';
+            foreach ($data['suppliers'] as $supplier) {
+                $name = str_replace('|', '/', $supplier['name']);
+                $lines[] = "| $name | ".number_format($supplier['count']).' | '.$this->aed($supplier['total_fils']).' |';
+            }
+        }
+
+        if ($sales !== null) {
+            $net = $sales['vat_fils'] - $p['vat_fils'];
+            $lines[] = '';
+            $lines[] = '## ضريبة القيمة المضافة لهذا الأسبوع (تقدير)';
+            $lines[] = 'ضريبة المخرجات '.$this->aed($sales['vat_fils']).' ناقص ضريبة المدخلات '.$this->aed($p['vat_fils']).' = **'
+                .$this->aed(abs($net)).' '.($net >= 0 ? 'مستحقة' : 'قابلة للاسترداد').'**.';
+            $lines[] = '';
+            $lines[] = 'هذا تقدير لأسبوع واحد وليس إقراراً. المرتجعات والطلبات الملغاة في Foodics غير مخصومة، فراجعها قبل تقديم الإقرار.';
+        }
+
+        return implode("\n", $lines);
+    }
+
+    /** Purchase invoices of the account dated in the week (by invoice date, or the day recorded). */
+    private function invoices(array $ids, CarbonImmutable $from, CarbonImmutable $to): Builder
+    {
+        return PurchaseInvoice::query()->whereIn('user_id', $ids === [] ? [0] : $ids)->where(fn ($q) => $q
+            ->where(fn ($q) => $q->whereDate('invoice_date', '>=', $from->toDateString())->whereDate('invoice_date', '<=', $to->toDateString()))
+            ->orWhere(fn ($q) => $q->whereNull('invoice_date')->whereBetween('created_at', [$from->startOfDay(), $to->endOfDay()])));
+    }
+
+    private function change(int $now, int $before): string
+    {
+        if ($before === 0) {
+            return '—';
+        }
+        $percent = ($now - $before) * 100 / $before;
+
+        return ($percent >= 0 ? '+' : '−').number_format(abs($percent), 1).'%';
+    }
+
+    private function aed(int $fils): string
+    {
+        return number_format($fils / 100, 2).' درهم';
+    }
+
+    private function fils(mixed $amount): int
+    {
+        return (int) round(((float) $amount) * 100);
+    }
+}

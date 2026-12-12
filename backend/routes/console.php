@@ -28,3 +28,12 @@ Artisan::command('najem:foodics-sync', function () {
     );
 })->purpose('Read recent Foodics sales into Najem');
 Schedule::command('najem:foodics-sync')->dailyAt('04:30')->withoutOverlapping(60);
+
+// Weekly email report: every Monday at 09:00 UAE time (05:00 UTC), after the night's Foodics read.
+Artisan::command('najem:weekly-reports', function () {
+    $week = \App\Services\Reports\WeeklyReportService::lastWeekStart()->toDateString();
+    \App\Models\WeeklyReport::query()->where('enabled', true)->pluck('user_id')->each(
+        fn (int $id) => \App\Jobs\SendWeeklyReport::dispatch($id, $week)
+    );
+})->purpose('Queue the weekly email report for every account that turned it on');
+Schedule::command('najem:weekly-reports')->weeklyOn(1, '05:00')->timezone('UTC')->withoutOverlapping(60);
