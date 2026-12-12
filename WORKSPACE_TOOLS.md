@@ -34,7 +34,7 @@ The Next.js proxy is `src/app/api/ws/[...path]` (signed in; adds `user_id` on th
 3. `php artisan migrate --force` (migrations 000101–000106 only add tables and columns).
 4. Engines (CPU, free, run offline after the first download, about 6 GB of disk in all):
    ```
-   apt install ffmpeg python3-dev                    # needed by the Arabic voice (SILMA)
+   apt install build-essential ffmpeg python3-dev    # needed by the Arabic voice (SILMA)
    apt install libpango-1.0-0 libpangoft2-1.0-0      # needed by the PDF result files
    bash engines/install.sh /srv/najem-prod/engines
    bash engines/selftest.sh /srv/najem-prod/engines
