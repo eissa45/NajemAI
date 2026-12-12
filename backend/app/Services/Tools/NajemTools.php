@@ -203,7 +203,7 @@ final class NajemTools
             if (PayrollEmployee::query()->where('user_id', $this->userId)->where('active', true)->exists()) {
                 $tools[] = [
                     'name' => 'my_payroll_summary',
-                    'description' => 'This organisation\'s payroll as kept in Najem: active employees and their monthly fixed pay (basic and allowances) in total and per employee, before variable pay and unpaid leave. Use it for questions about salaries, the wage bill or WPS. It never gives bank accounts or ID numbers.',
+                    'description' => 'This organisation\'s payroll as kept in Najem: the number of active employees and their total monthly fixed pay (basic and allowances), before variable pay and unpaid leave. Use it for questions about salaries, the wage bill or WPS. It never gives names, individual salaries, bank accounts or ID numbers; for one employee\'s pay, send the person to Settings, Payroll.',
                     'parameters' => ['type' => 'object', 'properties' => (object) []],
                 ];
             }
@@ -552,7 +552,8 @@ final class NajemTools
     /** Monthly fixed pay of the account's active employees; names and amounts only, never accounts or IDs. */
     private function payroll(): array
     {
-        $employees = PayrollEmployee::query()->where('user_id', $this->userId)->where('active', true)->orderBy('name')->get();
+        // Totals only: no employee names or individual pay leave Najem for the model provider.
+        $employees = PayrollEmployee::query()->where('user_id', $this->userId)->where('active', true)->get(['basic_fils', 'allowances_fils']);
         if ($employees->isEmpty()) {
             return ['error' => 'no employees yet; tell the person to add them under Settings, Payroll'];
         }
@@ -564,10 +565,6 @@ final class NajemTools
             'basic_total_aed' => $this->aed($basic),
             'allowances_total_aed' => $this->aed($allowances),
             'monthly_fixed_total_aed' => $this->aed($basic + $allowances),
-            'employees' => $employees->take(50)->map(fn (PayrollEmployee $e) => [
-                'name' => $e->name,
-                'monthly_fixed_aed' => $this->aed($e->basic_fils + $e->allowances_fils),
-            ])->all(),
             'note' => 'Before variable pay and unpaid leave, which are entered when the month\'s WPS file is made under Settings, Payroll.',
         ];
     }

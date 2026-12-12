@@ -129,6 +129,9 @@ class PayrollTest extends TestCase
         $text = json_encode($out, JSON_UNESCAPED_UNICODE);
         $this->assertStringNotContainsString('3456', $text);
         $this->assertStringNotContainsString('10012345678901', $text);
+        $this->assertStringNotContainsString('عمر', $text);
+        $this->assertStringNotContainsString('3100', $text);
+        $this->assertArrayNotHasKey('employees', $out);
         $this->assertSame(['error' => 'unknown tool'], NajemTools::for(null)->call('my_payroll_summary', []));
     }
 }
