@@ -9,6 +9,8 @@ return [
         App\Services\Tools\Modules\DocsTools::class,
         App\Services\Tools\Modules\ProjectsTools::class,
         App\Services\Tools\Modules\BookingsTools::class,
+        App\Services\Tools\Modules\MeetingsVoiceTools::class,
+        App\Services\Tools\Modules\MediaTools::class,
     ],
 
     // Background jobs (transcription, speech, media): retries and how long finished files stay.

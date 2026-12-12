@@ -123,7 +123,7 @@ class ChatController extends Controller
         // Memory passages are masked like everything else before they reach a model or the reply.
         $sources = array_map(
             fn (array $source) => ['excerpt' => $this->privacy->mask($source['excerpt'])] + $source,
-            $this->memory->search($question, $wide ? max(6, $settings['passages']) : $settings['passages'], $attachments, $this->memoryOwner($limits, $request)),
+            $this->memory->search($question, $wide ? max(6, $settings['passages']) : $settings['passages'], array_merge($attachments, $this->workspaceKnowledge($limits->userOf($request->input('user_id')), is_string($question) ? $question : '')), $this->memoryOwner($limits, $request)),
         );
 
         $system = $this->systemPrompt($mode, $agents, $sources, $attachments, self::ATTACHMENT_BUDGET[$depth], $legal);
@@ -298,5 +298,23 @@ class ChatController extends Controller
         }
 
         return implode("\n\n", $parts);
+    }
+
+    /**
+     * With the «knowledge index» automation on, the workspace documents that match the question are
+     * searched with the memory files, so answers can cite them. Only documents the person may see.
+     *
+     * @return list<array{name: string, text: string}>
+     */
+    private function workspaceKnowledge(?\App\Models\User $user, string $question): array
+    {
+        $ws = $user ? \App\Services\Workspace\Workspace::of($user) : null;
+        if ($ws === null || $question === '' || ! $ws->can('docs.read')
+            || ! \App\Models\WorkspaceAutomation::query()->where('workspace_id', $ws->id)->where('key', 'knowledge_index')->where('enabled', true)->exists()) {
+            return [];
+        }
+
+        return array_map(fn (array $hit) => ['name' => 'مستند: '.$hit['doc']->title, 'text' => mb_substr($hit['doc']->text, 0, 20000)],
+            app(\App\Services\Docs\DocService::class)->search($ws, $question, 5, null, true));
     }
 }

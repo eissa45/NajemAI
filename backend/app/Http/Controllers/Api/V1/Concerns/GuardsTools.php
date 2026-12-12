@@ -16,7 +16,7 @@ trait GuardsTools
             return $work();
         } catch (ToolRefusal $e) {
             return response()->json(['message' => $e->getMessage(), 'code' => $e->kind], match ($e->kind) {
-                'not_found' => 404, 'not_permitted' => 403, 'version_conflict', 'slot_taken', 'blocked', 'cycle' => 409, default => 422,
+                'not_found' => 404, 'not_permitted' => 403, 'version_conflict', 'slot_taken', 'blocked', 'cycle' => 409, 'engine_not_ready' => 503, 'too_large' => 413, default => 422,
             });
         } catch (WorkspaceDenied) {
             return response()->json(['message' => 'ليست لديك صلاحية لهذا الإجراء.', 'code' => 'not_permitted'], 403);

@@ -1,8 +1,11 @@
 <?php
 
+use App\Http\Controllers\Api\V1\AutomationsController;
 use App\Http\Controllers\Api\V1\BookingsController;
 use App\Http\Controllers\Api\V1\DocsController;
 use App\Http\Controllers\Api\V1\ProjectsController;
+use App\Http\Controllers\Api\V1\RecordingsController;
+use App\Http\Controllers\Api\V1\VoiceController;
 use App\Http\Controllers\Api\V1\WorkspaceToolsController;
 use Illuminate\Support\Facades\Route;
 
@@ -70,3 +73,32 @@ Route::post('book/{slug}', [BookingsController::class, 'publicBook'])->where('sl
 Route::get('book/manage/{token}', [BookingsController::class, 'guestShow'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:guest-link')->name('book.manage');
 Route::post('book/manage/{token}/cancel', [BookingsController::class, 'guestCancel'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:guest-link')->name('book.manage.cancel');
 Route::post('book/manage/{token}/reschedule', [BookingsController::class, 'guestReschedule'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:guest-link')->name('book.manage.reschedule');
+
+// Screen and voice recordings, transcripts.
+Route::get('recordings', [RecordingsController::class, 'index'])->name('recordings.index');
+Route::post('recordings', [RecordingsController::class, 'store'])->middleware('throttle:workspace-user')->name('recordings.store');
+Route::get('recordings/shared/{token}', [RecordingsController::class, 'shared'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:share-link')->name('recordings.shared');
+Route::get('recordings/shared/{token}/file', [RecordingsController::class, 'sharedFile'])->where('token', '[A-Za-z0-9]{40}')->name('recordings.shared.file');
+Route::put('recordings/{recording}/chunks/{index}', [RecordingsController::class, 'chunk'])->whereUuid('recording')->whereNumber('index')->middleware('throttle:workspace-user')->name('recordings.chunk');
+Route::post('recordings/{recording}/complete', [RecordingsController::class, 'complete'])->whereUuid('recording')->name('recordings.complete');
+Route::get('recordings/{recording}', [RecordingsController::class, 'show'])->whereUuid('recording')->name('recordings.show');
+Route::put('recordings/{recording}', [RecordingsController::class, 'update'])->whereUuid('recording')->name('recordings.update');
+Route::delete('recordings/{recording}', [RecordingsController::class, 'destroy'])->whereUuid('recording')->name('recordings.destroy');
+Route::get('recordings/{recording}/file', [RecordingsController::class, 'file'])->whereUuid('recording')->name('recordings.file');
+Route::post('recordings/{recording}/transcribe', [RecordingsController::class, 'transcribe'])->whereUuid('recording')->middleware('throttle:workspace-user')->name('recordings.transcribe');
+Route::post('recordings/{recording}/doc', [RecordingsController::class, 'toDoc'])->whereUuid('recording')->name('recordings.doc');
+Route::post('recordings/{recording}/links', [RecordingsController::class, 'createLink'])->whereUuid('recording')->name('recordings.links.store');
+Route::delete('recordings/{recording}/links/{link}', [RecordingsController::class, 'revokeLink'])->whereUuid('recording')->whereNumber('link')->name('recordings.links.destroy');
+
+// Voice studio (speech jobs).
+Route::get('voice', [VoiceController::class, 'index'])->name('voice.index');
+Route::post('voice', [VoiceController::class, 'store'])->middleware('throttle:workspace-user')->name('voice.store');
+Route::get('voice/{job}', [VoiceController::class, 'show'])->whereUuid('job')->name('voice.show');
+Route::post('voice/{job}/cancel', [VoiceController::class, 'cancel'])->whereUuid('job')->name('voice.cancel');
+Route::get('voice/{job}/file', [VoiceController::class, 'file'])->whereUuid('job')->name('voice.file');
+
+// Workspace automations.
+Route::get('automations', [AutomationsController::class, 'index'])->name('automations.index');
+Route::put('automations/{key}', [AutomationsController::class, 'update'])->where('key', '[a-z_]{3,40}')->name('automations.update');
+Route::post('automations/{key}/run', [AutomationsController::class, 'run'])->where('key', '[a-z_]{3,40}')->middleware('throttle:workspace-user')->name('automations.run');
+Route::post('voice-command', [AutomationsController::class, 'voiceCommand'])->middleware('throttle:workspace-user')->name('voice-command');

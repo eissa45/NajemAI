@@ -19,11 +19,16 @@ final class WorkspaceEvents
         'doc.saved', 'doc.produce_requested', 'task.changed', 'task.due', 'voice.command',
     ];
 
+    /** True while an automation runs: what it creates does not start other automations (no loops). */
+    public static bool $muted = false;
+
     public static function fire(Workspace $ws, string $event, array $payload): int
     {
-        if (! in_array($event, self::EVENTS, true)) {
+        if (self::$muted || ! in_array($event, self::EVENTS, true)) {
             return 0;
         }
+        // Each event runs each automation once, however often its queue job is delivered.
+        $payload['event_id'] ??= (string) \Illuminate\Support\Str::uuid();
         $queued = 0;
         try {
             $automations = WorkspaceAutomation::query()->where('workspace_id', $ws->id)->where('enabled', true)->get();

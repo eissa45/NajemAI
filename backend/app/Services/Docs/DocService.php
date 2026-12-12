@@ -141,17 +141,22 @@ final class DocService
      *
      * @return list<array{doc: Doc, snippet: string, score: int}>
      */
-    public function search(Workspace $ws, string $query, int $limit = 20, ?array $onlyIds = null): array
+    public function search(Workspace $ws, string $query, int $limit = 20, ?array $onlyIds = null, bool $anyWord = false): array
     {
         $terms = ArabicText::terms($query);
+        if ($anyWord) {
+            // A question: its longer words, any of which may match (short words match everything).
+            $terms = array_values(array_filter($terms, fn ($t) => mb_strlen($t) >= 4));
+        }
         if ($terms === []) {
             return [];
         }
         $rows = $this->visible($ws)
             ->when($onlyIds !== null, fn ($q) => $q->whereIn('id', $onlyIds))
-            ->where(function (Builder $q) use ($terms) {
+            ->where(function (Builder $q) use ($terms, $anyWord) {
                 foreach ($terms as $term) {
-                    $q->where(fn (Builder $w) => $w->where('search_text', 'like', '%'.addcslashes($term, '%_\\').'%'));
+                    $like = '%'.addcslashes($term, '%_\\').'%';
+                    $anyWord ? $q->orWhere('search_text', 'like', $like) : $q->where('search_text', 'like', $like);
                 }
             })
             ->latest('updated_at')->limit(200)->get();

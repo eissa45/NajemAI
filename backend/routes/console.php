@@ -16,3 +16,6 @@ Artisan::command('najem:media-advance', function () {
     app(\App\Services\Media\MediaService::class)->advance();
 })->purpose('Move image and video generation jobs along');
 Schedule::command('najem:media-advance')->everyMinute()->withoutOverlapping(10);
+
+// Workspace tools: daily project follow-up, booking reminders, engine job recovery, temp cleanup.
+Schedule::command('najem:workspace-tick')->everyFiveMinutes()->withoutOverlapping(10);

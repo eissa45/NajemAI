@@ -57,7 +57,18 @@ final class ToolRegistry
 
         return array_values(array_filter($this->all(), fn (ToolSpec $spec) => $ctx->workspace->can($spec->permission)
             && ($paid || $spec->cost !== 'api')
-            && ($ctx->roles === null || array_intersect($ctx->roles, $spec->roles) !== [])));
+            && ($ctx->roles === null || array_intersect($ctx->roles, $spec->roles) !== [])
+            && $this->engineReady($spec)));
+    }
+
+    /** A tool that needs an engine is offered only while that engine is set up and verified. */
+    public function engineReady(ToolSpec $spec): bool
+    {
+        return match ($spec->requires) {
+            null => true,
+            'gpu' => ($health = app(\App\Services\Media\MediaService::class)->health()) !== null && in_array(true, $health['ready'] ?? [], true),
+            default => app(\App\Services\Engines\Engines::class)->available($spec->requires),
+        };
     }
 
     public function call(ToolContext $ctx, string $name, array $input): array
