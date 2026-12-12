@@ -25,12 +25,18 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
     description: english
       ? 'A UAE platform that coordinates 196 AI agents across finance, legal, operations, marketing and real estate: a workflow builder and purchase invoice audit.'
       : 'منصة إماراتية لتنسيق 196 وكيلاً ذكياً في المالية والقانون والعمليات والتسويق والعقارات: منشئ سير العمل وتدقيق فواتير المشتريات.',
-    icons: { icon: '/assets/branding/najem-mark.svg' },
+    icons: {
+      icon: [
+        { url: '/favicon.ico', sizes: 'any' },
+        { url: '/assets/branding/favicon.svg', type: 'image/svg+xml' },
+      ],
+      apple: '/assets/branding/apple-touch-icon.png',
+    },
     robots: { index: false, follow: false },
   };
 }
 
-export const viewport: Viewport = { themeColor: '#0D0B0E', colorScheme: 'dark light' };
+export const viewport: Viewport = { themeColor: '#1A0B2E', colorScheme: 'dark light' };
 
 export const dynamicParams = false;
 

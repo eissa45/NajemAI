@@ -17,7 +17,7 @@ export function SiteNav({ locale }: { locale: string }) {
     <header className="sticky top-3 z-40 mx-auto mt-3 w-[min(72rem,calc(100%-1.5rem))]">
       <nav aria-label={t.label} className="flex items-center gap-2 rounded-[20px] bg-abyss/75 p-2 ps-3 shadow-raised backdrop-blur-xl sm:gap-4">
         <Link href={`/${site}`} className="shrink-0 rounded-[14px] py-1" aria-label={t.home}>
-          <NajemBrandMark height={34} />
+          <NajemBrandMark height={42} />
         </Link>
         <ul className="hidden min-w-0 flex-1 items-center justify-center gap-1 md:flex">
           {links.map(link => (

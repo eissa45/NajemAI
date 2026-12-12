@@ -67,7 +67,7 @@ function Panel({ google, adminOnly }: { google: boolean; adminOnly?: boolean }) 
     <div className="mx-auto flex min-h-[80vh] w-[min(27rem,calc(100%-1.5rem))] flex-col justify-center py-12">
       <div className="rounded-panel bg-abyss/85 p-7 shadow-raised backdrop-blur-xl">
         <div className="flex flex-col items-center gap-3 text-center">
-          <NajemBrandMark height={44} />
+          <NajemBrandMark variant="stacked" height={120} />
           <h1 className="mt-2 text-xl font-semibold">{adminOnly ? t('لوحة الإدارة', 'Admin panel') : mode === 'login' ? t('ادخل إلى نجم', 'Sign in to Najem') : t('أنشئ حسابك', 'Create your account')}</h1>
           <p className="text-sm leading-7 text-mist">
             {adminOnly
