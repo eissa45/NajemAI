@@ -34,7 +34,7 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::prefix('v1')
-    ->middleware([EnsureOrchestratorToken::class, 'throttle:60,1'])
+    ->middleware([EnsureOrchestratorToken::class, 'throttle:api'])
     ->name('api.v1.')
     ->group(function () {
         Route::post('orchestrator/synthesize', [OrchestratorController::class, 'synthesize'])->name('orchestrator.synthesize');
@@ -42,13 +42,13 @@ Route::prefix('v1')
 
 
         Route::post('invoices/audit-recalculate', [InvoiceAuditController::class, 'recalculate'])->name('invoices.recalculate');
-        Route::post('invoices/post-ledger', [InvoiceAuditController::class, 'postLedger'])->middleware('throttle:20,1')->name('invoices.post-ledger');
+        Route::post('invoices/post-ledger', [InvoiceAuditController::class, 'postLedger'])->middleware('throttle:invoices')->name('invoices.post-ledger');
         // «الفواتير المرسلة»: the account's own invoices; the BFF sets user_id from the session.
         Route::get('invoices/mine', [InvoiceAuditController::class, 'mine'])->name('invoices.mine');
         Route::post('invoices/{reference}/withdraw', [InvoiceAuditController::class, 'withdraw'])->where('reference', 'NJM-\d{8}-\d{6}')->name('invoices.withdraw');
         Route::put('invoices/{reference}', [InvoiceAuditController::class, 'resend'])->where('reference', 'NJM-\d{8}-\d{6}')->name('invoices.resend');
         Route::delete('invoices/{reference}', [InvoiceAuditController::class, 'destroy'])->where('reference', 'NJM-\d{8}-\d{6}')->name('invoices.destroy');
-        Route::post('invoices/{reference}/zoho', [InvoiceAuditController::class, 'pushToZoho'])->where('reference', 'NJM-\d{8}-\d{6}')->middleware('throttle:20,1')->name('invoices.zoho');
+        Route::post('invoices/{reference}/zoho', [InvoiceAuditController::class, 'pushToZoho'])->where('reference', 'NJM-\d{8}-\d{6}')->middleware('throttle:invoices')->name('invoices.zoho');
 
         // Administrator dashboard; the BFF checks the admin session before forwarding.
         Route::prefix('admin')->name('admin.')->group(function () {
@@ -73,7 +73,7 @@ Route::prefix('v1')
         });
 
         // Accounts; the BFF keeps the session cookie.
-        Route::prefix('auth')->name('auth.')->middleware('throttle:20,1')->group(function () {
+        Route::prefix('auth')->name('auth.')->middleware('throttle:auth')->group(function () {
             Route::post('register', [AuthController::class, 'register'])->name('register');
             Route::post('login', [AuthController::class, 'login'])->name('login');
             Route::post('google', [AuthController::class, 'google'])->name('google');
@@ -83,7 +83,7 @@ Route::prefix('v1')
         Route::prefix('settings')->name('settings.')->group(function () {
             Route::get('/', [SettingsController::class, 'show'])->name('show');
             Route::put('/', [SettingsController::class, 'update'])->name('update');
-            Route::post('files', [SettingsController::class, 'upload'])->middleware('throttle:30,1')->name('files.upload');
+            Route::post('files', [SettingsController::class, 'upload'])->middleware('throttle:uploads')->name('files.upload');
             Route::get('files/{file}', [SettingsController::class, 'download'])->whereNumber('file')->name('files.download');
             Route::delete('files/{file}', [SettingsController::class, 'destroy'])->whereNumber('file')->name('files.destroy');
         });
@@ -91,8 +91,8 @@ Route::prefix('v1')
         // Najem Bot; the BFF checks the admin session before forwarding.
         Route::prefix('chat')->name('chat.')->group(function () {
             Route::get('providers', [ChatController::class, 'providers'])->name('providers');
-            Route::post('/', [ChatController::class, 'reply'])->middleware('throttle:30,1')->name('reply');
-            Route::post('extract', [ChatController::class, 'extract'])->middleware('throttle:30,1')->name('extract');
+            Route::post('/', [ChatController::class, 'reply'])->middleware('throttle:chat')->name('reply');
+            Route::post('extract', [ChatController::class, 'extract'])->middleware('throttle:chat')->name('extract');
         });
 
         // An account's own saved workflows; the BFF sends the session's account id.
@@ -120,19 +120,19 @@ Route::prefix('v1')
             // Zoho Books: consent, the organisation and the accounts Najem's entries go to.
             Route::get('zoho', [ZohoBooksController::class, 'show'])->name('zoho.show');
             Route::post('zoho/start', [ZohoBooksController::class, 'start'])->name('zoho.start');
-            Route::post('zoho/callback', [ZohoBooksController::class, 'callback'])->middleware('throttle:10,1')->name('zoho.callback');
+            Route::post('zoho/callback', [ZohoBooksController::class, 'callback'])->middleware('throttle:connect-callback')->name('zoho.callback');
             Route::get('zoho/options', [ZohoBooksController::class, 'options'])->name('zoho.options');
             Route::put('zoho', [ZohoBooksController::class, 'update'])->name('zoho.update');
             Route::delete('zoho', [ZohoBooksController::class, 'destroy'])->name('zoho.destroy');
             // Foodics: the point of sale whose closed orders Najem reads as sales and output VAT.
             Route::get('foodics', [FoodicsController::class, 'show'])->name('foodics.show');
             Route::post('foodics/start', [FoodicsController::class, 'start'])->name('foodics.start');
-            Route::post('foodics/callback', [FoodicsController::class, 'callback'])->middleware('throttle:10,1')->name('foodics.callback');
+            Route::post('foodics/callback', [FoodicsController::class, 'callback'])->middleware('throttle:connect-callback')->name('foodics.callback');
             Route::delete('foodics', [FoodicsController::class, 'destroy'])->name('foodics.destroy');
             // The weekly email report: on or off, and last week's report sent now.
             Route::get('weekly-report', [WeeklyReportController::class, 'show'])->name('weekly-report.show');
             Route::put('weekly-report', [WeeklyReportController::class, 'update'])->name('weekly-report.update');
-            Route::post('weekly-report/send', [WeeklyReportController::class, 'send'])->middleware('throttle:3,10')->name('weekly-report.send');
+            Route::post('weekly-report/send', [WeeklyReportController::class, 'send'])->middleware('throttle:weekly-report-send')->name('weekly-report.send');
         });
         // Which account an API key belongs to; the BFF asks before every public API or MCP call.
         Route::post('connect/resolve', [ConnectController::class, 'resolve'])->name('connect.resolve');
@@ -147,7 +147,7 @@ Route::prefix('v1')
 
         // The users a plan covers: its holder adds the others by email.
         Route::get('account/files', [MemoryController::class, 'index'])->name('account.files');
-        Route::post('account/files', [MemoryController::class, 'store'])->middleware('throttle:30,1')->name('account.files.store');
+        Route::post('account/files', [MemoryController::class, 'store'])->middleware('throttle:uploads')->name('account.files.store');
         Route::get('account/files/{file}', [MemoryController::class, 'download'])->whereNumber('file')->name('account.files.download');
         Route::delete('account/files/{file}', [MemoryController::class, 'destroy'])->whereNumber('file')->name('account.files.destroy');
         Route::get('account/team', [TeamController::class, 'show'])->name('team.show');
@@ -159,7 +159,7 @@ Route::prefix('v1')
         // Image and Video: generation on Najem's own GPU server (MediaController, media-service/).
         Route::get('media/capabilities', [MediaController::class, 'capabilities'])->name('media.capabilities');
         Route::get('media/jobs', [MediaController::class, 'index'])->name('media.jobs');
-        Route::post('media/jobs', [MediaController::class, 'store'])->middleware('throttle:20,1')->name('media.jobs.store');
+        Route::post('media/jobs', [MediaController::class, 'store'])->middleware('throttle:media')->name('media.jobs.store');
         Route::get('media/jobs/{job}', [MediaController::class, 'show'])->whereUuid('job')->name('media.jobs.show');
         Route::get('media/jobs/{job}/file', [MediaController::class, 'file'])->whereUuid('job')->name('media.jobs.file');
 

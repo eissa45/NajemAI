@@ -44,7 +44,8 @@ export async function isAdmin(): Promise<boolean> {
 }
 
 export function clientKey(req: NextRequest): string {
-  return req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || req.headers.get('x-real-ip') || 'local';
+  // X-Real-IP is the peer nginx saw; the first X-Forwarded-For entry is whatever the client sent.
+  return req.headers.get('x-real-ip')?.trim() || req.headers.get('x-forwarded-for')?.split(',').pop()?.trim() || 'local';
 }
 
 /** Rejects cross-site state changes: the Origin of a POST/PUT/DELETE must be this site. */

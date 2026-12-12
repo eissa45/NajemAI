@@ -12,7 +12,26 @@
  * instead of silently pointing at localhost.
  */
 
+import { headers } from 'next/headers';
+
 const LOCAL_DEFAULT = 'http://localhost:8000/api/v1';
+
+/**
+ * The visitor's own address, for the backend's per-person limits on calls with no account
+ * (sign-in, sign-up, a visitor's chat). It is X-Real-IP, which the site's nginx sets to the
+ * connecting peer; failing that, the last X-Forwarded-For entry, the one nginx appended. Never the
+ * first entry: nginx appends to what the client sent, so a client can write that one itself.
+ * Outside a request (a build, a script) there is none, and the backend falls back to this server's address.
+ */
+async function clientIpHeader(): Promise<Record<string, string>> {
+  try {
+    const h = await headers();
+    const ip = h.get('x-real-ip')?.trim() || h.get('x-forwarded-for')?.split(',').pop()?.trim();
+    return ip ? { 'X-Najem-Client-Ip': ip.slice(0, 64) } : {};
+  } catch {
+    return {};
+  }
+}
 
 export type BackendResult<T> =
   | { ok: true; status: number; data: T }
@@ -42,6 +61,7 @@ export async function backendRequest<T>(
         Accept: 'application/json',
         ...(init.body === undefined ? {} : { 'Content-Type': 'application/json' }),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(await clientIpHeader()),
       },
       body: init.body === undefined ? undefined : JSON.stringify(init.body),
       cache: 'no-store',
@@ -74,7 +94,7 @@ export async function backendRaw(
   try {
     return await fetch(`${base}/${path.replace(/^\/+/, '')}`, {
       method: init.method ?? 'GET',
-      headers: { Accept: 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      headers: { Accept: 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(await clientIpHeader()) },
       body: init.body,
       cache: 'no-store',
       signal: AbortSignal.timeout(init.timeoutMs ?? 60000),

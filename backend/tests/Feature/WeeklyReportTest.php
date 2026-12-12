@@ -136,4 +136,53 @@ class WeeklyReportTest extends TestCase
         Mail::assertSentCount(1);
         $this->assertNull(WeeklyReport::query()->where('user_id', $off->id)->value('last_week_sent'));
     }
+
+    public function test_a_retry_after_the_mail_went_out_sends_nothing_and_a_failed_mail_frees_the_week(): void
+    {
+        $owner = User::factory()->create();
+        $week = CarbonImmutable::parse('2026-12-07', 'Asia/Dubai');
+
+        // The mail host refuses: the week is given back, so the queued retry can send it.
+        Mail::shouldReceive('to')->once()->andThrow(new \RuntimeException('smtp down'));
+        try {
+            app(WeeklyReportService::class)->send($owner, $week);
+            $this->fail('expected the send to fail');
+        } catch (\RuntimeException) {
+        }
+        $this->assertNull(WeeklyReport::query()->where('user_id', $owner->id)->value('last_week_sent'));
+
+        // Back to the real mail manager, then a fake one.
+        $this->app->forgetInstance('mail.manager');
+        Mail::clearResolvedInstance('mail.manager');
+        Mail::fake();
+        $this->assertTrue(app(WeeklyReportService::class)->send($owner, $week));
+        Mail::assertSentCount(1);
+
+        // The job died after the mail went out, before it finished: the week is already claimed.
+        WeeklyReport::query()->where('user_id', $owner->id)->update(['last_sent_at' => null]);
+        (new SendWeeklyReport($owner->id, '2026-12-07'))->handle(app(WeeklyReportService::class));
+        $this->assertFalse(app(WeeklyReportService::class)->send($owner, $week));
+        Mail::assertSentCount(1);
+    }
+
+    public function test_send_now_is_limited_per_account_not_for_the_whole_site(): void
+    {
+        Mail::fake();
+        [$a, $b] = User::factory()->count(2)->create();
+        for ($i = 0; $i < 3; $i++) {
+            $this->postJson('/api/v1/account/connect/weekly-report/send', ['user_id' => $a->id])->assertOk();
+        }
+        $this->postJson('/api/v1/account/connect/weekly-report/send', ['user_id' => $a->id])->assertStatus(429);
+        $this->postJson('/api/v1/account/connect/weekly-report/send', ['user_id' => $b->id])->assertOk();
+    }
+
+    public function test_the_foodics_callback_is_limited_per_account(): void
+    {
+        [$a, $b] = User::factory()->count(2)->create();
+        for ($i = 0; $i < 10; $i++) {
+            $this->postJson('/api/v1/account/connect/foodics/callback', ['user_id' => $a->id, 'code' => 'c', 'state' => 'forged'])->assertStatus(422);
+        }
+        $this->postJson('/api/v1/account/connect/foodics/callback', ['user_id' => $a->id, 'code' => 'c', 'state' => 'forged'])->assertStatus(429);
+        $this->postJson('/api/v1/account/connect/foodics/callback', ['user_id' => $b->id, 'code' => 'c', 'state' => 'forged'])->assertStatus(422);
+    }
 }

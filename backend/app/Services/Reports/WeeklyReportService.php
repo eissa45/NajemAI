@@ -11,6 +11,7 @@ use App\Services\PlanLimits;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Mail;
+use Throwable;
 
 /**
  * The weekly email to a business owner: last week's sales from Foodics (when linked) beside the
@@ -42,25 +43,38 @@ class WeeklyReportService
     public function send(User $user, CarbonImmutable $weekStart, bool $again = false): bool
     {
         $record = WeeklyReport::query()->firstOrCreate(['user_id' => $user->id]);
-        if (! $again && $record->last_week_sent?->toDateString() === $weekStart->toDateString()) {
-            return false;
-        }
-        $data = $this->build($user, $weekStart);
-        $from = $data['from'];
-        $to = $data['to'];
+        $week = $weekStart->toDateString();
+        $before = $record->last_week_sent?->toDateString();
 
-        Mail::to($user->email)->send(new NajemMail(
-            mailSubject: 'تقرير نجم الأسبوعي — '.$from.' إلى '.$to,
-            heading: 'تقريرك الأسبوعي',
-            lead: 'ملخص أسبوع العمل من '.$from.' إلى '.$to.'.',
-            resultText: $this->markdown($data),
-            button: ['label' => 'افتح نجم', 'url' => rtrim((string) config('najem_mail.site_url'), '/').'/ar/chat?bot=1'],
-            note: 'يصلك هذا التقرير لأنك فعّلته في إعدادات حسابك على نجم. أوقفه من الإعدادات متى شئت.',
-        ));
-
+        // Claim the week before mailing: a job retried after the email went out finds the week
+        // taken and sends nothing. If the mail itself fails, the claim is given back for the retry.
         if (! $again) {
-            $record->forceFill(['last_week_sent' => $weekStart->toDateString(), 'last_sent_at' => now()])->save();
+            $claimed = WeeklyReport::query()->whereKey($record->id)
+                ->where(fn ($q) => $q->whereNull('last_week_sent')->orWhereDate('last_week_sent', '!=', $week))
+                ->update(['last_week_sent' => $week]);
+            if ($claimed === 0) {
+                return false;
+            }
         }
+
+        try {
+            $data = $this->build($user, $weekStart);
+            Mail::to($user->email)->send(new NajemMail(
+                mailSubject: 'تقرير نجم الأسبوعي — '.$data['from'].' إلى '.$data['to'],
+                heading: 'تقريرك الأسبوعي',
+                lead: 'ملخص أسبوع العمل من '.$data['from'].' إلى '.$data['to'].'.',
+                resultText: $this->markdown($data),
+                button: ['label' => 'افتح نجم', 'url' => rtrim((string) config('najem_mail.site_url'), '/').'/ar/chat?bot=1'],
+                note: 'يصلك هذا التقرير لأنك فعّلته في إعدادات حسابك على نجم. أوقفه من الإعدادات متى شئت.',
+            ));
+        } catch (Throwable $e) {
+            if (! $again) {
+                WeeklyReport::query()->whereKey($record->id)->update(['last_week_sent' => $before]);
+            }
+            throw $e;
+        }
+
+        WeeklyReport::query()->whereKey($record->id)->update(['last_sent_at' => now()]);
 
         return true;
     }

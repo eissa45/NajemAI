@@ -50,6 +50,29 @@ class AppServiceProvider extends ServiceProvider
             Limit::perMinute(5)->by('book-submit:'.$request->route('slug').':'.$visitor($request)),
             Limit::perHour(200)->by('book-submit-page:'.$request->route('slug')),
         ]);
+        // Everything else counts per account: the user_id the BFF sends from the session, or, with no
+        // account (a visitor, a sign-in), the person's own address, which the BFF forwards in
+        // X-Najem-Client-Ip (lib/api/client.ts). Only a call without it falls back to the BFF's address.
+        $client = fn (Request $request) => substr((string) ($request->header('X-Najem-Client-Ip') ?: $request->ip()), 0, 64);
+        $account = fn (Request $request) => (int) $request->input('user_id') > 0
+            ? 'user:'.(int) $request->input('user_id')
+            : 'ip:'.$client($request);
+        foreach ([
+            'api' => 60,              // every orchestrator route
+            'chat' => 30,             // Najem Bot replies and file reading
+            'uploads' => 30,          // settings and memory files
+            'invoices' => 20,         // posting an invoice, sending it to Zoho
+            'media' => 20,            // image and video jobs
+            'connect-callback' => 10, // returns from Zoho and Foodics consent
+        ] as $name => $perMinute) {
+            RateLimiter::for($name, fn (Request $request) => Limit::perMinute($perMinute)->by($name.':'.$account($request)));
+        }
+        RateLimiter::for('weekly-report-send', fn (Request $request) => Limit::perMinutes(10, 3)
+            ->by('weekly-report-send:'.$account($request)));
+        // Sign-in and sign-up have no account yet: per person's address, and for a sign-in per email too.
+        RateLimiter::for('auth', fn (Request $request) => Limit::perMinute(20)->by('auth:'.$client($request)
+            .($request->routeIs('api.v1.auth.login') ? ':'.sha1(mb_strtolower(trim((string) $request->input('email')))) : '')));
+
         RateLimiter::for('guest-link', fn (Request $request) => Limit::perMinute(20)
             ->by('guest:'.sha1((string) $request->route('token'))));
     }
