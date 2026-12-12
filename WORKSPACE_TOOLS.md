@@ -59,16 +59,10 @@ The Next.js proxy is `src/app/api/ws/[...path]` (signed in; adds `user_id` on th
    knowledge index, recovery of stuck jobs, temp cleanup).
 7. Mail. Every message comes from `noreply@najemai.ae` with the name «نجم Najem AI»
    (`config/najem_mail.php`), in Najem's light layout with the logo inside the message, never from
-   the framework's default name. The mailbox lives on the najemai.ae mail host (MX `mx.najemai.ae`);
-   the owner creates it there and sets in the server environment, outside the repository:
-   ```
-   MAIL_MAILER=smtp
-   MAIL_HOST=mail.najemai.ae
-   MAIL_PORT=465
-   MAIL_SCHEME=smtps
-   MAIL_USERNAME=noreply@najemai.ae
-   MAIL_PASSWORD=...            # set by the owner on the server only
-   ```
+   the framework's default name. Mail leaves from the najemai.ae server itself (the VPS); never route
+   it through the old hosting (cPanel). For inbox delivery the server signs mail with DKIM for
+   najemai.ae and the domain's SPF and DKIM records name that server; the owner adds those DNS
+   records at the registrar.
    `NAJEM_MAIL_FROM_ADDRESS`, `NAJEM_MAIL_FROM_NAME` and `NAJEM_MAIL_REPLY_TO` change the sender.
    With the `log` mailer nothing is sent.
 8. Result files. Workflow results are emailed with the result attached in the format of its kind
