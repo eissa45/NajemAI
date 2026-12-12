@@ -216,7 +216,7 @@ final class NajemTools
         if ($this->userId !== null) {
             $tools[] = [
                 'name' => 'my_purchase_invoices',
-                'description' => 'Totals of the purchase invoices this organisation recorded in Najem between two dates: count, before VAT, VAT and total, by status. Use it for questions about the organisation\'s own purchases or input VAT.',
+                'description' => 'Totals of the purchase invoices this organisation recorded (for a branch cashier, those of their own branches only) in Najem between two dates: count, before VAT, VAT and total, by status. Use it for questions about the organisation\'s own purchases or input VAT.',
                 'parameters' => ['type' => 'object', 'properties' => [
                     'from' => $date('First day'),
                     'to' => $date('Last day'),
@@ -583,12 +583,12 @@ final class NajemTools
     {
         $from = $this->date((string) ($in['from'] ?? ''), 'from');
         $to = $this->date((string) ($in['to'] ?? ''), 'to');
-        $ids = $this->limits->accountIds(User::query()->find($this->userId));
-        if ($ids === []) {
+        $person = User::query()->find($this->userId);
+        if ($person === null) {
             return ['count' => 0];
         }
-        $rows = PurchaseInvoice::query()
-            ->whereIn('user_id', $ids)
+        // A branch cashier sees their branches' invoices only, never the whole account's.
+        $rows = app(FoodCost::class)->visible(PurchaseInvoice::query(), $person)
             ->whereBetween('created_at', [$from->startOfDay(), $to->endOfDay()])
             ->selectRaw('status, COUNT(*) as count, COALESCE(SUM(subtotal),0) as subtotal, COALESCE(SUM(vat_total),0) as vat, COALESCE(SUM(grand_total),0) as total')
             ->groupBy('status')
@@ -608,7 +608,8 @@ final class NajemTools
             'from' => $from->toDateString(),
             'to' => $to->toDateString(),
             'by_status' => $by,
-            'note' => 'posted invoices are in the books; pending_approval ones await management; recoverable input VAT is from posted ones.',
+            'note' => 'posted invoices are in the books; pending_approval ones await management; recoverable input VAT is from posted ones.'
+                .($this->cashier() ? ' These are only the invoices of the person\'s own branches: they are a branch cashier and do not see the rest of the account\'s purchases; say so if asked about all purchases.' : ''),
         ];
     }
 

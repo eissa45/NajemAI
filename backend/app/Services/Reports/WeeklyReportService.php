@@ -95,7 +95,6 @@ class WeeklyReportService
     {
         $from = $weekStart->startOfDay();
         $to = $from->addDays(6);
-        $ids = $this->limits->accountIds($user);
         $today = CarbonImmutable::now(self::TIMEZONE)->startOfDay();
 
         // Sales: from Foodics when linked, else from the days closed by hand in Najem.
@@ -111,13 +110,14 @@ class WeeklyReportService
             $source = 'closings';
         }
 
-        $posted = $this->invoices($ids, $from, $to)->where('status', PurchaseInvoice::STATUS_POSTED);
+        $cashier = $this->food->isCashier($user);
+        $posted = $this->invoices($user, $from, $to)->where('status', PurchaseInvoice::STATUS_POSTED);
         $totals = (clone $posted)->selectRaw('COUNT(*) as count, COALESCE(SUM(subtotal),0) as subtotal, COALESCE(SUM(vat_total),0) as vat, COALESCE(SUM(grand_total),0) as total')->first();
         $suppliers = (clone $posted)->selectRaw('supplier_name, COUNT(*) as count, COALESCE(SUM(grand_total),0) as total')
             ->groupBy('supplier_name')->orderByDesc('total')->limit(self::TOP_SUPPLIERS)->get()
             ->map(fn ($row) => ['name' => (string) $row->supplier_name, 'count' => (int) $row->count, 'total_fils' => $this->fils($row->total)])
             ->all();
-        $pending = $this->invoices($ids, $from, $to)->where('status', PurchaseInvoice::STATUS_PENDING_APPROVAL)
+        $pending = $this->invoices($user, $from, $to)->where('status', PurchaseInvoice::STATUS_PENDING_APPROVAL)
             ->selectRaw('COUNT(*) as count, COALESCE(SUM(grand_total),0) as total')->first();
 
         return [
@@ -125,6 +125,7 @@ class WeeklyReportService
             'to' => $to->toDateString(),
             'sales' => $sales,
             'sales_source' => $source,
+            'cashier' => $cashier,
             'previous_sales' => $previous,
             'purchases' => [
                 'count' => (int) ($totals->count ?? 0),
@@ -232,7 +233,8 @@ class WeeklyReportService
             }
         }
 
-        if ($sales !== null) {
+        // A branch cashier's report has no VAT estimate: VAT is the account's, not a branch's.
+        if ($sales !== null && ! ($data['cashier'] ?? false)) {
             $net = $sales['vat_fils'] - $p['vat_fils'];
             $lines[] = '';
             $lines[] = '## ضريبة القيمة المضافة لهذا الأسبوع (تقدير)';
@@ -248,9 +250,10 @@ class WeeklyReportService
     }
 
     /** Purchase invoices of the account dated in the week (by invoice date, or the day recorded). */
-    private function invoices(array $ids, CarbonImmutable $from, CarbonImmutable $to): Builder
+    /** The week's invoices this person may see (a branch cashier: their branches only). */
+    private function invoices(User $user, CarbonImmutable $from, CarbonImmutable $to): Builder
     {
-        return PurchaseInvoice::query()->whereIn('user_id', $ids === [] ? [0] : $ids)->where(fn ($q) => $q
+        return $this->food->visible(PurchaseInvoice::query(), $user)->where(fn ($q) => $q
             ->where(fn ($q) => $q->whereDate('invoice_date', '>=', $from->toDateString())->whereDate('invoice_date', '<=', $to->toDateString()))
             ->orWhere(fn ($q) => $q->whereNull('invoice_date')->whereBetween('created_at', [$from->startOfDay(), $to->endOfDay()])));
     }

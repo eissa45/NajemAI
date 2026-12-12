@@ -224,4 +224,45 @@ class FoodCostTest extends TestCase
         // The same in a UTC-built period, as the chat tool passes.
         $this->assertSame(100000, app(FoodCost::class)->compute($owner, CarbonImmutable::parse('2026-12-08'), CarbonImmutable::parse('2026-12-08'))['cogs_fils']);
     }
+
+    public function test_a_cashier_sees_only_their_branches_purchases_in_chat_and_the_weekly_report(): void
+    {
+        Mail::fake();
+        CarbonImmutable::setTestNow(CarbonImmutable::parse('2026-12-01 09:00', 'Asia/Dubai'));
+        [$holder, $cashier] = $this->team();
+        $marina = $this->postJson('/api/v1/account/branches', ['user_id' => $holder->id, 'name' => 'فرع المرسى'], $this->headers())->json('branches.0.id');
+        $mall = $this->postJson('/api/v1/account/branches', ['user_id' => $holder->id, 'name' => 'فرع المول'], $this->headers())->json('branches.1.id');
+        $this->putJson("/api/v1/account/branches/$marina", ['user_id' => $holder->id, 'cashier_ids' => [$cashier->id]], $this->headers())->assertOk();
+        CarbonImmutable::setTestNow(CarbonImmutable::parse('2026-12-14 10:00', 'Asia/Dubai'));
+        app(DailyClosings::class)->record($holder, CarbonImmutable::parse('2026-12-08'), ['total' => 420000], $marina);
+
+        $this->invoice($cashier, 'Dairy', 1000, '2026-12-08');                 // sent by the cashier
+        $this->invoice($holder, 'Bakery', 300, '2026-12-09', $marina);        // the holder, for the cashier's branch
+        $this->invoice($holder, 'Mall Rent', 9000, '2026-12-10', $mall);       // another branch
+        $this->invoice($holder, 'Head Office IT', 700, '2026-12-10');          // no branch
+
+        $sum = fn (array $r) => array_sum(array_map(fn ($s) => $s['count'], $r['by_status']));
+        $mine = NajemTools::for($cashier->id)->asOf('2026-12-14')->call('my_purchase_invoices', ['from' => '2026-12-01', 'to' => '2026-12-31']);
+        $this->assertSame(2, $sum($mine));
+        $this->assertSame('1300.00', $mine['by_status'][PurchaseInvoice::STATUS_POSTED]['before_vat_aed']);
+        $this->assertStringContainsString('own branches', $mine['note']);
+        $all = NajemTools::for($holder->id)->asOf('2026-12-14')->call('my_purchase_invoices', ['from' => '2026-12-01', 'to' => '2026-12-31']);
+        $this->assertSame(4, $sum($all));
+
+        app(WeeklyReportService::class)->send($cashier, CarbonImmutable::parse('2026-12-07', 'Asia/Dubai'));
+        app(WeeklyReportService::class)->send($holder, CarbonImmutable::parse('2026-12-07', 'Asia/Dubai'));
+        $mails = [];
+        Mail::assertSent(NajemMail::class, function (NajemMail $mail) use (&$mails) {
+            $mails[] = $mail->resultText;
+
+            return true;
+        });
+        [$forCashier, $forHolder] = $mails;
+        $this->assertStringContainsString('Dairy', $forCashier);
+        $this->assertStringNotContainsString('Mall Rent', $forCashier);
+        $this->assertStringNotContainsString('Head Office IT', $forCashier);
+        $this->assertStringNotContainsString('ضريبة القيمة المضافة لهذا الأسبوع', $forCashier);
+        $this->assertStringContainsString('Mall Rent', $forHolder);
+        $this->assertStringContainsString('ضريبة القيمة المضافة لهذا الأسبوع', $forHolder);
+    }
 }

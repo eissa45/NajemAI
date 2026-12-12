@@ -6,6 +6,7 @@ use App\Models\BusinessBranch;
 use App\Models\PurchaseInvoice;
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
@@ -52,11 +53,7 @@ class FoodCost
         }
 
         // Purchases: one cashier branch per sender, for invoices with no branch set.
-        $senderBranch = DB::table('branch_cashiers')->join('business_branches', 'business_branches.id', '=', 'branch_cashiers.branch_id')
-            ->where('business_branches.account_id', $account)->whereNull('business_branches.archived_at')
-            ->select('branch_cashiers.user_id', DB::raw('MIN(branch_cashiers.branch_id) as branch_id'), DB::raw('COUNT(*) as n'))
-            ->groupBy('branch_cashiers.user_id')->get()->filter(fn ($r) => (int) $r->n === 1)
-            ->mapWithKeys(fn ($r) => [(int) $r->user_id => (int) $r->branch_id])->all();
+        $senderBranch = $this->senderBranches($account);
 
         // created_at is stored in UTC: an undated invoice belongs to the UAE day it was recorded on.
         $tz = DailyClosings::TIMEZONE;
@@ -146,6 +143,45 @@ class FoodCost
             'suppliers' => array_slice(array_values($suppliers), 0, self::LIST_LIMIT),
             'invoices_without_branch' => $noBranch,
         ];
+    }
+
+    /**
+     * Limits a purchase invoice query to what this person may see: the whole account for the
+     * holder and for members who are no branch's cashier; for a cashier, the invoices they sent
+     * and those of their branches (set on the invoice, or sent by a single-branch cashier of one).
+     */
+    public function visible(Builder $query, User $user): Builder
+    {
+        $account = $this->closings->accountOf($user);
+        $holder = User::query()->find($account) ?? $user;
+        $ids = $this->limits->accountIds($holder);
+        $query->whereIn('user_id', $ids === [] ? [0] : $ids);
+        $allowed = $this->closings->allowedBranchIds($user);
+        if ($allowed === null) {
+            return $query;
+        }
+        $senders = array_keys(array_filter($this->senderBranches($account), fn (int $branch) => in_array($branch, $allowed, true)));
+
+        return $query->where(fn ($q) => $q
+            ->where('user_id', $user->id)
+            ->orWhereIn('branch_id', $allowed)
+            ->orWhere(fn ($q) => $q->where('branch_id', 0)->whereIn('user_id', $senders === [] ? [0] : $senders)));
+    }
+
+    /** Whether this person sees only their branches (a branch cashier). */
+    public function isCashier(User $user): bool
+    {
+        return $this->closings->allowedBranchIds($user) !== null;
+    }
+
+    /** Cashiers of exactly one branch in use, by user id: the branch their unassigned invoices go to. @return array<int, int> */
+    private function senderBranches(int $account): array
+    {
+        return DB::table('branch_cashiers')->join('business_branches', 'business_branches.id', '=', 'branch_cashiers.branch_id')
+            ->where('business_branches.account_id', $account)->whereNull('business_branches.archived_at')
+            ->select('branch_cashiers.user_id', DB::raw('MIN(branch_cashiers.branch_id) as branch_id'), DB::raw('COUNT(*) as n'))
+            ->groupBy('branch_cashiers.user_id')->get()->filter(fn ($r) => (int) $r->n === 1)
+            ->mapWithKeys(fn ($r) => [(int) $r->user_id => (int) $r->branch_id])->all();
     }
 
     /** The account's food cost target in percent, or null when none is set. */
