@@ -32,6 +32,13 @@ class WorkspaceTick extends Command
             }
         }
 
+        // The knowledge index is rebuilt once a night, so documents that automations wrote are listed too.
+        if ($dubai->hour === 3 && $dubai->minute < 5) {
+            foreach (WorkspaceAutomation::query()->where('key', 'knowledge_index')->where('enabled', true)->get() as $a) {
+                RunWorkspaceAutomation::dispatch($a->id, (int) $a->workspace_id, 'schedule.daily', ['nightly' => $dubai->toDateString(), 'event_id' => 'index:'.$dubai->toDateString()]);
+            }
+        }
+
         // Hosts hear about a meeting a day and an hour before.
         $soon = Booking::query()->where('status', 'confirmed')->whereBetween('starts_at', [now()->utc()->format('Y-m-d H:i:s'), now()->utc()->addDay()->format('Y-m-d H:i:s')])->get();
         foreach ($soon as $b) {

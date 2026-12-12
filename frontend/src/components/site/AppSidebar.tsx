@@ -4,7 +4,14 @@ import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState, type ComponentType } from 'react';
 import {
+  AudioLines,
   BarChart3,
+  Bell,
+  BookOpen,
+  Bot,
+  CalendarDays,
+  KanbanSquare,
+  Mic,
   Building2,
   Clapperboard,
   ImageIcon,
@@ -62,6 +69,13 @@ const WORK: Item[] = [
   { href: '/chat', label: ['الرئيسية', 'Home'], icon: Home, mode: null },
   { href: '/image', label: ['Image', 'Image'], icon: ImageIcon },
   { href: '/video', label: ['Video', 'Video'], icon: Clapperboard },
+  { href: '/inbox', label: ['التنبيهات', 'Notifications'], icon: Bell },
+  { href: '/docs', label: ['المستندات والمعرفة', 'Documents'], icon: BookOpen },
+  { href: '/projects', label: ['المشاريع والمهام', 'Projects'], icon: KanbanSquare },
+  { href: '/bookings', label: ['الحجوزات', 'Bookings'], icon: CalendarDays },
+  { href: '/recordings', label: ['التسجيل والتفريغ', 'Recordings'], icon: Mic },
+  { href: '/voice', label: ['استوديو الصوت', 'Voice studio'], icon: AudioLines },
+  { href: '/automations', label: ['الأتمتة والوكلاء', 'Automations'], icon: Bot },
   { href: '/workflow', label: ['منشئ الأتمتة', 'Automation builder'], icon: Workflow },
   { href: '/saved-workflows', label: ['سير العمل المحفوظ', 'Saved workflows'], icon: ListChecks },
   { href: '/invoices/audit', label: ['تدقيق الفواتير', 'Invoice audit'], icon: FileSearch },

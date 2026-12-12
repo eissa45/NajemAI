@@ -22,8 +22,10 @@ fetch() { [ -s "$2" ] || curl -fsSL -o "$2" "$1"; }
 V=https://huggingface.co/rhasspy/piper-voices/resolve/main
 fetch "$V/ar/ar_JO/kareem/medium/ar_JO-kareem-medium.onnx" "$DIR/voices/ar_JO-kareem-medium.onnx"
 fetch "$V/ar/ar_JO/kareem/medium/ar_JO-kareem-medium.onnx.json" "$DIR/voices/ar_JO-kareem-medium.onnx.json"
-fetch "$V/en/en_US/lessac/medium/en_US-lessac-medium.onnx" "$DIR/voices/en_US-lessac-medium.onnx"
-fetch "$V/en/en_US/lessac/medium/en_US-lessac-medium.onnx.json" "$DIR/voices/en_US-lessac-medium.onnx.json"
+# English: LJ Speech (public domain). Arabic: Kareem, whose data has no published licence, so the
+# server keeps it off unless the owner allows it (NAJEM_SPEECH_UNCLEARED_VOICES); see config/najem_engines.php.
+fetch "$V/en/en_US/ljspeech/medium/en_US-ljspeech-medium.onnx" "$DIR/voices/en_US-ljspeech-medium.onnx"
+fetch "$V/en/en_US/ljspeech/medium/en_US-ljspeech-medium.onnx.json" "$DIR/voices/en_US-ljspeech-medium.onnx.json"
 cat > "$DIR/env" <<ENV
 NAJEM_ENGINES_DIR=$DIR
 NAJEM_ENGINES_PYTHON=$DIR/venv/bin/python

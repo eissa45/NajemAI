@@ -133,4 +133,12 @@ final class TextSignals
 
         return false;
     }
+
+    /** The words that only say when (today, tomorrow, a weekday, a date), taken out of a title. */
+    public static function withoutDates(string $s): string
+    {
+        $s = preg_replace('/\s*(?:يوم\s+)?(?:اليوم|غداً|غدا|بكرة|بكره|بعد\s+غد|نهاية\s+الأسبوع|الأحد|الاثنين|الإثنين|الثلاثاء|الأربعاء|الخميس|الجمعة|السبت|today|tomorrow|\d{4}-\d{2}-\d{2})\s*/u', ' ', $s) ?? $s;
+
+        return self::clean(preg_replace('/\s{2,}/u', ' ', $s) ?? $s);
+    }
 }

@@ -35,7 +35,11 @@ class RunToolJob implements ShouldQueue
 
     public int $timeout = 7500;
 
-    public function __construct(public readonly int $jobId) {}
+    public function __construct(public readonly int $jobId)
+    {
+        // Long engine work can have its own worker (see the deploy notes); the default queue otherwise.
+        $this->onQueue((string) config('najem_engines.queue', 'default'));
+    }
 
     public function handle(Engines $engines): void
     {

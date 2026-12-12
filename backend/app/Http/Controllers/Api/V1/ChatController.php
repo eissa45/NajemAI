@@ -309,8 +309,11 @@ class ChatController extends Controller
     private function workspaceKnowledge(?\App\Models\User $user, string $question): array
     {
         $ws = $user ? \App\Services\Workspace\Workspace::of($user) : null;
-        if ($ws === null || $question === '' || ! $ws->can('docs.read')
-            || ! \App\Models\WorkspaceAutomation::query()->where('workspace_id', $ws->id)->where('key', 'knowledge_index')->where('enabled', true)->exists()) {
+        if ($ws === null || $question === '' || ! $ws->can('docs.read')) {
+            return [];
+        }
+        $index = \App\Models\WorkspaceAutomation::query()->where('workspace_id', $ws->id)->where('key', 'knowledge_index')->where('enabled', true)->first();
+        if ($index === null || ! ($index->settings['chat_grounding'] ?? true)) {
             return [];
         }
 

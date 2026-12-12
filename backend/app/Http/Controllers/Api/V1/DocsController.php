@@ -82,12 +82,19 @@ class DocsController extends Controller
         $data = $request->validate([
             'title' => ['sometimes', 'nullable', 'string', 'max:200'],
             'content' => ['sometimes', 'array'],
+            'markdown' => ['sometimes', 'string', 'max:500000'],
             'tags' => ['sometimes', 'nullable', 'array'],
             'visibility' => ['sometimes', 'in:workspace,private'],
             'folder_id' => ['sometimes', 'nullable', 'integer'],
             'base_version' => ['required', 'integer'],
             'mark_version' => ['sometimes', 'boolean'],
         ]);
+
+        if (isset($data['markdown'])) {
+            // The screen's editor writes Markdown; it is stored as the same structured content.
+            $data['content'] = \App\Services\Docs\RichText::fromMarkdown($data['markdown']);
+            unset($data['markdown']);
+        }
 
         return $this->guard(function () use ($ws, $doc, $data, $request) {
             $saved = $this->docs->update($ws, $this->docs->find($ws, $doc), $data, (int) $data['base_version'], $request->boolean('mark_version'));

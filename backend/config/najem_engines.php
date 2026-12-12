@@ -9,6 +9,8 @@ return [
     'dir' => env('NAJEM_ENGINES_DIR'),
     'python' => env('NAJEM_ENGINES_PYTHON'),
     'threads' => (int) env('NAJEM_ENGINES_THREADS', 4),
+    // Queue for transcription and speech jobs. Set to "engines" when a dedicated worker runs it.
+    'queue' => env('NAJEM_ENGINES_QUEUE', 'default'),
 
     'transcribe' => [
         'model' => env('NAJEM_WHISPER_MODEL', 'large-v3-turbo'),
@@ -19,10 +21,16 @@ return [
     ],
 
     'speech' => [
+        // A voice is offered only when the licence of its training data allows commercial use
+        // ("cleared"). Others stay off unless the owner decides otherwise and sets
+        // NAJEM_SPEECH_UNCLEARED_VOICES=true (for example for internal testing).
         'voices' => [
-            'ar' => ['file' => 'ar_JO-kareem-medium.onnx', 'label_ar' => 'كريم (عربي)', 'label_en' => 'Kareem (Arabic)'],
-            'en' => ['file' => 'en_US-lessac-medium.onnx', 'label_ar' => 'ليساك (إنجليزي)', 'label_en' => 'Lessac (English)'],
+            'ar' => ['file' => 'ar_JO-kareem-medium.onnx', 'label_ar' => 'كريم (عربي)', 'label_en' => 'Kareem (Arabic)', 'cleared' => false,
+                'licence' => 'Piper voice trained on github.com/AliMokhammad/arabicttstrain, which publishes no licence: commercial use is not granted.'],
+            'en' => ['file' => 'en_US-ljspeech-medium.onnx', 'label_ar' => 'ليندا (إنجليزي)', 'label_en' => 'Linda (English)', 'cleared' => true,
+                'licence' => 'Piper voice trained on the LJ Speech dataset (public domain).'],
         ],
+        'uncleared_voices' => (bool) env('NAJEM_SPEECH_UNCLEARED_VOICES', false),
         'max_chars' => (int) env('NAJEM_SPEECH_MAX_CHARS', 30000),
         'timeout_seconds' => (int) env('NAJEM_SPEECH_TIMEOUT', 1800),
         'concurrent' => (int) env('NAJEM_SPEECH_CONCURRENT', 2),

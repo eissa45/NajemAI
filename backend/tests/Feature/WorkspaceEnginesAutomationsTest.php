@@ -149,6 +149,7 @@ class WorkspaceEnginesAutomationsTest extends TestCase
 
         $this->postJson('/api/v1/voice-command', ['user_id' => $member->id, 'text' => 'أنشئ مهمة مراجعة عقد المورد غداً'], $this->headers())->assertStatus(202);
         $task = Task::query()->firstOrFail();
+        $this->assertSame('مراجعة عقد المورد', $task->title);
         $this->assertSame($member->id, $task->assignee_id);
         $this->assertSame('2026-12-17', $task->due_date->toDateString());
 
@@ -167,7 +168,7 @@ class WorkspaceEnginesAutomationsTest extends TestCase
         $this->enginesReady();
         [$holder, $member] = $this->team();
         $this->enable($holder, 'project_followup');
-        $this->enable($holder, 'doc_to_media');
+        $this->enable($holder, 'doc_to_media', ['voice' => 'en']);
         $this->postJson('/api/v1/projects/tasks', ['user_id' => $holder->id, 'title' => 'فاتورة المورد', 'assignee_id' => $member->id, 'due_date' => '2026-12-14'], $this->headers())->assertCreated();
         $this->postJson('/api/v1/automations/project_followup/run', ['user_id' => $holder->id], $this->headers())->assertStatus(202);
         $this->assertSame(1, NajemNotification::query()->where('user_id', $member->id)->where('kind', 'task.overdue')->count());
@@ -182,6 +183,22 @@ class WorkspaceEnginesAutomationsTest extends TestCase
         $job = ToolJob::query()->where('kind', 'speak')->firstOrFail();
         $this->assertSame(ToolJob::COMPLETED, $job->status);
         $this->get("/api/v1/voice/{$job->uuid}/file?user_id={$member->id}", $this->headers())->assertOk();
+    }
+
+    public function test_voices_without_a_commercial_licence_are_not_offered(): void
+    {
+        $this->enginesReady();
+        [$holder] = $this->team();
+        $list = $this->getJson("/api/v1/voice?user_id={$holder->id}", $this->headers())->assertOk();
+        $this->assertSame(['en'], array_column($list->json('voices'), 'id'));
+        $this->assertSame('ar', $list->json('withheld.0.id'));
+        $this->postJson('/api/v1/voice', ['user_id' => $holder->id, 'text' => 'مرحبا', 'voice' => 'ar', 'idempotency_key' => 'licence-test-1'], $this->headers())
+            ->assertForbidden()->assertJsonPath('code', 'licence_not_cleared');
+        $this->assertSame(0, ToolJob::query()->count());
+
+        // Only the owner's explicit setting turns such a voice on.
+        config(['najem_engines.speech.uncleared_voices' => true]);
+        $this->postJson('/api/v1/voice', ['user_id' => $holder->id, 'text' => 'مرحبا', 'voice' => 'ar', 'idempotency_key' => 'licence-test-2'], $this->headers())->assertStatus(202);
     }
 
     public function test_engine_failures_retry_then_fail_without_a_paid_fallback(): void

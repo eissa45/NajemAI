@@ -304,7 +304,7 @@ final class AutomationRunner
         } elseif (preg_match('/(مهمه|ذكرني|task|remind)/u', $f) && preg_match('/(انشي|اضف|سجل|ذكرني|create|add|remind)/u', $f)) {
             $title = $strip(['مهمة', 'مهمه', 'ذكرني', 'task', 'remind me to', 'remind me']);
             $out = $this->call($ctx, 'task_create', array_filter([
-                'title' => mb_substr($title ?: $text, 0, 200),
+                'title' => mb_substr(TextSignals::withoutDates($title ?: $text) ?: $text, 0, 200),
                 'assignee_id' => ($m = TextSignals::member($text, $ctx->workspace->memberIds)) ? (string) $m : 'me',
                 'due_date' => TextSignals::dueDate($text, $today),
             ]), 'إنشاء مهمة');

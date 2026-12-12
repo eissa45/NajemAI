@@ -33,7 +33,10 @@ class VoiceController extends Controller
 
         return response()->json([
             'jobs' => $rows->map(fn (ToolJob $j) => $this->jobs->row($j))->values(),
-            'voices' => collect(config('najem_engines.speech.voices'))->map(fn ($v, $id) => ['id' => $id, 'label_ar' => $v['label_ar'], 'label_en' => $v['label_en']])->values(),
+            'voices' => collect(config('najem_engines.speech.voices'))->filter(fn ($v, $id) => self::voiceUsable($id))
+                ->map(fn ($v, $id) => ['id' => $id, 'label_ar' => $v['label_ar'], 'label_en' => $v['label_en']])->values(),
+            'withheld' => collect(config('najem_engines.speech.voices'))->reject(fn ($v, $id) => self::voiceUsable($id))
+                ->map(fn ($v, $id) => ['id' => $id, 'label_ar' => $v['label_ar'], 'label_en' => $v['label_en'], 'reason' => 'licence_not_cleared'])->values(),
             'engines' => $this->engines->status(),
             'max_chars' => config('najem_engines.speech.max_chars'),
         ]);
@@ -51,6 +54,14 @@ class VoiceController extends Controller
         return $this->guard(fn () => response()->json($this->jobs->row(self::speak($ws, $this->jobs, $this->engines, $docs, $data)), 202));
     }
 
+    /** A voice whose licence allows commercial use, or any voice once the owner has allowed uncleared ones. */
+    public static function voiceUsable(string $voice): bool
+    {
+        $v = config("najem_engines.speech.voices.$voice");
+
+        return is_array($v) && (($v['cleared'] ?? false) || config('najem_engines.speech.uncleared_voices'));
+    }
+
     /** Shared by the screen and the agents' tool. */
     public static function speak(Workspace $ws, ToolJobs $jobs, Engines $engines, DocService $docs, array $data): ToolJob
     {
@@ -60,6 +71,9 @@ class VoiceController extends Controller
         }
         if (! array_key_exists($data['voice'] ?? '', config('najem_engines.speech.voices'))) {
             throw new ToolRefusal('bad_input', 'اختر صوتاً من القائمة.');
+        }
+        if (! self::voiceUsable((string) $data['voice'])) {
+            throw new ToolRefusal('licence_not_cleared', 'هذا الصوت غير مرخّص للاستخدام التجاري، فلا يُستخدم إلا بقرار من صاحب المنصة.');
         }
         $doc = ! empty($data['doc']) ? $docs->find($ws, (string) $data['doc']) : null;
         $text = trim($doc ? $doc->title."\n".$doc->text : (string) ($data['text'] ?? ''));
