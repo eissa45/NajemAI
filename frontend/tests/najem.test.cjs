@@ -722,3 +722,19 @@ test('MCP approval tools follow the key scopes, send the key id and need an idem
   assert.equal(sent.idempotency_key, 'approve-0001');
   assert.equal(sent.note, 'تمام');
 });
+
+test('payroll is shown only to the plan holder and members given the payroll task', () => {
+  const read = (...parts) => fs.readFileSync(at('src', ...parts), 'utf8');
+  const sidebar = read('components', 'site', 'AppSidebar.tsx');
+  assert.match(sidebar, /href: '\/payroll'[^\n]*payroll: true/, 'the payroll menu item is gated');
+  assert.match(sidebar, /!item\.payroll \|\| payroll/, 'a gated item needs the payroll flag');
+  assert.match(read('app', '[locale]', '(app)', 'layout.tsx'), /payroll=\{await payrollAllowed\(user\)\}/, 'the layout asks the backend');
+  assert.match(read('app', '[locale]', '(app)', 'payroll', 'page.tsx'), /payrollAllowed\(user\)/, 'the page refuses without access');
+  const access = read('lib', 'payroll', 'access.ts');
+  assert.match(access, /account\/payroll\/access/);
+  assert.match(access, /result\.ok && result\.data\?\.allowed === true/, 'anything but a clear yes hides payroll');
+  const grant = read('app', 'api', 'account', 'team', '[id]', 'route.ts');
+  assert.match(grant, /export async function PUT/);
+  assert.match(grant, /typeof body\.payroll !== 'boolean'/);
+  assert.match(read('components', 'account', 'TeamMembers.tsx'), /role="switch"[\s\S]*payroll: on/, 'the holder toggles the task per user');
+});

@@ -10,10 +10,15 @@ import type { Team } from '@/types/account';
 
 const COUNTS = { ar: new Intl.NumberFormat('ar-AE-u-nu-latn'), en: new Intl.NumberFormat('en-AE') };
 
+type Busy = number | `payroll-${number}` | 'add' | 'leave' | 'accept';
+
 /**
  * The users the account's plan covers. The plan's holder adds the others by email; each works
  * under the plan once signed in with that email. An account added to someone else's plan sees
  * whose plan it is and can leave.
+ *
+ * Payroll is the holder's alone. The holder may give a user the payroll task here; only then
+ * does that user see the payroll page and its figures, and Najem Bot's payroll summary.
  */
 export function TeamMembers() {
   const en = useLocale() === 'en';
@@ -21,14 +26,14 @@ export function TeamMembers() {
   const COUNT = en ? COUNTS.en : COUNTS.ar;
   const [team, setTeam] = useState<Team | null>(null);
   const [email, setEmail] = useState('');
-  const [busy, setBusy] = useState<number | 'add' | 'leave' | 'accept' | null>(null);
+  const [busy, setBusy] = useState<Busy | null>(null);
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
 
   useEffect(() => {
     call<Team>('/api/account/team').then(setTeam).catch(failure => setNote({ ok: false, text: messageOf(failure) }));
   }, []);
 
-  async function run(key: number | 'add' | 'leave' | 'accept', request: () => Promise<Team>, done: string) {
+  async function run(key: Busy, request: () => Promise<Team>, done: string) {
     setBusy(key);
     setNote(null);
     try {
@@ -121,6 +126,27 @@ export function TeamMembers() {
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm text-ink" dir="ltr">{member.email}</p>
                 {member.name && <p className="truncate text-xs text-mist">{member.name}</p>}
+                <label className="mt-1.5 inline-flex cursor-pointer items-center gap-2 text-xs text-mist">
+                  <input
+                    type="checkbox"
+                    role="switch"
+                    checked={member.payroll}
+                    disabled={busy !== null}
+                    onChange={event => {
+                      const on = event.target.checked;
+                      void run(
+                        `payroll-${member.id}`,
+                        () => call<Team>(`/api/account/team/${member.id}`, 'PUT', { payroll: on }),
+                        on
+                          ? t('صار بإمكان هذا المستخدم رؤية الرواتب وإعداد ملف حماية الأجور.', 'This user can now see payroll and prepare the WPS file.')
+                          : t('سُحبت مهمة الرواتب من هذا المستخدم.', 'The payroll task was taken back from this user.'),
+                      );
+                    }}
+                    className="h-4 w-4 accent-accent"
+                  />
+                  {busy === `payroll-${member.id}` && <Loader2 className="h-3 w-3 animate-spin" aria-hidden />}
+                  <span>{t('مهمة الرواتب (يرى الرواتب وملف حماية الأجور)', 'Payroll task (sees payroll and the WPS file)')}</span>
+                </label>
               </div>
               {!member.covered ? (
                 <NeuroPill tone="warning">{t('خارج عدد الباقة', 'Over plan limit')}</NeuroPill>

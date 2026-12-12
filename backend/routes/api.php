@@ -138,8 +138,10 @@ Route::prefix('v1')
             Route::post('weekly-report/send', [WeeklyReportController::class, 'send'])->middleware('throttle:weekly-report-send')->name('weekly-report.send');
         });
         // Payroll and WPS salary files; person numbers and accounts are stored encrypted.
+        // The plan holder's alone, and members the holder gave the payroll task (PayrollAccess).
         Route::prefix('account/payroll')->name('payroll.')->group(function () {
-            Route::get('/', [PayrollController::class, 'show'])->name('show');
+            Route::get('access', [PayrollController::class, 'access'])->name('access');
+            Route::get('/',[PayrollController::class, 'show'])->name('show');
             Route::put('settings', [PayrollController::class, 'updateSettings'])->name('settings');
             Route::post('employees', [PayrollController::class, 'storeEmployee'])->name('employees.store');
             Route::put('employees/{employee}', [PayrollController::class, 'updateEmployee'])->whereNumber('employee')->name('employees.update');
@@ -176,7 +178,8 @@ Route::prefix('v1')
         Route::post('account/team', [TeamController::class, 'store'])->name('team.store');
         Route::post('account/team/membership', [TeamController::class, 'accept'])->name('team.accept');
         Route::delete('account/team/membership', [TeamController::class, 'leave'])->name('team.leave');
-        Route::delete('account/team/{member}', [TeamController::class, 'destroy'])->whereNumber('member')->name('team.destroy');
+        Route::put('account/team/{member}', [TeamController::class, 'update'])->whereNumber('member')->name('team.update');
+        Route::delete('account/team/{member}',[TeamController::class, 'destroy'])->whereNumber('member')->name('team.destroy');
 
         // Image and Video: generation on Najem's own GPU server (MediaController, media-service/).
         Route::get('media/capabilities', [MediaController::class, 'capabilities'])->name('media.capabilities');

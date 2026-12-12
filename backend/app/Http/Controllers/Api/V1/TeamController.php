@@ -54,6 +54,22 @@ class TeamController extends Controller
         return response()->json($this->team($user), 201);
     }
 
+    /**
+     * The holder gives a member the payroll task, or takes it back. Payroll is otherwise the
+     * holder's alone; a member with the task works on the holder's payroll.
+     */
+    public function update(Request $request, int $member): JsonResponse
+    {
+        $user = $this->user($request);
+        $data = $request->validate(['payroll' => ['required', 'boolean']]);
+        if ($this->rows($user)->where('id', $member)->doesntExist()) {
+            return response()->json(['message' => 'المستخدم غير موجود في فريقك.'], 404);
+        }
+        $this->rows($user)->where('id', $member)->update(['payroll' => (bool) $data['payroll'], 'updated_at' => now()]);
+
+        return response()->json($this->team($user));
+    }
+
     /** The holder removes a member. */
     public function destroy(Request $request, int $member): JsonResponse
     {
@@ -109,6 +125,8 @@ class TeamController extends Controller
                 'accepted' => $row->accepted_at !== null,
                 // Members beyond the seats the plan covers now are kept but not covered.
                 'covered' => $index < $seats - 1,
+                // Payroll is the holder's; this member may see it only when given the task.
+                'payroll' => (bool) ($row->payroll ?? false),
             ]),
             'member_of' => $owner ? [
                 'name' => $owner->name,

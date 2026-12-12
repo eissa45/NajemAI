@@ -46,7 +46,8 @@ export interface MemoryFiles {
 
 export interface Team {
   seats: { used: number; limit: number };
-  members: { id: number; email: string; name: string | null; joined: boolean; accepted: boolean; covered: boolean }[];
+  /** payroll: the holder gave this user the payroll task; payroll is otherwise the holder's alone. */
+  members: { id: number; email: string; name: string | null; joined: boolean; accepted: boolean; covered: boolean; payroll: boolean }[];
   /** The team the account was invited to; it shares nothing until accepted. */
   member_of: { name: string; accepted: boolean; covered: boolean } | null;
 }

@@ -6,8 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Models\PayrollEmployee;
 use App\Models\PayrollSetting;
 use App\Models\User;
+use App\Services\Payroll\PayrollAccess;
 use App\Services\Payroll\WpsSif;
 use Carbon\CarbonImmutable;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -17,10 +19,22 @@ use InvalidArgumentException;
  * Payroll and WPS salary files for an account's own employees. The BFF sends the session's
  * account id with every call. Person numbers and accounts are stored encrypted and come back
  * only inside the salary file; every other answer shows their last four characters.
+ *
+ * Payroll is the plan holder's. A team member reaches the holder's payroll only when the holder
+ * gave them the payroll task; any other member is refused on every route (PayrollAccess).
  */
 class PayrollController extends Controller
 {
-    public function __construct(private readonly WpsSif $sif) {}
+    public function __construct(private readonly WpsSif $sif, private readonly PayrollAccess $access) {}
+
+    /** Whether the signed-in account may see payroll, for the menu and the page; never refused. */
+    public function access(Request $request): JsonResponse
+    {
+        $user = $this->account($request);
+        $owner = $this->access->payrollOwner($user);
+
+        return response()->json(['allowed' => $owner !== null, 'holder' => $owner !== null && $owner->id === $user->id]);
+    }
 
     public function show(Request $request): JsonResponse
     {
@@ -157,7 +171,18 @@ class PayrollController extends Controller
         return PayrollEmployee::query()->where('user_id', $user->id)->findOrFail($id);
     }
 
+    /** The account whose payroll this request works on: the holder's, or a polite refusal. */
     private function owner(Request $request): User
+    {
+        $owner = $this->access->payrollOwner($this->account($request));
+        if ($owner === null) {
+            throw new HttpResponseException(response()->json(['message' => PayrollAccess::REFUSAL], 403));
+        }
+
+        return $owner;
+    }
+
+    private function account(Request $request): User
     {
         $data = $request->validate(['user_id' => ['required', 'integer', 'min:1']]);
 

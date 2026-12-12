@@ -4,6 +4,7 @@ import { SignInPanel } from '@/components/auth/SignInPanel';
 import { NeuroCard, NeuroSurface } from '@/components/neuromorphic/NeuroPrimitives';
 import { AppSidebar } from '@/components/site/AppSidebar';
 import { authConfigured, currentUser, googleConfigured } from '@/lib/admin/session';
+import { payrollAllowed } from '@/lib/payroll/access';
 import { tr } from '@/lib/i18n';
 
 // Every app page reads the session cookie.
@@ -41,7 +42,8 @@ export default async function AppLayout({ children, params }: { children: ReactN
 
   return (
     <>
-      <AppSidebar locale={locale} user={user} />
+      {/* Payroll is the plan holder's, and a member's only when given the payroll task. */}
+      <AppSidebar locale={locale} user={user} payroll={await payrollAllowed(user)} />
       {/* The page scrolls as a whole; on large screens it sits beside the fixed side rail. */}
       <div className="lg:ps-[16.5rem]">
         <main id="content" className="pb-16">{children}</main>

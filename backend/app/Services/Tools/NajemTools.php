@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\DailyClosings;
 use App\Services\FoodicsPos;
 use App\Services\GovSources\UaeSources;
+use App\Services\Payroll\PayrollAccess;
 use App\Services\PlanLimits;
 use App\Services\Tools\Registry\RoleRouter;
 use App\Services\Tools\Registry\ToolContext;
@@ -54,6 +55,11 @@ final class NajemTools
     private bool $foodicsLoaded = false;
 
     private ?FoodicsConnection $foodicsConnection = null;
+
+    private bool $payrollLoaded = false;
+
+    /** The account whose payroll Najem Bot may summarise for this person, or null. */
+    private ?int $payrollOwnerId = null;
 
     /** Whether the account has entered any closing day by hand (looked up once). */
     private ?bool $hasClosings = null;
@@ -227,7 +233,8 @@ final class NajemTools
                 ], 'required' => ['from', 'to']],
             ];
             }
-            if (PayrollEmployee::query()->where('user_id', $this->userId)->where('active', true)->exists()) {
+            // Payroll is the plan holder's, and a member's only when given the payroll task.
+            if (($payroll = $this->payrollOwner()) !== null && PayrollEmployee::query()->where('user_id', $payroll)->where('active', true)->exists()) {
                 $tools[] = [
                     'name' => 'my_payroll_summary',
                     'description' => 'This organisation\'s payroll as kept in Najem: the number of active employees and their total monthly fixed pay (basic and allowances), before variable pay and unpaid leave. Use it for questions about salaries, the wage bill or WPS. It never gives names, individual salaries, bank accounts or ID numbers; for one employee\'s pay, send the person to the Payroll and WPS page in the Work menu.',
@@ -315,7 +322,7 @@ final class NajemTools
                 'my_purchase_invoices' => $this->userId !== null ? $this->invoices($input) : ['error' => 'unknown tool'],
                 'my_sales_summary' => $this->foodics() !== null || $this->closings() ? $this->sales($input) : ['error' => 'unknown tool'],
                 'record_daily_closing' => $this->userId !== null && $this->foodics() === null ? $this->recordClosing($input) : ['error' => 'unknown tool'],
-                'my_payroll_summary' => $this->userId !== null ? $this->payroll() : ['error' => 'unknown tool'],
+                'my_payroll_summary' => $this->payrollOwner() !== null ? $this->payroll() : ['error' => 'unknown tool'],
                 'vat_return_summary' => $this->userId !== null && ! $this->cashier() ? $this->vatReturn($input) : ['error' => 'unknown tool'],
                 'uae_gov_directory' => $this->gov ? ['sources' => app(UaeSources::class)->relevant((string) ($input['question'] ?? ''))] : ['error' => 'unknown tool'],
                 'uae_gov_source' => $this->gov ? $this->govPage((string) ($input['url'] ?? '')) : ['error' => 'unknown tool'],
@@ -598,7 +605,7 @@ final class NajemTools
     private function payroll(): array
     {
         // Totals only: no employee names or individual pay leave Najem for the model provider.
-        $employees = PayrollEmployee::query()->where('user_id', $this->userId)->where('active', true)->get(['basic_fils', 'allowances_fils']);
+        $employees = PayrollEmployee::query()->where('user_id', $this->payrollOwner())->where('active', true)->get(['basic_fils', 'allowances_fils']);
         if ($employees->isEmpty()) {
             return ['error' => 'no employees yet; tell the person to add them on the Payroll and WPS page in the Work menu'];
         }
@@ -612,6 +619,20 @@ final class NajemTools
             'monthly_fixed_total_aed' => $this->aed($basic + $allowances),
             'note' => 'Before variable pay and unpaid leave, which are entered when the month\'s WPS file is made on the Payroll and WPS page in the Work menu.',
         ];
+    }
+
+    /**
+     * Whose payroll this person may see, looked up once: their own as plan holder, the holder's
+     * when the holder gave them the payroll task, otherwise none (PayrollAccess).
+     */
+    private function payrollOwner(): ?int
+    {
+        if ($this->payrollLoaded === false) {
+            $this->payrollLoaded = true;
+            $this->payrollOwnerId = app(PayrollAccess::class)->payrollOwnerId($this->userId);
+        }
+
+        return $this->payrollOwnerId;
     }
 
     /** The account's Foodics link, looked up once; null without a known account or a link. */

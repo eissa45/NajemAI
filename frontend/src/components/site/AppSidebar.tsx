@@ -49,6 +49,8 @@ interface Item {
   mode?: string | null;
   /** Shown to @najemai.ae administrators only. */
   admin?: boolean;
+  /** Payroll: shown only to the plan holder, and to a member the holder gave the payroll task. */
+  payroll?: boolean;
   /** Hidden from administrators: the item is a business owner's own tool. */
   owner?: boolean;
 }
@@ -72,7 +74,7 @@ const WORK: Item[] = [
   { href: '/outputs', label: ['صندوق المخرجات', 'Outputs box'], icon: PackageOpen },
   { href: '/invoices/audit', label: ['تدقيق الفواتير', 'Invoice audit'], icon: FileSearch },
   { href: '/daily-closing', label: ['إقفال اليوم', 'Daily closing'], icon: Receipt, owner: true },
-  { href: '/payroll', label: ['الرواتب وحماية الأجور', 'Payroll and WPS'], icon: Wallet, owner: true },
+  { href: '/payroll', label: ['الرواتب وحماية الأجور', 'Payroll and WPS'], icon: Wallet, payroll: true },
   { href: '/performance', label: ['لوحة الأداء', 'Performance'], icon: BarChart3, admin: true },
   { href: '/settings', label: ['إعدادات المنشأة', 'Company settings'], icon: Building2, admin: true },
 ];
@@ -90,19 +92,19 @@ const SECTION_LABEL: Record<Section, string> = { chat: 'Chat', work: 'Work' };
  * automation builder and every other section. The performance dashboard sits in both.
  * Fixed at the start edge on large screens, a drawer on phones.
  */
-export function AppSidebar({ locale, user }: { locale: string; user: SessionUser }) {
+export function AppSidebar({ locale, user, payroll = false }: { locale: string; user: SessionUser; payroll?: boolean }) {
   return (
-    <Suspense fallback={<SidebarView locale={locale} user={user} mode={null} />}>
-      <WithMode locale={locale} user={user} />
+    <Suspense fallback={<SidebarView locale={locale} user={user} payroll={payroll} mode={null} />}>
+      <WithMode locale={locale} user={user} payroll={payroll} />
     </Suspense>
   );
 }
 
-function WithMode({ locale, user }: { locale: string; user: SessionUser }) {
-  return <SidebarView locale={locale} user={user} mode={useSearchParams().get('mode')} />;
+function WithMode({ locale, user, payroll }: { locale: string; user: SessionUser; payroll: boolean }) {
+  return <SidebarView locale={locale} user={user} payroll={payroll} mode={useSearchParams().get('mode')} />;
 }
 
-function SidebarView({ locale, user, mode }: { locale: string; user: SessionUser; mode: string | null }) {
+function SidebarView({ locale, user, payroll, mode }: { locale: string; user: SessionUser; payroll: boolean; mode: string | null }) {
   const pathname = usePathname();
   const inChat = pathname.startsWith(`/${locale}/chat`);
   const [section, setSection] = useState<Section>(inChat ? 'chat' : 'work');
@@ -130,7 +132,7 @@ function SidebarView({ locale, user, mode }: { locale: string; user: SessionUser
     return mode === item.mode;
   };
 
-  const allowed = (item: Item) => (!item.admin || user.role === 'admin') && (!item.owner || user.role !== 'admin');
+  const allowed = (item: Item) => (!item.admin || user.role === 'admin') && (!item.owner || user.role !== 'admin') && (!item.payroll || payroll);
   const items = (section === 'chat' ? CHAT : WORK).filter(allowed);
   const accountItems = ACCOUNT.filter(allowed);
 
