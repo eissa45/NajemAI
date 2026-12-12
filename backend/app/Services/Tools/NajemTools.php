@@ -7,6 +7,7 @@ use App\Models\PayrollEmployee;
 use App\Models\PurchaseInvoice;
 use App\Models\User;
 use App\Services\DailyClosings;
+use App\Services\FoodCost;
 use App\Services\FoodicsPos;
 use App\Services\GovSources\UaeSources;
 use App\Services\Payroll\PayrollAccess;
@@ -29,7 +30,7 @@ use Throwable;
 final class NajemTools
 {
     /** The line every system prompt carries when the tools are offered. */
-    public const PROMPT_AR = 'لديك أدوات حسابية دقيقة (ضريبة القيمة المضافة، مكافأة نهاية الخدمة، ضريبة الشركات، زيادة الإيجار في دبي، رسوم نقل الملكية، المواعيد، صيغة الرقم الضريبي، وملخص فواتير المنشأة، وملخص المبيعات من Foodics أو من إقفال اليوم، وتسجيل إقفال اليوم، وملخص إقرار ضريبة القيمة المضافة، وملخص الرواتب). استدعِ الأداة لأي رقم من هذا النوع ولا تحسبه بنفسك، وانقل الأرقام كما أعادتها الأداة. لا تملأ خانة اختيارية بقيمة لم يذكرها المستخدم (تاريخ، إيراد، مدة): اتركها، وإن احتاجها الجواب فاسأله عنها.';
+    public const PROMPT_AR = 'لديك أدوات حسابية دقيقة (ضريبة القيمة المضافة، مكافأة نهاية الخدمة، ضريبة الشركات، زيادة الإيجار في دبي، رسوم نقل الملكية، المواعيد، صيغة الرقم الضريبي، وملخص فواتير المنشأة، وملخص المبيعات من Foodics أو من إقفال اليوم، وتسجيل إقفال اليوم، وتكلفة الطعام، وملخص إقرار ضريبة القيمة المضافة، وملخص الرواتب). استدعِ الأداة لأي رقم من هذا النوع ولا تحسبه بنفسك، وانقل الأرقام كما أعادتها الأداة. لا تملأ خانة اختيارية بقيمة لم يذكرها المستخدم (تاريخ، إيراد، مدة): اتركها، وإن احتاجها الجواب فاسأله عنها.';
 
     /** Model rounds that may ask for tools before the answer is required. */
     public const MAX_ROUNDS = 4;
@@ -259,6 +260,14 @@ final class NajemTools
             }
             if ($this->foodics() !== null || $this->closings()) {
                 $tools[] = [
+                    'name' => 'my_food_cost',
+                    'description' => 'Food cost of this organisation between two dates: posted purchases before VAT (less the suppliers the owner left out, such as rent) as a percentage of sales before VAT, for the whole account and per branch, with purchases not tied to a branch. Use it for questions about food cost, cost of goods, purchase-to-sales ratio or which branch costs most.',
+                    'parameters' => ['type' => 'object', 'properties' => [
+                        'from' => $date('First day'),
+                        'to' => $date('Last day'),
+                    ], 'required' => ['from', 'to']],
+                ];
+                $tools[] = [
                     'name' => 'my_sales_summary',
                     'description' => 'Sales of this organisation between two business dates, from its Foodics point of sale when linked, else from the days entered as daily closings: orders, sales before VAT, output VAT and total, and the days with no figures. Use it for questions about the organisation\'s own sales, revenue or output VAT, and with my_purchase_invoices for a VAT return.',
                     'parameters' => ['type' => 'object', 'properties' => [
@@ -321,6 +330,7 @@ final class NajemTools
                 'date_add_days' => $this->addDays($input),
                 'my_purchase_invoices' => $this->userId !== null ? $this->invoices($input) : ['error' => 'unknown tool'],
                 'my_sales_summary' => $this->foodics() !== null || $this->closings() ? $this->sales($input) : ['error' => 'unknown tool'],
+                'my_food_cost' => $this->foodics() !== null || $this->closings() ? $this->foodCost($input) : ['error' => 'unknown tool'],
                 'record_daily_closing' => $this->userId !== null && $this->foodics() === null ? $this->recordClosing($input) : ['error' => 'unknown tool'],
                 'my_payroll_summary' => $this->payrollOwner() !== null ? $this->payroll() : ['error' => 'unknown tool'],
                 'vat_return_summary' => $this->userId !== null && ! $this->cashier() ? $this->vatReturn($input) : ['error' => 'unknown tool'],
@@ -383,6 +393,7 @@ final class NajemTools
         'date_add_days' => ['حاسبة المواعيد', 'Deadline calculator'],
         'my_purchase_invoices' => ['ملخص فواتير المنشأة', 'Your purchase invoices'],
         'my_sales_summary' => ['ملخص المبيعات', 'Sales summary'],
+        'my_food_cost' => ['تكلفة الطعام', 'Food cost'],
         'record_daily_closing' => ['تسجيل إقفال اليوم', 'Daily closing saved'],
         'my_payroll_summary' => ['ملخص الرواتب', 'Payroll summary'],
         'vat_return_summary' => ['ملخص إقرار ضريبة القيمة المضافة', 'VAT return summary'],
@@ -720,6 +731,49 @@ final class NajemTools
             'vat_aed' => $this->aed($row->vat_fils),
             'orders' => $row->orders,
             'note' => isset($figures['vat']) ? 'Saved as stated.' : 'VAT was taken as 5% inside the total: say so, and that zero-rated or exempt sales would lower it.',
+        ];
+    }
+
+    /** Purchases as a share of sales for a period, for the account and per branch. */
+    private function foodCost(array $in): array
+    {
+        foreach (['from', 'to'] as $key) {
+            if (blank($in[$key] ?? null)) {
+                throw new ToolInputError("$key is needed; ask the person for the period");
+            }
+        }
+        $from = $this->date((string) $in['from'], 'from');
+        $to = $this->date((string) $in['to'], 'to');
+        if ($to->lt($from) || $from->diffInDays($to) > 366) {
+            throw new ToolInputError('the period must run forward and be at most a year; ask the person for it');
+        }
+        $r = app(FoodCost::class)->compute(User::query()->findOrFail($this->userId), $from, $to, $this->today());
+        $notes = ['Food cost = posted purchases before VAT / sales before VAT. Suppliers the owner left out (such as rent or utilities) are not counted; they are set on the daily closing page.'];
+        if ($r['percent'] === null) {
+            $notes[] = 'There are no sales in the period, so no percentage: say so.';
+        }
+        if ($r['missing_sales_days'] > 0) {
+            $notes[] = $r['missing_sales_days'].' sales day(s) are missing, which makes the percentage look higher than it is: say so.';
+        }
+        if ($r['unassigned_cogs_fils'] > 0) {
+            $notes[] = 'Some purchases are not tied to a branch: they count in the total but in no branch; the owner can set their branch on the daily closing page.';
+        }
+
+        return [
+            'from' => $r['from'],
+            'to' => $r['to'],
+            'sales_before_vat_aed' => $this->aed($r['sales_fils']),
+            'purchases_before_vat_aed' => $this->aed($r['cogs_fils']),
+            'food_cost_percent' => $r['percent'],
+            'by_branch' => array_map(fn (array $b) => [
+                'branch' => $b['name'],
+                'sales_before_vat_aed' => $this->aed($b['sales_fils']),
+                'purchases_before_vat_aed' => $this->aed($b['cogs_fils']),
+                'food_cost_percent' => $b['percent'],
+            ], $r['branches']),
+            'purchases_without_branch_aed' => $this->aed($r['unassigned_cogs_fils']),
+            'left_out_suppliers_aed' => $this->aed($r['excluded_fils']),
+            'note' => implode(' ', $notes),
         ];
     }
 

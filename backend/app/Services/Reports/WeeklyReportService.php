@@ -7,6 +7,7 @@ use App\Models\PurchaseInvoice;
 use App\Models\User;
 use App\Models\WeeklyReport;
 use App\Services\DailyClosings;
+use App\Services\FoodCost;
 use App\Services\FoodicsPos;
 use App\Services\PlanLimits;
 use Carbon\CarbonImmutable;
@@ -31,6 +32,7 @@ class WeeklyReportService
         private readonly PlanLimits $limits,
         private readonly FoodicsPos $foodics,
         private readonly DailyClosings $closings,
+        private readonly FoodCost $food,
     ) {}
 
     /** Monday of the week before the one $now falls in, in UAE time. */
@@ -132,6 +134,8 @@ class WeeklyReportService
             ],
             'suppliers' => $suppliers,
             'pending' => ['count' => (int) ($pending->count ?? 0), 'total_fils' => $this->fils($pending->total ?? 0)],
+            'food_cost' => $sales === null ? null : $this->food->compute($user, $from, $to, $today),
+            'previous_food_cost' => $sales === null ? null : $this->food->compute($user, $from->subWeek(), $to->subWeek(), $today),
         ];
     }
 
@@ -197,6 +201,33 @@ class WeeklyReportService
             }
         }
 
+        $food = $data['food_cost'] ?? null;
+        if ($food !== null && $food['percent'] !== null) {
+            $before = $data['previous_food_cost']['percent'] ?? null;
+            $lines[] = '';
+            $lines[] = '## تكلفة الطعام';
+            $lines[] = 'المشتريات قبل الضريبة نسبةً إلى المبيعات قبل الضريبة، بعد استبعاد الموردين الذين أخرجتهم (كالإيجار).';
+            $lines[] = '';
+            $lines[] = '| '.(count($food['branches']) > 0 ? 'الفرع' : 'البند').' | المشتريات | المبيعات | النسبة |';
+            $lines[] = '| --- | --- | --- | --- |';
+            foreach ($food['branches'] as $branch) {
+                $lines[] = '| '.str_replace('|', '/', $branch['name']).' | '.$this->aed($branch['cogs_fils']).' | '.$this->aed($branch['sales_fils']).' | '.$this->pct($branch['percent']).' |';
+            }
+            if ($food['unassigned_cogs_fils'] > 0) {
+                $lines[] = '| مشتريات بلا فرع | '.$this->aed($food['unassigned_cogs_fils']).' | — | — |';
+            }
+            $lines[] = '| **الإجمالي** | '.$this->aed($food['cogs_fils']).' | '.$this->aed($food['sales_fils']).' | **'.$this->pct($food['percent']).'** |';
+            if ($before !== null) {
+                $diff = round($food['percent'] - $before, 1);
+                $lines[] = '';
+                $lines[] = 'الأسبوع السابق: '.$this->pct($before).' ('.($diff > 0 ? 'ارتفعت ' : ($diff < 0 ? 'انخفضت ' : 'بلا تغيير')).($diff != 0 ? number_format(abs($diff), 1).' نقطة' : '').').';
+            }
+            if ($food['missing_sales_days'] > 0) {
+                $lines[] = '';
+                $lines[] = 'أيام المبيعات الناقصة تجعل النسبة أعلى من حقيقتها.';
+            }
+        }
+
         if ($sales !== null) {
             $net = $sales['vat_fils'] - $p['vat_fils'];
             $lines[] = '';
@@ -228,6 +259,11 @@ class WeeklyReportService
         $percent = ($now - $before) * 100 / $before;
 
         return ($percent >= 0 ? '+' : '−').number_format(abs($percent), 1).'%';
+    }
+
+    private function pct(?float $percent): string
+    {
+        return $percent === null ? '—' : number_format($percent, 1).'%';
     }
 
     private function aed(int $fils): string

@@ -21,7 +21,7 @@ const aed = (value: number) => value.toLocaleString('en-US', { minimumFractionDi
  * Account → «إقفال اليوم»: the day's sales from the till's end-of-day report, entered by hand when
  * no point of sale is linked. They feed the weekly report and the VAT draft like Foodics days do.
  */
-export function DailyClosing({ refresh = 0 }: { refresh?: number }) {
+export function DailyClosing({ refresh = 0, onChange }: { refresh?: number; onChange?: () => void }) {
   const t = useT();
   const locale = useLocale();
   const photo = useRef<HTMLInputElement>(null);
@@ -75,6 +75,7 @@ export function DailyClosing({ refresh = 0 }: { refresh?: number }) {
       setState(next);
       setValues({ total: '', vat: '', orders: '', cash: '', card: '' });
       setRead(new Set());
+      onChange?.();
       const where = branch ? ` — ${branchName(branch)}` : '';
       setNote({ ok: true, text: t(`حُفظ إقفال يوم ${date}${where}.`, `Closing for ${date}${where} saved.`) });
     } catch (failure) {
@@ -172,6 +173,7 @@ export function DailyClosing({ refresh = 0 }: { refresh?: number }) {
     setNote(null);
     try {
       setState(await call<State>(`/api/account/closings/${day.date}${day.branch_id ? `?branch_id=${day.branch_id}` : ''}`, 'DELETE'));
+      onChange?.();
       const where = day.branch ? ` — ${day.branch}` : '';
       setNote({ ok: true, text: t(`حُذف إقفال يوم ${day.date}${where}.`, `Closing for ${day.date}${where} removed.`) });
     } catch (failure) {
