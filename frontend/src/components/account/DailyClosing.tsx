@@ -1,10 +1,11 @@
 'use client';
 
-import { FormEvent, useEffect, useState } from 'react';
-import { BellRing, Loader2, Receipt, Trash2 } from 'lucide-react';
+import { ChangeEvent, FormEvent, useEffect, useRef, useState } from 'react';
+import { BellRing, Camera, Loader2, Receipt, Trash2 } from 'lucide-react';
 import { NeuroButton, NeuroCard, NeuroInput, NeuroPill } from '@/components/neuromorphic/NeuroPrimitives';
 import { call, messageOf } from '@/lib/api/call';
-import { useT } from '@/lib/useT';
+import { readZReport } from '@/lib/closings/zReport';
+import { useLocale, useT } from '@/lib/useT';
 
 type Day = { date: string; branch_id: number; branch: string | null; orders: number | null; net: number; vat: number; total: number; cash: number | null; card: number | null; note: string | null };
 type Branch = { id: number; name: string };
@@ -22,6 +23,10 @@ const aed = (value: number) => value.toLocaleString('en-US', { minimumFractionDi
  */
 export function DailyClosing({ refresh = 0 }: { refresh?: number }) {
   const t = useT();
+  const locale = useLocale();
+  const photo = useRef<HTMLInputElement>(null);
+  const [read, setRead] = useState<Set<Field>>(new Set());
+  const [reading, setReading] = useState<string | null>(null);
   const [state, setState] = useState<State | null>(null);
   const [date, setDate] = useState('');
   const [branch, setBranch] = useState<number>(0);
@@ -62,11 +67,77 @@ export function DailyClosing({ refresh = 0 }: { refresh?: number }) {
       const next = await call<State>('/api/account/closings', 'PUT', body);
       setState(next);
       setValues({ total: '', vat: '', orders: '', cash: '', card: '' });
+      setRead(new Set());
       const where = branch ? ` — ${branchName(branch)}` : '';
       setNote({ ok: true, text: t(`حُفظ إقفال يوم ${date}${where}.`, `Closing for ${date}${where} saved.`) });
     } catch (failure) {
       setNote({ ok: false, text: messageOf(failure) });
     } finally {
+      setBusy(null);
+    }
+  }
+
+  /**
+   * A photo or PDF of the till's end-of-day report, read in this browser (a PDF's text through the
+   * in-memory reader, a photo by optical recognition). The figures fill the form to be checked and
+   * saved; the photo is not uploaded or kept.
+   */
+  async function readPhoto(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file || !state) return;
+    setBusy('photo');
+    setNote(null);
+    setRead(new Set());
+    try {
+      const pdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+      let text = '';
+      let scanned = !pdf;
+      if (pdf) {
+        const form = new FormData();
+        form.append('file', file);
+        const response = await fetch('/api/invoices/read', { method: 'POST', body: form });
+        const body = await response.json().catch(() => null);
+        if (!response.ok || !body) throw new Error(typeof body?.error === 'string' ? body.error : t('تعذرت قراءة الملف.', 'Could not read the file.'));
+        text = body.text;
+        scanned = Boolean(body.scanned);
+      }
+      if (scanned) {
+        setReading(t('تحميل محرك التعرّف الضوئي', 'Loading the OCR engine'));
+        const { ocrImage, ocrPdf } = await import('@/lib/invoices/ocr');
+        const progress = (p: { label: string; percent: number }) => setReading(`${p.label} ${p.percent}%`);
+        text = pdf ? (await ocrPdf(file, progress, locale, 2)).text : await ocrImage(file, progress, locale);
+      }
+      const report = readZReport(text);
+      if (report.total === undefined) {
+        setNote({ ok: false, text: t('لم يجد نجم إجمالي المبيعات في الصورة. جرّب صورة أوضح للتقرير كاملاً، أو أدخل الأرقام يدوياً.', 'Najem found no sales total in the image. Try a sharper photo of the whole report, or enter the figures by hand.') });
+        return;
+      }
+      const filled = new Set<Field>();
+      const next: Record<Field, string> = { total: '', vat: '', orders: '', cash: '', card: '' };
+      for (const field of FIELDS) {
+        const value = report[field];
+        if (value !== undefined) {
+          next[field] = field === 'orders' ? String(value) : value.toFixed(2);
+          filled.add(field);
+        }
+      }
+      setValues(next);
+      setRead(filled);
+      const dated = report.date && report.date <= state.today ? report.date : null;
+      if (dated) setDate(dated);
+      const warnings = report.warnings.map(([ar, en]) => t(ar, en)).join(' ');
+      setNote({
+        ok: report.warnings.length === 0,
+        text: t(
+          `قرأ نجم ${filled.size} ${filled.size === 1 ? 'رقماً' : 'أرقام'} من التقرير${dated ? ` ليوم ${dated}` : ''}. راجعها مع الورقة ثم اضغط «احفظ إقفال اليوم».`,
+          `Najem read ${filled.size} figure${filled.size === 1 ? '' : 's'} from the report${dated ? ` for ${dated}` : ''}. Check them against the paper, then press “Save the closing”.`,
+        ) + (warnings ? ` ${warnings}` : ''),
+      });
+    } catch (failure) {
+      setNote({ ok: false, text: messageOf(failure) });
+    } finally {
+      setReading(null);
       setBusy(null);
     }
   }
@@ -122,6 +193,21 @@ export function DailyClosing({ refresh = 0 }: { refresh?: number }) {
       </div>
 
       {state && (
+        <div className="flex flex-wrap items-center gap-2">
+          <input ref={photo} type="file" accept="image/*,.pdf" className="hidden" onChange={readPhoto} />
+          <NeuroButton onClick={() => photo.current?.click()} disabled={busy !== null}>
+            {busy === 'photo' ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Camera className="h-4 w-4" aria-hidden />}
+            {t('اقرأ صورة تقرير نهاية اليوم', 'Read a photo of the end-of-day report')}
+          </NeuroButton>
+          <span id="zreport-read" className="text-xs text-mist">
+            {reading ?? (read.size > 0
+              ? t('الحقول المحاطة قرأها نجم من الصورة.', 'Outlined fields were read from the photo.')
+              : t('تُقرأ الصورة على جهازك ولا تُرفع.', 'The photo is read on your device and not uploaded.'))}
+          </span>
+        </div>
+      )}
+
+      {state && (
         <form onSubmit={save} className="grid gap-3 sm:grid-cols-3">
           {state.branches.length > 0 && (
             <label className="flex flex-col gap-1 text-sm">
@@ -148,8 +234,16 @@ export function DailyClosing({ refresh = 0 }: { refresh?: number }) {
                 dir="ltr"
                 required={field === 'total'}
                 value={values[field]}
-                onChange={event => setValues(current => ({ ...current, [field]: event.target.value }))}
-                className="text-start"
+                onChange={event => {
+                  setValues(current => ({ ...current, [field]: event.target.value }));
+                  setRead(current => {
+                    const next = new Set(current);
+                    next.delete(field);
+                    return next;
+                  });
+                }}
+                className={read.has(field) ? 'text-start ring-1 ring-accent/60' : 'text-start'}
+                aria-describedby={read.has(field) ? 'zreport-read' : undefined}
               />
             </label>
           ))}

@@ -738,3 +738,36 @@ test('payroll is shown only to the plan holder and members given the payroll tas
   assert.match(grant, /typeof body\.payroll !== 'boolean'/);
   assert.match(read('components', 'account', 'TeamMembers.tsx'), /role="switch"[\s\S]*payroll: on/, 'the holder toggles the task per user');
 });
+
+test('a Z report photo fills the daily closing form: totals, VAT, orders, cash and cards', () => {
+  const { readZReport } = load('lib/closings/zReport.ts');
+  const english = plain(readZReport([
+    'LALOCA CAFE', 'Z REPORT', 'Date: 11/12/2026 23:41', 'Gross Sales 4,520.00', 'Discounts 120.00',
+    'Net Sales (excl. VAT) 4,190.48', 'VAT 5% 209.52', 'Total incl. VAT 4,400.00', 'Refunds 35.00',
+    'No. of Orders 132', 'Cash 1,250.00', 'Visa 2,100.00', 'Mastercard 1,050.00', 'Opening float 500.00',
+  ].join('\n')));
+  assert.deepEqual(english, {
+    found: ['total', 'net', 'vat', 'orders', 'cash', 'card'], warnings: [], date: '2026-12-11',
+    total: 4400, net: 4190.48, vat: 209.52, orders: 132, cash: 1250, card: 3150,
+  });
+
+  // Arabic, with Arabic-Indic digits and separators.
+  const arabic = plain(readZReport('تقرير نهاية اليوم\nالتاريخ ٢٠٢٦/١٢/١١\nصافي المبيعات ٣٬٨٠٠٫٠٠\nضريبة القيمة المضافة ١٩٠٫٠٠\nالإجمالي شامل الضريبة ٣٬٩٩٠٫٠٠\nعدد الطلبات ٩٨\nنقداً ١٬٠٠٠٫٠٠\nالبطاقات ٢٬٩٩٠٫٠٠'));
+  assert.equal(arabic.total, 3990);
+  assert.equal(arabic.vat, 190);
+  assert.equal(arabic.orders, 98);
+  assert.equal(arabic.card, 2990);
+
+  // "Tax 47.50" is VAT, not a multiplier; the total is net plus VAT when none is printed.
+  const short = plain(readZReport('Sub Total 950.00\nTax 47.50\nTransactions 31'));
+  assert.deepEqual([short.total, short.net, short.vat, short.orders], [997.5, 950, 47.5, 31]);
+
+  // Only the amount before VAT: 5% is added and the person is told.
+  const netOnly = plain(readZReport('Net Sales 1,000.00'));
+  assert.equal(netOnly.total, 1050);
+  assert.equal(netOnly.warnings.length, 1);
+
+  // Figures that do not add up are flagged, and a report with no sales total yields none.
+  assert.equal(plain(readZReport('Net Sales 1,000.00\nVAT 50.00\nTotal incl VAT 1,100.00')).warnings.length, 1);
+  assert.equal(plain(readZReport('Refunds 20.00\nDiscount 15.00\nOpening float 500')).total, undefined);
+});
