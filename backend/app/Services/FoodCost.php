@@ -118,6 +118,12 @@ class FoodCost
             ];
         }
         usort($rows, fn ($a, $b) => $a['branch_id'] <=> $b['branch_id']);
+        $target = $this->targetFor($account);
+        $over = fn (?float $percent) => $target !== null && $percent !== null && $percent > $target;
+        foreach ($rows as &$row) {
+            $row['over'] = $over($row['percent']);
+        }
+        unset($row);
         uasort($suppliers, fn ($a, $b) => $b['net_fils'] <=> $a['net_fils']);
 
         return [
@@ -127,6 +133,8 @@ class FoodCost
             'sales_fils' => $sales['total'],
             'cogs_fils' => $cogs,
             'percent' => self::percent($cogs, $sales['total']),
+            'target' => $target,
+            'over' => $over(self::percent($cogs, $sales['total'])),
             'missing_sales_days' => $sales['missing_days'],
             'branches' => $branches->isEmpty() ? [] : $rows,
             'unassigned_cogs_fils' => $branches->isEmpty() ? 0 : $unassigned,
@@ -134,6 +142,32 @@ class FoodCost
             'suppliers' => array_slice(array_values($suppliers), 0, self::LIST_LIMIT),
             'invoices_without_branch' => $noBranch,
         ];
+    }
+
+    /** The account's food cost target in percent, or null when none is set. */
+    public function target(User $user): ?float
+    {
+        return $this->targetFor($this->closings->accountOf($user));
+    }
+
+    /** Sets the target (holder only); null removes it, and with it the weekly alert. */
+    public function setTarget(User $user, ?float $percent): void
+    {
+        $this->assertHolder($user);
+        if ($percent !== null && ($percent <= 0 || $percent > 100)) {
+            throw new InvalidArgumentException('الهدف نسبة بين 1 و100.');
+        }
+        DB::table('food_cost_settings')->updateOrInsert(
+            ['account_id' => $this->closings->accountOf($user)],
+            ['target_percent' => $percent === null ? null : round($percent, 1), 'updated_at' => now(), 'created_at' => now()],
+        );
+    }
+
+    private function targetFor(int $account): ?float
+    {
+        $value = DB::table('food_cost_settings')->where('account_id', $account)->value('target_percent');
+
+        return $value === null ? null : (float) $value;
     }
 
     /** Counts a supplier's invoices in the food cost, or leaves them out (holder only). */

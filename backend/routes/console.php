@@ -45,3 +45,12 @@ Artisan::command('najem:closing-reminders', function () {
     );
 })->purpose('Queue the morning reminder for everyone whose yesterday has no daily closing');
 Schedule::command('najem:closing-reminders')->dailyAt('07:00')->timezone('UTC')->withoutOverlapping(30);
+
+// Food cost alert: every Monday at 09:30 UAE time (05:30 UTC), for last week, to owners who set a target.
+Artisan::command('najem:food-cost-alerts', function () {
+    $week = \App\Services\FoodCostAlerts::lastWeek()->toDateString();
+    \Illuminate\Support\Facades\DB::table('food_cost_settings')->whereNotNull('target_percent')->pluck('account_id')->each(
+        fn ($id) => \App\Jobs\SendFoodCostAlert::dispatch((int) $id, $week)
+    );
+})->purpose('Queue the Monday food cost alert for every account with a target');
+Schedule::command('najem:food-cost-alerts')->weeklyOn(1, '05:30')->timezone('UTC')->withoutOverlapping(60);

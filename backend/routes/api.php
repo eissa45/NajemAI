@@ -162,6 +162,7 @@ Route::prefix('v1')
         Route::put('account/closings', [DailyClosingController::class, 'store'])->name('closings.store');
         // Food cost: purchases as a share of sales, per branch; which suppliers count and invoice branches.
         Route::get('account/food-cost', [FoodCostController::class, 'show'])->name('food-cost.show');
+        Route::put('account/food-cost/target', [FoodCostController::class, 'target'])->name('food-cost.target');
         Route::put('account/food-cost/supplier', [FoodCostController::class, 'supplier'])->name('food-cost.supplier');
         Route::put('account/food-cost/invoices/{reference}/branch', [FoodCostController::class, 'invoiceBranch'])->where('reference', 'NJM-\\d{8}-\\d{6}')->name('food-cost.invoice-branch');
         // Branches and their cashiers; the plan holder changes them.

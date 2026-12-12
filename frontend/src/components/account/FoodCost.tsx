@@ -1,16 +1,16 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { Loader2, PieChart } from 'lucide-react';
-import { NeuroButton, NeuroCard } from '@/components/neuromorphic/NeuroPrimitives';
+import { NeuroButton, NeuroCard, NeuroInput } from '@/components/neuromorphic/NeuroPrimitives';
 import { call, messageOf } from '@/lib/api/call';
 import { useT } from '@/lib/useT';
 
-type Row = { branch_id: number; name: string; sales: number; cogs: number; percent: number | null };
+type Row = { branch_id: number; name: string; sales: number; cogs: number; percent: number | null; over: boolean };
 type Supplier = { name: string; net: number; invoices: number; counted: boolean };
 type Invoice = { reference: string; supplier: string; date: string | null; net: number };
 type State = {
-  from: string; to: string; sales_source: string | null; sales: number; cogs: number; percent: number | null;
+  from: string; to: string; sales_source: string | null; sales: number; cogs: number; percent: number | null; target: number | null; over: boolean;
   missing_sales_days: number; branches: Row[]; unassigned_cogs: number; excluded: number;
   suppliers: Supplier[]; invoices_without_branch: Invoice[]; is_holder: boolean; branch_options: { id: number; name: string }[];
 };
@@ -48,6 +48,7 @@ export function FoodCost({ refresh = 0 }: { refresh?: number }) {
   const [state, setState] = useState<State | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [note, setNote] = useState<Note>(null);
+  const [target, setTarget] = useState('');
 
   const load = useCallback(async () => {
     const { from, to } = range(period);
@@ -59,6 +60,20 @@ export function FoodCost({ refresh = 0 }: { refresh?: number }) {
   }, [period]);
 
   useEffect(() => { load(); }, [load, refresh]);
+  useEffect(() => { setTarget(state?.target == null ? '' : String(state.target)); }, [state?.target]);
+
+  function saveTarget(event: FormEvent) {
+    event.preventDefault();
+    const raw = target.replace(/[%\s]/g, '');
+    const value = raw === '' ? null : Number(raw);
+    if (value !== null && !(value > 0 && value <= 100)) {
+      setNote({ ok: false, text: t('الهدف نسبة بين 1 و100.', 'The target is a percentage from 1 to 100.') });
+      return;
+    }
+    change('target', () => call('/api/account/food-cost/target', 'PUT', { target: value }),
+      value === null ? t('أُزيل الهدف وأُوقف التنبيه.', 'Target removed; the alert is off.')
+        : t(`حُفظ الهدف ${value}%. يصلك تنبيه كل اثنين إن تجاوزه فرع في الأسبوع الماضي.`, `Target ${value}% saved. You get an alert each Monday if a branch went over it last week.`));
+  }
 
   async function change(key: string, action: () => Promise<unknown>, done: string) {
     setBusy(key);
@@ -107,7 +122,8 @@ export function FoodCost({ refresh = 0 }: { refresh?: number }) {
           <div className="grid gap-3 sm:grid-cols-3">
             <div className="rounded-xl border border-white/10 p-3">
               <div className="text-xs text-mist">{t('تكلفة الطعام', 'Food cost')}</div>
-              <div className="mt-1 text-2xl font-semibold tabular-nums">{pct(state.percent)}</div>
+              <div className={`mt-1 text-2xl font-semibold tabular-nums ${state.over ? 'text-red-300' : ''}`}>{pct(state.percent)}</div>
+              {state.target !== null && <div className="text-xs text-mist">{t(`الهدف ${pct(state.target)}`, `Target ${pct(state.target)}`)}</div>}
             </div>
             <div className="rounded-xl border border-white/10 p-3">
               <div className="text-xs text-mist">{t('المشتريات قبل الضريبة', 'Purchases before VAT')}</div>
@@ -118,6 +134,20 @@ export function FoodCost({ refresh = 0 }: { refresh?: number }) {
               <div className="mt-1 text-lg tabular-nums">{aed(state.sales)}</div>
             </div>
           </div>
+
+          {state.is_holder && (
+            <form onSubmit={saveTarget} className="flex flex-wrap items-end gap-2">
+              <label className="flex flex-col gap-1 text-sm">
+                {t('الهدف (%)', 'Target (%)')}
+                <NeuroInput inputMode="decimal" dir="ltr" value={target} onChange={event => setTarget(event.target.value)} placeholder="32" className="w-28 text-start" />
+              </label>
+              <NeuroButton type="submit" disabled={busy !== null}>
+                {busy === 'target' && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
+                {t('احفظ الهدف', 'Save target')}
+              </NeuroButton>
+              <span className="text-xs text-mist">{t('يصلك تنبيه كل اثنين إن تجاوزه فرع. اتركه فارغاً لإيقاف التنبيه.', 'An alert each Monday if a branch goes over. Leave empty to turn it off.')}</span>
+            </form>
+          )}
 
           {state.missing_sales_days > 0 && (
             <p className="text-xs text-mist">{t(`${state.missing_sales_days} يوم مبيعات ناقص في هذه الفترة، فالنسبة أعلى من حقيقتها.`, `${state.missing_sales_days} sales days are missing, so the share reads higher than it is.`)}</p>
@@ -140,7 +170,7 @@ export function FoodCost({ refresh = 0 }: { refresh?: number }) {
                       <td className="max-w-[12rem] truncate py-2">{row.name}</td>
                       <td className="py-2 tabular-nums">{aed(row.cogs)}</td>
                       <td className="py-2 tabular-nums">{aed(row.sales)}</td>
-                      <td className="py-2 font-medium tabular-nums">{pct(row.percent)}</td>
+                      <td className={`py-2 font-medium tabular-nums ${row.over ? 'text-red-300' : ''}`}>{pct(row.percent)}{row.over ? t(' فوق الهدف', ' over target') : ''}</td>
                     </tr>
                   ))}
                   {state.unassigned_cogs > 0 && (

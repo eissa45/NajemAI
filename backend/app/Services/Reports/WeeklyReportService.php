@@ -211,12 +211,16 @@ class WeeklyReportService
             $lines[] = '| '.(count($food['branches']) > 0 ? 'الفرع' : 'البند').' | المشتريات | المبيعات | النسبة |';
             $lines[] = '| --- | --- | --- | --- |';
             foreach ($food['branches'] as $branch) {
-                $lines[] = '| '.str_replace('|', '/', $branch['name']).' | '.$this->aed($branch['cogs_fils']).' | '.$this->aed($branch['sales_fils']).' | '.$this->pct($branch['percent']).' |';
+                $lines[] = '| '.str_replace('|', '/', $branch['name']).' | '.$this->aed($branch['cogs_fils']).' | '.$this->aed($branch['sales_fils']).' | '.$this->pct($branch['percent']).($branch['over'] ? ' ⚠ فوق الهدف' : '').' |';
             }
             if ($food['unassigned_cogs_fils'] > 0) {
                 $lines[] = '| مشتريات بلا فرع | '.$this->aed($food['unassigned_cogs_fils']).' | — | — |';
             }
             $lines[] = '| **الإجمالي** | '.$this->aed($food['cogs_fils']).' | '.$this->aed($food['sales_fils']).' | **'.$this->pct($food['percent']).'** |';
+            if ($food['target'] !== null) {
+                $lines[] = '';
+                $lines[] = 'الهدف: '.$this->pct($food['target']).($food['over'] ? ' — **الإجمالي فوق الهدف.**' : '.');
+            }
             if ($before !== null) {
                 $diff = round($food['percent'] - $before, 1);
                 $lines[] = '';

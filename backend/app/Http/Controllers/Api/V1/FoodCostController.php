@@ -38,6 +38,15 @@ class FoodCostController extends Controller
         ]);
     }
 
+    /** Sets the food cost target in percent, or removes it with null (holder only). */
+    public function target(Request $request): JsonResponse
+    {
+        $user = $this->person($request);
+        $data = $request->validate(['target' => ['present', 'nullable', 'numeric']]);
+
+        return $this->attempt(fn () => $this->food->setTarget($user, $data['target'] === null ? null : (float) $data['target']));
+    }
+
     public function supplier(Request $request): JsonResponse
     {
         $user = $this->person($request);
@@ -84,8 +93,10 @@ class FoodCostController extends Controller
             'sales' => $aed($r['sales_fils']),
             'cogs' => $aed($r['cogs_fils']),
             'percent' => $r['percent'],
+            'target' => $r['target'],
+            'over' => $r['over'],
             'missing_sales_days' => $r['missing_sales_days'],
-            'branches' => array_map(fn ($b) => ['branch_id' => $b['branch_id'], 'name' => $b['name'], 'sales' => $aed($b['sales_fils']), 'cogs' => $aed($b['cogs_fils']), 'percent' => $b['percent']], $r['branches']),
+            'branches' => array_map(fn ($b) => ['branch_id' => $b['branch_id'], 'name' => $b['name'], 'sales' => $aed($b['sales_fils']), 'cogs' => $aed($b['cogs_fils']), 'percent' => $b['percent'], 'over' => $b['over']], $r['branches']),
             'unassigned_cogs' => $aed($r['unassigned_cogs_fils']),
             'excluded' => $aed($r['excluded_fils']),
             'suppliers' => array_map(fn ($s) => ['name' => $s['name'], 'net' => $aed($s['net_fils']), 'invoices' => $s['invoices'], 'counted' => $s['counted']], $r['suppliers']),
