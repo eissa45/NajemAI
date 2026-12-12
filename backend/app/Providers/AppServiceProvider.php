@@ -69,6 +69,8 @@ class AppServiceProvider extends ServiceProvider
         }
         RateLimiter::for('weekly-report-send', fn (Request $request) => Limit::perMinutes(10, 3)
             ->by('weekly-report-send:'.$account($request)));
+        RateLimiter::for('payroll-run', fn (Request $request) => Limit::perMinute(20)
+            ->by('payroll-run:'.$account($request)));
         // Sign-in and sign-up have no account yet: per person's address, and for a sign-in per email too.
         RateLimiter::for('auth', fn (Request $request) => Limit::perMinute(20)->by('auth:'.$client($request)
             .($request->routeIs('api.v1.auth.login') ? ':'.sha1(mb_strtolower(trim((string) $request->input('email')))) : '')));

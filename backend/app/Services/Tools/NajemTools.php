@@ -3,6 +3,7 @@
 namespace App\Services\Tools;
 
 use App\Models\FoodicsConnection;
+use App\Models\PayrollEmployee;
 use App\Models\PurchaseInvoice;
 use App\Models\User;
 use App\Services\FoodicsPos;
@@ -25,7 +26,7 @@ use Throwable;
 final class NajemTools
 {
     /** The line every system prompt carries when the tools are offered. */
-    public const PROMPT_AR = 'لديك أدوات حسابية دقيقة (ضريبة القيمة المضافة، مكافأة نهاية الخدمة، ضريبة الشركات، زيادة الإيجار في دبي، رسوم نقل الملكية، المواعيد، صيغة الرقم الضريبي، وملخص فواتير المنشأة، وملخص مبيعات نقاط البيع Foodics، وملخص إقرار ضريبة القيمة المضافة). استدعِ الأداة لأي رقم من هذا النوع ولا تحسبه بنفسك، وانقل الأرقام كما أعادتها الأداة. لا تملأ خانة اختيارية بقيمة لم يذكرها المستخدم (تاريخ، إيراد، مدة): اتركها، وإن احتاجها الجواب فاسأله عنها.';
+    public const PROMPT_AR = 'لديك أدوات حسابية دقيقة (ضريبة القيمة المضافة، مكافأة نهاية الخدمة، ضريبة الشركات، زيادة الإيجار في دبي، رسوم نقل الملكية، المواعيد، صيغة الرقم الضريبي، وملخص فواتير المنشأة، وملخص مبيعات نقاط البيع Foodics، وملخص إقرار ضريبة القيمة المضافة، وملخص الرواتب). استدعِ الأداة لأي رقم من هذا النوع ولا تحسبه بنفسك، وانقل الأرقام كما أعادتها الأداة. لا تملأ خانة اختيارية بقيمة لم يذكرها المستخدم (تاريخ، إيراد، مدة): اتركها، وإن احتاجها الجواب فاسأله عنها.';
 
     /** Model rounds that may ask for tools before the answer is required. */
     public const MAX_ROUNDS = 4;
@@ -199,6 +200,13 @@ final class NajemTools
                     'output_vat' => $number('Output VAT charged on those sales in AED, only when Foodics is not linked'),
                 ], 'required' => ['from', 'to']],
             ];
+            if (PayrollEmployee::query()->where('user_id', $this->userId)->where('active', true)->exists()) {
+                $tools[] = [
+                    'name' => 'my_payroll_summary',
+                    'description' => 'This organisation\'s payroll as kept in Najem: active employees and their monthly fixed pay (basic and allowances) in total and per employee, before variable pay and unpaid leave. Use it for questions about salaries, the wage bill or WPS. It never gives bank accounts or ID numbers.',
+                    'parameters' => ['type' => 'object', 'properties' => (object) []],
+                ];
+            }
             if ($this->foodics() !== null) {
                 $tools[] = [
                     'name' => 'my_sales_summary',
@@ -263,6 +271,7 @@ final class NajemTools
                 'date_add_days' => $this->addDays($input),
                 'my_purchase_invoices' => $this->userId !== null ? $this->invoices($input) : ['error' => 'unknown tool'],
                 'my_sales_summary' => $this->foodics() !== null ? $this->sales($input) : ['error' => 'unknown tool'],
+                'my_payroll_summary' => $this->userId !== null ? $this->payroll() : ['error' => 'unknown tool'],
                 'vat_return_summary' => $this->userId !== null ? $this->vatReturn($input) : ['error' => 'unknown tool'],
                 'uae_gov_directory' => $this->gov ? ['sources' => app(UaeSources::class)->relevant((string) ($input['question'] ?? ''))] : ['error' => 'unknown tool'],
                 'uae_gov_source' => $this->gov ? $this->govPage((string) ($input['url'] ?? '')) : ['error' => 'unknown tool'],
@@ -323,6 +332,7 @@ final class NajemTools
         'date_add_days' => ['حاسبة المواعيد', 'Deadline calculator'],
         'my_purchase_invoices' => ['ملخص فواتير المنشأة', 'Your purchase invoices'],
         'my_sales_summary' => ['ملخص مبيعات Foodics', 'Foodics sales summary'],
+        'my_payroll_summary' => ['ملخص الرواتب', 'Payroll summary'],
         'vat_return_summary' => ['ملخص إقرار ضريبة القيمة المضافة', 'VAT return summary'],
         'uae_gov_directory' => ['دليل الجهات الحكومية الرسمية', 'Official UAE entities'],
         'uae_gov_source' => ['قراءة مصدر حكومي رسمي', 'Official UAE source'],
@@ -536,6 +546,29 @@ final class NajemTools
             'to' => $to->toDateString(),
             'by_status' => $by,
             'note' => 'posted invoices are in the books; pending_approval ones await management; recoverable input VAT is from posted ones.',
+        ];
+    }
+
+    /** Monthly fixed pay of the account's active employees; names and amounts only, never accounts or IDs. */
+    private function payroll(): array
+    {
+        $employees = PayrollEmployee::query()->where('user_id', $this->userId)->where('active', true)->orderBy('name')->get();
+        if ($employees->isEmpty()) {
+            return ['error' => 'no employees yet; tell the person to add them under Settings, Payroll'];
+        }
+        $basic = (int) $employees->sum('basic_fils');
+        $allowances = (int) $employees->sum('allowances_fils');
+
+        return [
+            'active_employees' => $employees->count(),
+            'basic_total_aed' => $this->aed($basic),
+            'allowances_total_aed' => $this->aed($allowances),
+            'monthly_fixed_total_aed' => $this->aed($basic + $allowances),
+            'employees' => $employees->take(50)->map(fn (PayrollEmployee $e) => [
+                'name' => $e->name,
+                'monthly_fixed_aed' => $this->aed($e->basic_fils + $e->allowances_fils),
+            ])->all(),
+            'note' => 'Before variable pay and unpaid leave, which are entered when the month\'s WPS file is made under Settings, Payroll.',
         ];
     }
 

@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\V1\WorkflowController;
 use App\Http\Controllers\Api\V1\ZohoBooksController;
 use App\Http\Controllers\Api\V1\WeeklyReportController;
 use App\Http\Controllers\Api\V1\FoodicsController;
+use App\Http\Controllers\Api\V1\PayrollController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\ProviderKeyController;
 use App\Http\Controllers\Api\V1\ChatController;
@@ -133,6 +134,15 @@ Route::prefix('v1')
             Route::get('weekly-report', [WeeklyReportController::class, 'show'])->name('weekly-report.show');
             Route::put('weekly-report', [WeeklyReportController::class, 'update'])->name('weekly-report.update');
             Route::post('weekly-report/send', [WeeklyReportController::class, 'send'])->middleware('throttle:weekly-report-send')->name('weekly-report.send');
+        });
+        // Payroll and WPS salary files; person numbers and accounts are stored encrypted.
+        Route::prefix('account/payroll')->name('payroll.')->group(function () {
+            Route::get('/', [PayrollController::class, 'show'])->name('show');
+            Route::put('settings', [PayrollController::class, 'updateSettings'])->name('settings');
+            Route::post('employees', [PayrollController::class, 'storeEmployee'])->name('employees.store');
+            Route::put('employees/{employee}', [PayrollController::class, 'updateEmployee'])->whereNumber('employee')->name('employees.update');
+            Route::delete('employees/{employee}', [PayrollController::class, 'destroyEmployee'])->whereNumber('employee')->name('employees.destroy');
+            Route::post('run', [PayrollController::class, 'run'])->middleware('throttle:payroll-run')->name('run');
         });
         // Which account an API key belongs to; the BFF asks before every public API or MCP call.
         Route::post('connect/resolve', [ConnectController::class, 'resolve'])->name('connect.resolve');
