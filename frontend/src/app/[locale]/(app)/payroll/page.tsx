@@ -1,0 +1,33 @@
+import type { Metadata } from 'next';
+import { Payroll } from '@/components/account/Payroll';
+import { NeuroCard, NeuroSurface } from '@/components/neuromorphic/NeuroPrimitives';
+import { currentUser } from '@/lib/admin/session';
+import { tr } from '@/lib/i18n';
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  const { locale } = await params;
+  return { title: tr(locale, 'الرواتب وحماية الأجور', 'Payroll and WPS') };
+}
+
+export const dynamic = 'force-dynamic';
+
+/** Payroll and the Wage Protection System, on its own page from the Work menu. */
+export default async function PayrollPage({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
+  const user = await currentUser();
+  if (!user) return null; // the app layout has already asked for a sign-in
+
+  return (
+    <NeuroSurface className="mx-auto flex w-[min(52rem,calc(100%-1.5rem))] flex-col gap-6 pt-10">
+      {user.role === 'admin' ? (
+        <NeuroCard>
+          <p className="text-sm leading-7 text-mist">
+            {tr(locale, 'الرواتب لأصحاب المنشآت، وليست لحساب المسؤول.', 'Payroll is for business owners, not the administrator account.')}
+          </p>
+        </NeuroCard>
+      ) : (
+        <Payroll />
+      )}
+    </NeuroSurface>
+  );
+}

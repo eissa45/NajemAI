@@ -25,6 +25,7 @@ import {
   Sparkles,
   Workflow,
   X,
+  Wallet,
 } from 'lucide-react';
 import { NajemBrandMark } from '@/components/branding/NajemBrandMark';
 import { LanguageSwitch } from '@/components/site/LanguageSwitch';
@@ -47,6 +48,8 @@ interface Item {
   mode?: string | null;
   /** Shown to @najemai.ae administrators only. */
   admin?: boolean;
+  /** Hidden from administrators: the item is a business owner's own tool. */
+  owner?: boolean;
 }
 
 const CHAT: Item[] = [
@@ -67,6 +70,7 @@ const WORK: Item[] = [
   { href: '/saved-workflows', label: ['سير العمل المحفوظ', 'Saved workflows'], icon: ListChecks },
   { href: '/outputs', label: ['صندوق المخرجات', 'Outputs box'], icon: PackageOpen },
   { href: '/invoices/audit', label: ['تدقيق الفواتير', 'Invoice audit'], icon: FileSearch },
+  { href: '/payroll', label: ['الرواتب وحماية الأجور', 'Payroll and WPS'], icon: Wallet, owner: true },
   { href: '/performance', label: ['لوحة الأداء', 'Performance'], icon: BarChart3, admin: true },
   { href: '/settings', label: ['إعدادات المنشأة', 'Company settings'], icon: Building2, admin: true },
 ];
@@ -124,7 +128,7 @@ function SidebarView({ locale, user, mode }: { locale: string; user: SessionUser
     return mode === item.mode;
   };
 
-  const allowed = (item: Item) => !item.admin || user.role === 'admin';
+  const allowed = (item: Item) => (!item.admin || user.role === 'admin') && (!item.owner || user.role !== 'admin');
   const items = (section === 'chat' ? CHAT : WORK).filter(allowed);
   const accountItems = ACCOUNT.filter(allowed);
 

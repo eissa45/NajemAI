@@ -7,7 +7,6 @@ import { ZohoBooksConnect } from '@/components/account/ZohoBooksConnect';
 import { FoodicsConnect } from '@/components/account/FoodicsConnect';
 import { WeeklyReport } from '@/components/account/WeeklyReport';
 import { DailyClosing } from '@/components/account/DailyClosing';
-import { Payroll } from '@/components/account/Payroll';
 import { ContactChannels } from '@/components/account/ContactChannels';
 import { DeleteAccount } from '@/components/account/DeleteAccount';
 import { PlanPicker } from '@/components/account/PlanPicker';
@@ -71,7 +70,6 @@ export default async function AccountPage({ params }: { params: Promise<{ locale
       {user.role !== 'admin' && <FoodicsConnect locale={locale} />}
       {user.role !== 'admin' && <DailyClosing />}
       {user.role !== 'admin' && <WeeklyReport />}
-      {user.role !== 'admin' && <Payroll />}
       <PlanPicker plans={plans} initial={account} payments={account?.payments_enabled ?? false} locale={locale} />
       {user.role !== 'admin' && <TeamMembers />}
       {user.role !== 'admin' && <MemoryFiles />}
