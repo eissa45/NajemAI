@@ -43,11 +43,11 @@ class WorkspaceEnginesAutomationsTest extends TestCase
     {
         $this->engines = sys_get_temp_dir().'/najem-engines-'.uniqid();
         mkdir($this->engines.'/voices', 0777, true);
-        foreach (['transcribe.py', 'speak.py'] as $f) {
+        foreach (['transcribe.py', 'speak.py', 'speak_silma.py', 'voices/silma-ref.wav', 'voices/silma-ref.txt'] as $f) {
             touch("{$this->engines}/$f");
         }
-        file_put_contents("{$this->engines}/verified.json", json_encode(['speech' => true, 'transcription' => true]));
-        config(['najem_engines.dir' => $this->engines, 'najem_engines.python' => PHP_BINARY]);
+        file_put_contents("{$this->engines}/verified.json", json_encode(['speech' => true, 'speech_ar' => true, 'transcription' => true]));
+        config(['najem_engines.dir' => $this->engines, 'najem_engines.python' => PHP_BINARY, 'najem_engines.speech.silma.python' => PHP_BINARY]);
         Process::fake(function (PendingProcess $process) use ($heard) {
             $args = $process->command;
             $out = $args[array_search('--output', $args, true) + 1];
@@ -190,15 +190,38 @@ class WorkspaceEnginesAutomationsTest extends TestCase
         $this->enginesReady();
         [$holder] = $this->team();
         $list = $this->getJson("/api/v1/voice?user_id={$holder->id}", $this->headers())->assertOk();
-        $this->assertSame(['en'], array_column($list->json('voices'), 'id'));
-        $this->assertSame('ar', $list->json('withheld.0.id'));
-        $this->postJson('/api/v1/voice', ['user_id' => $holder->id, 'text' => 'مرحبا', 'voice' => 'ar', 'idempotency_key' => 'licence-test-1'], $this->headers())
+        $this->assertSame(['ar', 'en'], array_column($list->json('voices'), 'id'));
+        $this->assertSame(['ar_kareem'], array_column($list->json('withheld'), 'id'));
+        $this->postJson('/api/v1/voice', ['user_id' => $holder->id, 'text' => 'مرحبا', 'voice' => 'ar_kareem', 'idempotency_key' => 'licence-test-1'], $this->headers())
             ->assertForbidden()->assertJsonPath('code', 'licence_not_cleared');
         $this->assertSame(0, ToolJob::query()->count());
 
         // Only the owner's explicit setting turns such a voice on.
         config(['najem_engines.speech.uncleared_voices' => true]);
-        $this->postJson('/api/v1/voice', ['user_id' => $holder->id, 'text' => 'مرحبا', 'voice' => 'ar', 'idempotency_key' => 'licence-test-2'], $this->headers())->assertStatus(202);
+        $this->postJson('/api/v1/voice', ['user_id' => $holder->id, 'text' => 'مرحبا', 'voice' => 'ar_kareem', 'idempotency_key' => 'licence-test-2'], $this->headers())->assertStatus(202);
+    }
+
+    public function test_arabic_speech_runs_on_its_own_engine_and_only_when_verified(): void
+    {
+        $this->enginesReady();
+        [$holder] = $this->team();
+        $this->postJson('/api/v1/voice', ['user_id' => $holder->id, 'text' => 'مرحبا بكم في نجم', 'voice' => 'ar', 'idempotency_key' => 'silma-test-1'], $this->headers())->assertStatus(202);
+        $job = ToolJob::query()->firstOrFail();
+        $this->assertSame(ToolJob::COMPLETED, $job->status);
+        Process::assertRan(fn ($p) => str_ends_with($p->command[1], 'speak_silma.py') && in_array('--ref-audio', $p->command, true));
+        Process::assertDidntRun(fn ($p) => str_ends_with($p->command[1], '/speak.py'));
+
+        // Too long for the slower Arabic engine.
+        $this->postJson('/api/v1/voice', ['user_id' => $holder->id, 'text' => str_repeat('كلمة ', 1000), 'voice' => 'ar', 'idempotency_key' => 'silma-test-2'], $this->headers())
+            ->assertStatus(422)->assertJsonPath('code', 'too_long');
+
+        // Without a passed self-test the Arabic voice is not offered, and English still is.
+        file_put_contents("{$this->engines}/verified.json", json_encode(['speech' => true, 'speech_ar' => false, 'transcription' => true]));
+        Cache::flush();
+        $list = $this->getJson("/api/v1/voice?user_id={$holder->id}", $this->headers())->assertOk();
+        $this->assertSame(['en'], array_column($list->json('voices'), 'id'));
+        $this->postJson('/api/v1/voice', ['user_id' => $holder->id, 'text' => 'مرحبا', 'voice' => 'ar', 'idempotency_key' => 'silma-test-3'], $this->headers())
+            ->assertStatus(503)->assertJsonPath('code', 'engine_not_ready');
     }
 
     public function test_engine_failures_retry_then_fail_without_a_paid_fallback(): void

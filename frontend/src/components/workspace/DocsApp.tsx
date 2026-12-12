@@ -43,7 +43,9 @@ export function DocsApp({ initial }: { initial?: string | null }) {
     try { setOpen(await ws<DocFull>(`docs/${uuid}`)); } catch (e) { setNote({ ok: false, text: messageOf(e) }); }
   }, []);
 
-  useEffect(() => { void load(); if (initial) void show(initial); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { void load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // A link to a document (?doc=) opens it, also when the screen was already on and only the link changed.
+  useEffect(() => { if (initial) void show(initial); }, [initial, show]);
 
   const tags = Array.from(new Set(docs.flatMap((d) => d.tags))).sort();
 

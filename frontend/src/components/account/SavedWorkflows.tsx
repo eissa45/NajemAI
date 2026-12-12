@@ -1,10 +1,13 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { ChevronLeft, ChevronRight, Loader2, Pencil, Trash2 } from 'lucide-react';
+import Link from 'next/link';
+import { ChevronLeft, ChevronRight, Loader2, PackageOpen, Pencil, Trash2 } from 'lucide-react';
 import { NeuroButton, NeuroCard, NeuroInput, NeuroPill, NeuroTextarea } from '@/components/neuromorphic/NeuroPrimitives';
 import { call, messageOf } from '@/lib/api/call';
 import { useT } from '@/lib/useT';
+import { ws } from '@/lib/workspace/client';
+import { readSeen, type OutputItem } from '@/components/workspace/OutputsBox';
 import type { Paged, SavedWorkflow } from '@/types/account';
 import { WorkflowAutomation } from './WorkflowAutomation';
 
@@ -48,6 +51,15 @@ export function SavedWorkflows({ locale }: { locale: string }) {
   useEffect(() => {
     void load(page);
   }, [load, page]);
+
+  // Results the automations produced since the outputs box was last opened (first page is enough for a badge).
+  const [fresh, setFresh] = useState(0);
+  useEffect(() => {
+    const seen = readSeen();
+    ws<{ data: OutputItem[]; total: number }>('outputs')
+      .then(box => setFresh(seen ? box.data.filter(item => item.created_at && new Date(item.created_at).getTime() > seen).length : box.total))
+      .catch(() => setFresh(0));
+  }, []);
 
   async function save(event: React.FormEvent) {
     event.preventDefault();
@@ -94,9 +106,21 @@ export function SavedWorkflows({ locale }: { locale: string }) {
 
   return (
     <NeuroCard id="workflows" className="flex scroll-mt-24 flex-col gap-4 p-3 sm:p-5">
-      <div className="flex items-center gap-3">
-        <h2 className="me-auto text-lg font-semibold">{t('سير العمل المحفوظ', 'Saved workflows')}</h2>
+      <div className="flex flex-wrap items-center gap-3">
+        <h2 className="text-lg font-semibold">{t('سير العمل المحفوظ', 'Saved workflows')}</h2>
         {result && <NeuroPill className="tabular-nums">{result.total}</NeuroPill>}
+        <Link
+          href={`/${locale}/outputs`}
+          className="ms-auto inline-flex min-h-10 items-center gap-2 rounded-[14px] px-3.5 text-sm font-semibold text-accent shadow-raised-sm transition-shadow hover:shadow-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        >
+          <PackageOpen className="h-4 w-4" aria-hidden />
+          {t('صندوق المخرجات', 'Outputs box')}
+          {fresh > 0 && (
+            <span className="min-w-5 rounded-full bg-accent px-1.5 text-center text-xs leading-5 text-white tabular-nums" aria-label={t(`${fresh} نتيجة جديدة`, `${fresh} new results`)}>
+              {fresh > 19 ? '20+' : fresh}
+            </span>
+          )}
+        </Link>
       </div>
       <div role="alert" className="text-sm text-red-300">{error}</div>
       {!result && !error && <p className="py-4 text-center text-sm text-mist">{t('جارٍ التحميل…', 'Loading…')}</p>}

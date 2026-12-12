@@ -148,18 +148,30 @@ class RunToolJob implements ShouldQueue
         $disk->put($textPath, $text);
         $path = "workspace/{$job->workspace_id}/audio/{$job->uuid}.wav";
         @mkdir(dirname($disk->path($path)), 0770, true);
-        $result = $engines->run('speak.py', [
-            '--text-file', $disk->path($textPath), '--voice', $engines->dir().'/voices/'.$voice['file'],
-            '--output', $disk->path($path), '--rate', (string) max(0.5, min(2.0, (float) ($job->input['rate'] ?? 1))),
-        ], (int) config('najem_engines.speech.timeout_seconds'), $this->progress($job), $this->cancelled($job));
+        $rate = (string) max(0.5, min(2.0, (float) ($job->input['rate'] ?? 1)));
+        if (($voice['engine'] ?? 'piper') === 'silma') {
+            $ref = $engines->silmaReference();
+            $result = $engines->run('speak_silma.py', [
+                '--text-file', $disk->path($textPath), '--output', $disk->path($path), '--rate', $rate,
+                '--ref-audio', (string) $ref['audio'], '--ref-text', (string) $ref['text'],
+            ], (int) config('najem_engines.speech.silma.timeout_seconds'), $this->progress($job), $this->cancelled($job), $engines->silmaPython());
+        } else {
+            $result = $engines->run('speak.py', [
+                '--text-file', $disk->path($textPath), '--voice', $engines->dir().'/voices/'.$voice['file'],
+                '--output', $disk->path($path), '--rate', $rate,
+            ], (int) config('najem_engines.speech.timeout_seconds'), $this->progress($job), $this->cancelled($job));
+        }
         $disk->delete($textPath);
         if (! $result['ok'] || ! $disk->exists($path)) {
             throw new JobFailure($result['error'] === 'cancelled' ? 'cancelled' : 'engine_error', retry: $result['error'] !== 'cancelled');
         }
         $size = $disk->size($path);
+        // Duration from the WAV header (Piper writes 22,050 Hz, SILMA 24,000 Hz; both 16-bit mono).
+        $header = (string) file_get_contents($disk->path($path), false, null, 0, 44);
+        $byteRate = strlen($header) === 44 ? (unpack('V', substr($header, 28, 4))[1] ?? 0) : 0;
 
         return ['path' => $path, 'mime' => 'audio/wav', 'size' => $size, 'voice' => $job->input['voice'] ?? 'ar',
-            'duration' => round(max(0, $size - 44) / (2 * 22050), 1), 'title' => $job->input['title'] ?? null];
+            'duration' => $byteRate > 0 ? round(max(0, $size - 44) / $byteRate, 1) : null, 'title' => $job->input['title'] ?? null];
     }
 
     private function after(ToolJob $job): void

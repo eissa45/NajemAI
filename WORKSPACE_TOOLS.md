@@ -31,14 +31,22 @@ The Next.js proxy is `src/app/api/ws/[...path]` (signed in; adds `user_id` on th
    NAJEM_ENGINES_QUEUE=engines      # only with the dedicated worker in step 5
    ```
    Leave `NAJEM_SPEECH_UNCLEARED_VOICES` unset (see Licences).
-3. `php artisan migrate --force` (migrations 000102–000105 only add tables and one column).
-4. Engines (CPU, free, run offline after the first download, about 2 GB of disk):
+3. `php artisan migrate --force` (migrations 000101–000106 only add tables and columns).
+4. Engines (CPU, free, run offline after the first download, about 6 GB of disk in all):
    ```
+   apt install ffmpeg python3-dev                    # needed by the Arabic voice (SILMA)
+   apt install libpango-1.0-0 libpangoft2-1.0-0      # needed by the PDF result files
    bash engines/install.sh /srv/najem-prod/engines
    bash engines/selftest.sh /srv/najem-prod/engines
    ```
-   The site offers transcription and speech only after `verified.json` says they passed.
-   `ffmpeg` is optional (PyAV ships its own decoders).
+   The site offers each engine only after `verified.json` says it passed: `transcription`,
+   `speech` (English, Piper), `speech_ar` (Arabic, SILMA) and `export` (result files).
+   `SKIP_SILMA=1` skips the Arabic voice, `SKIP_EXPORT=1` the result files.
+   Arabic speech on CPU takes about 5 to 6 times the length of the audio (measured with 4 threads),
+   so Arabic texts are capped at 4,000 characters (`NAJEM_SILMA_MAX_CHARS`).
+   The Arabic voice is set by `voices/silma-ref.wav` and its words in `voices/silma-ref.txt`. It
+   starts as SILMA's bundled sample; replace both with a recording (about 8 seconds) of a speaker
+   who agreed in writing, then rerun the self-test. The installer never overwrites them.
 5. Workers. Transcription can run for many minutes, longer than the default `retry_after` (90 s):
    ```
    php artisan queue:work --queue=engines --timeout=7500 --tries=20     # one process
@@ -49,8 +57,25 @@ The Next.js proxy is `src/app/api/ws/[...path]` (signed in; adds `user_id` on th
 6. Cron must already run `php artisan schedule:run` every minute; it now also runs
    `najem:workspace-tick` every five minutes (daily follow-up, booking reminders, nightly
    knowledge index, recovery of stuck jobs, temp cleanup).
-7. Mail: booking emails go to guests only when a meeting type has "email the guest" on and
-   `MAIL_MAILER` is configured. With the default `log` mailer nothing is sent.
+7. Mail. Every message comes from `noreply@najemai.ae` with the name «نجم Najem AI»
+   (`config/najem_mail.php`), in Najem's light layout with the logo inside the message, never from
+   the framework's default name. The mailbox lives on the najemai.ae mail host (MX `mx.najemai.ae`);
+   the owner creates it there and sets in the server environment, outside the repository:
+   ```
+   MAIL_MAILER=smtp
+   MAIL_HOST=mail.najemai.ae
+   MAIL_PORT=465
+   MAIL_SCHEME=smtps
+   MAIL_USERNAME=noreply@najemai.ae
+   MAIL_PASSWORD=...            # set by the owner on the server only
+   ```
+   `NAJEM_MAIL_FROM_ADDRESS`, `NAJEM_MAIL_FROM_NAME` and `NAJEM_MAIL_REPLY_TO` change the sender.
+   With the `log` mailer nothing is sent.
+8. Result files. Workflow results are emailed with the result attached in the format of its kind
+   (Word for contracts and minutes, Excel for invoices and tasks, PowerPoint for media, a PDF
+   report for the rest), and the outputs box (`/outputs`) downloads any result in any of the four.
+   Files are built on the server by `engines/export.py` and kept under
+   `storage/app/workspace/<id>/outputs/`.
 
 Rollback: switch back to the previous release and restore the database backup; the new tables
 are unused by older code, so leaving them in place is also safe.
@@ -64,12 +89,18 @@ are unused by older code, so leaving them in place is also safe.
 | PyAV | BSD-3-Clause | allowed |
 | piper-tts 1.3 (engine) | GPL-3.0, run as a separate server process, not distributed | allowed |
 | Voice `en_US-ljspeech-medium` | LJ Speech dataset, public domain | allowed, on |
+| SILMA TTS 1.0.5 (Arabic voice engine) | weights Apache-2.0, code MIT | allowed, on |
+| CATT diacritizer, NeMo text processing | Apache-2.0 | allowed |
+| Arabic reference voice | SILMA's bundled sample for now; replace with a consented recording | owner to supply |
 | Voice `ar_JO-kareem-medium` | training data publishes no licence | **not cleared, off** |
 | Voice `en_US-lessac` | research-only licence (Blizzard 2013) | removed |
+| WeasyPrint (PDF result files) | BSD-3-Clause | allowed |
+| python-docx, python-pptx, openpyxl (Office result files) | MIT | allowed |
+| IBM Plex Sans Arabic, Montserrat (fonts in result files) | SIL Open Font License 1.1 | allowed |
 
-The Arabic voice is downloaded so the owner can test it, but the server refuses it
+The Kareem voice is downloaded so the owner can compare, but the server refuses it
 (`licence_not_cleared`) unless `NAJEM_SPEECH_UNCLEARED_VOICES=true` is set by the owner's decision.
-A licence-clear Arabic voice is the open item for Arabic speech.
+Arabic speech uses SILMA instead.
 
 ## Not built, and why
 

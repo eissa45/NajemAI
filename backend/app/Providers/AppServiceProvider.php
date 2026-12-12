@@ -26,6 +26,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        config(['mail.from' => ['address' => config('najem_mail.from_address'), 'name' => config('najem_mail.from_name')]]);
+
         // Every call reaches the API from the BFF's one address, so a plain throttle:N,1 would
         // share one count across all users. These count per workflow and per webhook instead.
         RateLimiter::for('workflow-runs', fn (Request $request) => Limit::perMinute(6)

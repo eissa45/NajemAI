@@ -7,7 +7,7 @@ import { messageOf } from '@/lib/api/call';
 import { ACTIVE_JOB, fmtDate, jobError, newKey, ws, type JobRow } from '@/lib/workspace/client';
 import { Empty, Field, Note, PageHead, selectClass, useWsT } from './ui';
 
-type Voice = { id: string; label_ar: string; label_en: string };
+type Voice = { id: string; label_ar: string; label_en: string; max_chars?: number };
 type Withheld = Voice & { reason: string };
 
 /** Text to speech on Najem's own server engine: write or paste text, pick a voice, keep the audio. */
@@ -38,6 +38,8 @@ export function VoiceStudio() {
   }, [jobs, load]);
 
   const ready = !!engines.speech && voices.length > 0;
+  // Each voice has its own limit: the Arabic engine is slower, so it takes shorter texts.
+  const limit = voices.find((v) => v.id === voice)?.max_chars ?? maxChars;
   const submit = async () => {
     setBusy(true); setNote(null);
     try {
@@ -67,16 +69,21 @@ export function VoiceStudio() {
             </select>
           </Field>
         </div>
-        <NeuroTextarea rows={8} value={text} maxLength={maxChars} onChange={(e) => setText(e.target.value)} aria-label={t('النص', 'Text')} placeholder={t('اكتب أو الصق النص هنا…', 'Write or paste the text here…')} />
+        <NeuroTextarea rows={8} value={text} maxLength={limit} onChange={(e) => setText(e.target.value)} aria-label={t('النص', 'Text')} placeholder={t('اكتب أو الصق النص هنا…', 'Write or paste the text here…')} />
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-mist">
-          <span>{text.length.toLocaleString()} / {maxChars.toLocaleString()}</span>
-          <NeuroButton tone="primary" disabled={busy || !ready || !text.trim()} onClick={() => void submit()}>
+          <span className={text.length > limit ? 'text-red-300' : undefined}>{text.length.toLocaleString()} / {limit.toLocaleString()}</span>
+          <NeuroButton tone="primary" disabled={busy || !ready || !text.trim() || text.length > limit} onClick={() => void submit()}>
             {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Volume2 className="h-4 w-4" aria-hidden />}{t('ولّد الصوت', 'Generate speech')}
           </NeuroButton>
         </div>
-        {withheld.length > 0 && (
+        {withheld.filter((v) => v.reason === 'engine_not_ready').length > 0 && (
           <p className="text-xs leading-6 text-amber-300">
-            {t('غير متاح:', 'Not offered:')} {withheld.map((v) => (en ? v.label_en : v.label_ar)).join('، ')} — {t('ترخيص بيانات تدريبه لا يسمح بالاستخدام التجاري، فلا يُفعَّل إلا بقرار من صاحب المنصة.', 'the licence of its training data does not allow commercial use, so it stays off unless the platform owner decides otherwise.')}
+            {t('بانتظار إعداد محركه على الخادم:', 'Waiting for its engine on the server:')} {withheld.filter((v) => v.reason === 'engine_not_ready').map((v) => (en ? v.label_en : v.label_ar)).join('، ')}
+          </p>
+        )}
+        {withheld.filter((v) => v.reason === 'licence_not_cleared').length > 0 && (
+          <p className="text-xs leading-6 text-mist">
+            {t('غير متاح:', 'Not offered:')} {withheld.filter((v) => v.reason === 'licence_not_cleared').map((v) => (en ? v.label_en : v.label_ar)).join('، ')} — {t('ترخيص بيانات تدريبه لا يسمح بالاستخدام التجاري.', 'the licence of its training data does not allow commercial use.')}
           </p>
         )}
         <p className="text-xs leading-6 text-mist">{t('استنساخ الأصوات والدبلجة غير متاحين بعد: يحتاجان خادم معالجة رسومية أو خدمة مدفوعة، وكلاهما يحتاج قرارك.', 'Voice cloning and dubbing are not available yet: they need a GPU server or a paid service, and both need your decision.')}</p>

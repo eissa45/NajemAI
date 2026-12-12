@@ -33,10 +33,11 @@ class VoiceController extends Controller
 
         return response()->json([
             'jobs' => $rows->map(fn (ToolJob $j) => $this->jobs->row($j))->values(),
-            'voices' => collect(config('najem_engines.speech.voices'))->filter(fn ($v, $id) => self::voiceUsable($id))
-                ->map(fn ($v, $id) => ['id' => $id, 'label_ar' => $v['label_ar'], 'label_en' => $v['label_en']])->values(),
-            'withheld' => collect(config('najem_engines.speech.voices'))->reject(fn ($v, $id) => self::voiceUsable($id))
-                ->map(fn ($v, $id) => ['id' => $id, 'label_ar' => $v['label_ar'], 'label_en' => $v['label_en'], 'reason' => 'licence_not_cleared'])->values(),
+            // Offered: licence cleared (or allowed by the owner) and its engine passed the self-test.
+            'voices' => collect(config('najem_engines.speech.voices'))->filter(fn ($v, $id) => self::voiceUsable($id) && $this->engines->available($v['requires'] ?? 'speech'))
+                ->map(fn ($v, $id) => ['id' => $id, 'label_ar' => $v['label_ar'], 'label_en' => $v['label_en'], 'max_chars' => $v['max_chars'] ?? config('najem_engines.speech.max_chars')])->values(),
+            'withheld' => collect(config('najem_engines.speech.voices'))->reject(fn ($v, $id) => self::voiceUsable($id) && $this->engines->available($v['requires'] ?? 'speech'))
+                ->map(fn ($v, $id) => ['id' => $id, 'label_ar' => $v['label_ar'], 'label_en' => $v['label_en'], 'reason' => self::voiceUsable($id) ? 'engine_not_ready' : 'licence_not_cleared'])->values(),
             'engines' => $this->engines->status(),
             'max_chars' => config('najem_engines.speech.max_chars'),
         ]);
@@ -75,6 +76,10 @@ class VoiceController extends Controller
         if (! self::voiceUsable((string) $data['voice'])) {
             throw new ToolRefusal('licence_not_cleared', 'هذا الصوت غير مرخّص للاستخدام التجاري، فلا يُستخدم إلا بقرار من صاحب المنصة.');
         }
+        $voice = config('najem_engines.speech.voices.'.$data['voice']);
+        if (! $engines->available($voice['requires'] ?? 'speech')) {
+            throw new ToolRefusal('engine_not_ready', 'محرك هذا الصوت غير مُعدّ على الخادم بعد.');
+        }
         $doc = ! empty($data['doc']) ? $docs->find($ws, (string) $data['doc']) : null;
         $text = trim($doc ? $doc->title."\n".$doc->text : (string) ($data['text'] ?? ''));
         // Task boxes and table bars are not read aloud.
@@ -82,7 +87,7 @@ class VoiceController extends Controller
         if ($text === '') {
             throw new ToolRefusal('bad_input', 'لا يوجد نص لقراءته.');
         }
-        $max = (int) config('najem_engines.speech.max_chars');
+        $max = (int) ($voice['max_chars'] ?? config('najem_engines.speech.max_chars'));
         if (mb_strlen($text) > $max) {
             throw new ToolRefusal('too_long', "أطول نص يُقرأ $max حرف.");
         }

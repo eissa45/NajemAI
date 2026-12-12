@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\V1\AutomationsController;
 use App\Http\Controllers\Api\V1\BookingsController;
 use App\Http\Controllers\Api\V1\DocsController;
+use App\Http\Controllers\Api\V1\OutputsController;
 use App\Http\Controllers\Api\V1\ProjectsController;
 use App\Http\Controllers\Api\V1\RecordingsController;
 use App\Http\Controllers\Api\V1\VoiceController;
@@ -98,6 +99,11 @@ Route::post('voice/{job}/cancel', [VoiceController::class, 'cancel'])->whereUuid
 Route::get('voice/{job}/file', [VoiceController::class, 'file'])->whereUuid('job')->name('voice.file');
 
 // Workspace automations.
+// The outputs box: every automation result in one list (saved workflows and workspace automations).
+Route::get('outputs', [OutputsController::class, 'index'])->name('outputs.index');
+Route::get('outputs/{key}', [OutputsController::class, 'show'])->where('key', '(wf|ws)-[0-9]{1,18}')->name('outputs.show');
+Route::get('outputs/{key}/file', [OutputsController::class, 'file'])->where('key', '(wf|ws)-[0-9]{1,18}')->middleware('throttle:workspace-user')->name('outputs.file');
+Route::post('outputs/{key}/save', [OutputsController::class, 'save'])->where('key', 'wf-[0-9]{1,18}')->middleware('throttle:workspace-user')->name('outputs.save');
 Route::get('automations', [AutomationsController::class, 'index'])->name('automations.index');
 Route::put('automations/{key}', [AutomationsController::class, 'update'])->where('key', '[a-z_]{3,40}')->name('automations.update');
 Route::post('automations/{key}/run', [AutomationsController::class, 'run'])->where('key', '[a-z_]{3,40}')->middleware('throttle:workspace-user')->name('automations.run');

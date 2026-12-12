@@ -5,9 +5,13 @@ namespace App\Services;
 use App\Models\AutomationRun;
 use App\Models\AutomationWorkflow;
 use App\Models\OrganizationSetting;
+use App\Mail\NajemMail;
 use App\Models\User;
 use App\Services\Llm\LlmGateway;
 use App\Services\Llm\LlmUnavailable;
+use App\Services\Outputs\OutputFiles;
+use App\Services\Outputs\OutputKinds;
+use App\Services\Workspace\Workspace;
 use App\Services\Tools\NajemTools;
 use Illuminate\Mail\Message;
 use Illuminate\Support\Facades\Log;
@@ -139,7 +143,7 @@ final class WorkflowRunner
         $body = $this->summary($workflow, $run);
 
         if (in_array($workflow->notify, ['email', 'both'], true)) {
-            $result['email'] = $this->email($owner, $workflow, $body);
+            $result['email'] = $this->email($owner, $workflow, $run);
         }
         if (in_array($workflow->notify, ['whatsapp', 'both'], true)) {
             $result['whatsapp'] = match (true) {
@@ -168,7 +172,7 @@ final class WorkflowRunner
         return $result;
     }
 
-    private function email(?User $owner, AutomationWorkflow $workflow, string $body): string
+    private function email(?User $owner, AutomationWorkflow $workflow, AutomationRun $run): string
     {
         $address = $owner?->najem_contact_email ?: $owner?->email;
         if (! $address) {
@@ -178,9 +182,7 @@ final class WorkflowRunner
             return WhatsAppEscalationService::NOT_CONFIGURED;
         }
         try {
-            Mail::raw($body, function (Message $message) use ($address, $workflow): void {
-                $message->to($address)->subject('نجم — نتيجة سير العمل: '.$this->title($workflow));
-            });
+            Mail::to($address)->send($this->resultMail($owner, $workflow, $run));
         } catch (Throwable $e) {
             Log::warning('Workflow result email was not accepted', ['workflow_id' => $workflow->id, 'error' => class_basename($e)]);
 
@@ -188,6 +190,53 @@ final class WorkflowRunner
         }
 
         return WhatsAppEscalationService::SENT;
+    }
+
+    /**
+     * The result email: Najem's layout, the result itself, and the result as a file in the format of
+     * its kind (Word for contracts, Excel for invoices, a PDF report…). Without the file engine, or
+     * for a file too large to attach, the message still goes out and links to the outputs box.
+     */
+    public function resultMail(?User $owner, AutomationWorkflow $workflow, AutomationRun $run): NajemMail
+    {
+        $name = $this->title($workflow);
+        $output = (string) $run->output_masked;
+        $heading = preg_match('/^\s{0,3}#{1,3}\s+(.+)$/mu', $output, $m) ? trim($m[1], " *_\t") : $name;
+        [$status, $tone] = match ($run->status) {
+            AutomationRun::COMPLETED => ['اكتمل', 'done'],
+            AutomationRun::PENDING_APPROVAL => ['ينتظر موافقتك: المبلغ '.number_format((float) $run->amount_aed, 2).' درهم يتجاوز حد الاعتماد', 'waiting'],
+            default => ['لم يكتمل', 'failed'],
+        };
+        $file = null;
+        $files = app(OutputFiles::class);
+        if ($owner && trim($output) !== '' && $files->available()) {
+            try {
+                $kind = OutputKinds::ofText($name, (string) $workflow->prompt_masked);
+                $made = $files->make([
+                    'title' => $heading,
+                    'subtitle' => $name,
+                    'markdown' => $output,
+                    'date' => $run->created_at?->copy()->setTimezone('Asia/Dubai')->locale('ar')->translatedFormat('j F Y، g:i a') ?? '',
+                ], OutputFiles::formatFor($kind), Workspace::of($owner)->id);
+                if ($made['bytes'] <= (int) config('najem_engines.export.attach_max_mb', 8) * 1024 * 1024) {
+                    $file = $made;
+                }
+            } catch (Throwable $e) {
+                Log::warning('Workflow result file was not built', ['workflow_id' => $workflow->id, 'error' => class_basename($e)]);
+            }
+        }
+        $site = rtrim((string) config('najem_mail.site_url'), '/');
+
+        return new NajemMail(
+            mailSubject: 'نجم — '.$heading,
+            heading: $heading,
+            lead: 'نتيجة سير العمل «'.$name.'»'.($file ? '، والملف مرفق بهذه الرسالة.' : '.'),
+            resultText: trim($output) !== '' ? $output : 'لم يكتمل هذا التشغيل ولم يكتب الوكلاء نتيجة. يمكنك تشغيله مرة أخرى من حسابك.',
+            status: $status,
+            statusTone: $tone,
+            button: ['label' => 'افتح صندوق المخرجات', 'url' => $site.'/ar/outputs'],
+            file: $file,
+        );
     }
 
     /**

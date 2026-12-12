@@ -6,7 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Mail\Message;
+use App\Mail\NajemMail;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
@@ -62,9 +62,13 @@ class ChannelTestController extends Controller
         }
 
         try {
-            Mail::raw($this->body(), function (Message $message) use ($address): void {
-                $message->to($address)->subject('نجم — رسالة اختبار لبريد المراسلة');
-            });
+            Mail::to($address)->send(new NajemMail(
+                mailSubject: 'نجم — رسالة اختبار لبريد المراسلة',
+                heading: 'بريد المراسلة يعمل',
+                lead: 'هذه رسالة اختبار من نجم للذكاء الاصطناعي، للتأكد من أن بريد المراسلة في حسابك يصل إليه ما يرسله نجم.',
+                resultText: 'لا يلزمك أي إجراء. ستصلك نتائج سير العمل على هذا البريد، ومعها ملف النتيجة بصيغته: Word للعقود، Excel للفواتير، وتقرير PDF لغيرها.',
+                status: 'رسالة اختبار',
+            ));
         } catch (Throwable $e) {
             Log::warning('Channel test email was not accepted', ['user_id' => $user->id, 'error' => class_basename($e)]);
 
@@ -86,19 +90,6 @@ class ChannelTestController extends Controller
     private function row(string $channel, string $status, ?string $target, string $message): array
     {
         return compact('channel', 'status', 'target', 'message');
-    }
-
-    private function body(): string
-    {
-        return implode("\n", [
-            'مرحباً،',
-            '',
-            'هذه رسالة اختبار من نجم للذكاء الاصطناعي، للتأكد من أن بريد المراسلة في حسابك يصل إليه ما يرسله نجم.',
-            'لا يلزمك أي إجراء.',
-            '',
-            'نجم للذكاء الاصطناعي',
-            'https://najemai.ae',
-        ]);
     }
 
     private function maskEmail(string $email): string

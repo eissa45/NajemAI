@@ -2,6 +2,7 @@
 
 namespace App\Services\Bookings;
 
+use App\Mail\NajemMail;
 use App\Models\Booking;
 use App\Models\BookingType;
 use App\Models\User;
@@ -294,12 +295,19 @@ final class BookingService
         // An email to the guest only when the workspace turned it on for this meeting type.
         if ($type?->email_guest && $booking->guest_email) {
             try {
-                $text = match ($event) {
-                    'booking.created' => "تم تأكيد موعدك: {$type->title}\nالوقت: $when ({$type->timezone})",
-                    'booking.rescheduled' => "تم نقل موعدك: {$type->title}\nالوقت الجديد: $when ({$type->timezone})",
-                    default => "تم إلغاء موعدك: {$type->title} ($when)",
+                [$status, $tone, $lead] = match ($event) {
+                    'booking.created' => ['تم تأكيد الموعد', 'done', 'الوقت: '.$when.' ('.$type->timezone.')'],
+                    'booking.rescheduled' => ['تم نقل الموعد', 'waiting', 'الوقت الجديد: '.$when.' ('.$type->timezone.')'],
+                    default => ['أُلغي الموعد', 'failed', 'كان الموعد: '.$when.' ('.$type->timezone.')'],
                 };
-                Mail::raw($text, fn ($m) => $m->to($booking->guest_email)->subject($type->title));
+                Mail::to($booking->guest_email)->send(new NajemMail(
+                    mailSubject: $status.' — '.$type->title,
+                    heading: $type->title,
+                    lead: $lead,
+                    status: $status,
+                    statusTone: $tone,
+                    note: 'أرسل نجم هذه الرسالة نيابةً عن صاحب الموعد.',
+                ));
             } catch (Throwable $e) {
                 Log::warning('booking.email_failed', ['booking' => $booking->id, 'error' => class_basename($e)]);
             }

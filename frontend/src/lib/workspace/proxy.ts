@@ -6,11 +6,12 @@ import { backendBaseUrl } from '@/lib/api/client';
  * or the backend's address; only the listed areas pass, the path is checked piece by piece, and
  * error text from the backend is shown only when it is the backend's own Arabic message.
  */
-export const WORKSPACE_AREAS = new Set(['docs', 'projects', 'bookings', 'recordings', 'voice', 'automations', 'voice-command', 'tools', 'notifications']);
+export const WORKSPACE_AREAS = new Set(['docs', 'projects', 'bookings', 'recordings', 'voice', 'automations', 'voice-command', 'tools', 'notifications', 'outputs']);
 
 const SAFE_PIECE = /^[A-Za-z0-9_-]{1,80}$/;
 const UNREACHABLE = 'تعذر الوصول إلى خادم نجم حالياً. يرجى المحاولة لاحقاً.';
-const PASS_TYPES = ['audio/', 'video/', 'image/', 'application/pdf', 'text/plain', 'application/octet-stream'];
+// Office result files (Word, PowerPoint, Excel) from the outputs box pass through as files too.
+const PASS_TYPES = ['audio/', 'video/', 'image/', 'application/pdf', 'text/plain', 'application/octet-stream', 'application/vnd.openxmlformats-officedocument.'];
 
 export function safePath(pieces: string[]): string | null {
   return pieces.length > 0 && pieces.length <= 6 && pieces.every((p) => SAFE_PIECE.test(p)) ? pieces.join('/') : null;
