@@ -62,7 +62,10 @@ The Next.js proxy is `src/app/api/ws/[...path]` (signed in; adds `user_id` on th
    the framework's default name. Mail leaves from the najemai.ae server itself (the VPS); never route
    it through the old hosting (cPanel). For inbox delivery the server signs mail with DKIM for
    najemai.ae and the domain's SPF and DKIM records name that server; the owner adds those DNS
-   records at the registrar.
+   records at the registrar. Signing is OpenDKIM (selector `najem1`, key in
+   `/etc/opendkim/keys/najemai.ae/`, never copied off the server) as a Postfix milter on
+   127.0.0.1:8891; the public record to publish is `najem1._domainkey.najemai.ae` TXT, from
+   `najem1.txt` beside the key.
    `NAJEM_MAIL_FROM_ADDRESS`, `NAJEM_MAIL_FROM_NAME` and `NAJEM_MAIL_REPLY_TO` change the sender.
    With the `log` mailer nothing is sent.
 8. Result files. Workflow results are emailed with the result attached in the format of its kind
