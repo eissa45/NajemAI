@@ -144,16 +144,18 @@ test('the server build traces the Next.js runtime files its trace used to miss',
   }
 });
 
-test('the original brand artwork is served unchanged by both apps', () => {
-  const logo = sha(at('public', 'assets', 'branding', 'najem-logo.png'));
-  const icon = sha(at('public', 'assets', 'branding', 'najem-icon.png'));
-  assert.equal(logo, 'a86a10c4ddfdf9fb98b7226c5b41f273339ab0d8373d2edae7c673428ef83301');
-  assert.equal(icon, '82159ac64c368437141efed860e23e12583ca394711a3c4e254c8a3a21d02487');
-  const backendBrand = path.join(BACKEND, 'public', 'assets', 'images', 'branding');
-  if (fs.existsSync(backendBrand)) {
-    assert.equal(sha(path.join(backendBrand, 'najem-logo.png')), logo);
-    assert.equal(sha(path.join(backendBrand, 'najem-icon.png')), icon);
+test('the approved logo is served unchanged, and the retired artwork is gone', () => {
+  // brand/dist holds the logo generated from the owner's master artwork (brand/compose.py).
+  const dist = path.join(__dirname, '..', '..', 'brand', 'dist');
+  const served = at('public', 'assets', 'branding', 'logo');
+  for (const name of fs.readdirSync(path.join(dist, 'svg'))) {
+    if (!fs.existsSync(path.join(served, name))) continue;
+    assert.equal(sha(path.join(served, name)), sha(path.join(dist, 'svg', name)), name);
   }
+  assert.equal(sha(at('public', 'assets', 'branding', 'najem-icon.svg')), sha(path.join(dist, 'svg', 'favicon.svg')));
+  assert.ok(fs.readFileSync(at('src', 'components', 'branding', 'logoPaths.ts'), 'utf8').includes('najem-star'), 'the site draws the generated logo');
+  for (const old of ['najem-logo.png', 'najem-icon.png', 'najem-mark.svg'])
+    assert.equal(fs.existsSync(at('public', 'assets', 'branding', old)), false, old + ' was retired');
 });
 
 test('every scroll box contains its positioned children, so nothing widens the RTL page', () => {
@@ -307,7 +309,7 @@ test('the locale redirect leaves the OCR engine and other static files alone', (
   const source = fs.readFileSync(at('src', 'middleware.ts'), 'utf8');
   const [, pattern] = source.match(/matcher: \['([^']+)'\]/);
   const redirected = pathname => new RegExp('^' + pattern + '$').test(pathname);
-  for (const p of ['/ocr/worker.min.js', '/ocr/lang/ara.traineddata.gz', '/assets/branding/najem-logo.png', '/api/invoices/read', '/ar/workflow'])
+  for (const p of ['/ocr/worker.min.js', '/ocr/lang/ara.traineddata.gz', '/assets/branding/najem-icon.svg', '/api/invoices/read', '/ar/workflow'])
     assert.equal(redirected(p), false, p);
   for (const p of ['/', '/workflow', '/invoices/audit', '/ocrx']) assert.equal(redirected(p), true, p);
 });
