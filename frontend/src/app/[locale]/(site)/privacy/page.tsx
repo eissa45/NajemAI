@@ -123,6 +123,11 @@ function Arabic() {
           ورقم الفاتورة والمبالغ والحسابات التي اخترتها، دون الرقم الضريبي أو البنود. نحفظ صلاحية الربط مشفّرة على خادمنا،
           وتُسحب من Zoho حين تفصل الربط. ما يصل إلى Zoho يخضع لسياسة الخصوصية لديه.
         </p>
+        <p>
+          إذا ربطت حسابك بنظام نقاط البيع Foodics، يقرأ نجم منه الطلبات المغلقة ويحفظ لكل يوم عمل عددها ومجموع المبيعات
+          قبل الضريبة وضريبة المخرجات والإجمالي فقط، دون أسماء العملاء أو بياناتهم أو بنود الطلبات. لا يغيّر نجم شيئاً في Foodics.
+          نحفظ صلاحية الربط مشفّرة على خادمنا، ونحذفها مع المبيعات المحفوظة حين تفصل الربط.
+        </p>
       </Section>
 
       <Section title="ملفات تعريف الارتباط">
@@ -271,6 +276,12 @@ function English() {
           reference, the supplier’s name, the invoice number, the amounts and the accounts you chose, without the tax
           registration number or line items. The permission is kept encrypted on our server and withdrawn from Zoho when you
           disconnect. What reaches Zoho is governed by Zoho’s own privacy policy.
+        </p>
+        <p>
+          If you link your Foodics point of sale, Najem reads its closed orders and keeps, for each business day, only their
+          count, sales before VAT, output VAT and the total, without customers’ names, details or order lines. Najem changes
+          nothing in Foodics. The permission is kept encrypted on our server and deleted, with the kept sales, when you
+          disconnect.
         </p>
       </Section>
 

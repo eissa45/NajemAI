@@ -1,0 +1,189 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Jobs\SyncFoodicsSales;
+use App\Models\FoodicsConnection;
+use App\Models\FoodicsDailySale;
+use App\Models\User;
+use App\Services\FoodicsPos;
+use App\Services\Tools\NajemTools;
+use Carbon\CarbonImmutable;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request as HttpRequest;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
+use Tests\TestCase;
+
+class FoodicsTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config()->set('services.foodics', [
+            'client_id' => 'fid', 'client_secret' => 'fsecret', 'redirect_uri' => 'https://najemai.ae/api/integrations/foodics/callback',
+            'sandbox' => false, 'pause_ms' => 0,
+        ]);
+    }
+
+    /** One order as Foodics lists it: total with VAT, and the VAT on the order's taxes. */
+    private function order(int $reference, float $total, float $vat, string $date = '2026-12-01', int $status = 4): array
+    {
+        return ['order' => [
+            'id' => 'o-'.$reference,
+            'reference' => sprintf('%05d', $reference),
+            'status' => $status,
+            'business_date' => $date,
+            'total_price' => $total,
+            'taxes' => $vat > 0 ? [['id' => 'vat', 'name' => 'VAT', 'rate' => 5, 'pivot' => ['amount' => $vat, 'rate' => 5]]] : [],
+        ]];
+    }
+
+    private function connection(User $user): FoodicsConnection
+    {
+        return FoodicsConnection::query()->create(['user_id' => $user->id, 'access_token' => 'tok-1', 'business_name' => 'Laloca']);
+    }
+
+    public function test_connecting_checks_the_state_keeps_the_token_secret_and_reads_past_sales(): void
+    {
+        Queue::fake();
+        Http::fake([
+            'api.foodics.com/oauth/token' => Http::response(['token_type' => 'Bearer', 'access_token' => 'tok-secret']),
+            'api.foodics.com/v5/whoami' => Http::response(['data' => ['business' => ['name' => 'Laloca Coffee']]]),
+        ]);
+        $user = User::factory()->create();
+
+        $url = $this->postJson('/api/v1/account/connect/foodics/start', ['user_id' => $user->id])->assertOk()->json('url');
+        $this->assertStringStartsWith('https://console.foodics.com/authorize?', $url);
+        parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
+        $this->assertSame('fid', $query['client_id']);
+
+        // A state issued to another account is refused.
+        $other = User::factory()->create();
+        $this->postJson('/api/v1/account/connect/foodics/callback', ['user_id' => $other->id, 'code' => 'c', 'state' => $query['state']])->assertStatus(422);
+
+        $body = $this->postJson('/api/v1/account/connect/foodics/callback', ['user_id' => $user->id, 'code' => 'grant', 'state' => $query['state']])
+            ->assertOk()->assertJsonPath('connected', true)->assertJsonPath('business_name', 'Laloca Coffee')->getContent();
+        $this->assertStringNotContainsString('tok-secret', $body);
+
+        // The token is stored encrypted, and the code was traded with the app's own redirect.
+        $this->assertStringNotContainsString('tok-secret', (string) FoodicsConnection::query()->toBase()->value('access_token'));
+        Http::assertSent(fn (HttpRequest $r) => $r->url() === 'https://api.foodics.com/oauth/token'
+            && $r['code'] === 'grant' && $r['redirect_uri'] === 'https://najemai.ae/api/integrations/foodics/callback');
+        Http::assertSent(fn (HttpRequest $r) => str_starts_with($r->url(), 'https://api.foodics.com/v5/whoami') && $r->hasHeader('Authorization', 'Bearer tok-secret'));
+
+        // The state is single use.
+        $this->postJson('/api/v1/account/connect/foodics/callback', ['user_id' => $user->id, 'code' => 'grant', 'state' => $query['state']])->assertStatus(422);
+
+        Queue::assertPushed(SyncFoodicsSales::class, fn (SyncFoodicsSales $job) => $job->to === CarbonImmutable::today()->subDay()->toDateString()
+            && $job->from === CarbonImmutable::today()->subDays(FoodicsPos::BACKFILL_DAYS)->toDateString());
+
+        $this->deleteJson('/api/v1/account/connect/foodics?user_id='.$user->id)->assertOk()->assertJsonPath('connected', false);
+        $this->assertSame(0, FoodicsConnection::query()->count());
+    }
+
+    public function test_start_is_refused_until_the_server_has_the_app(): void
+    {
+        config()->set('services.foodics.client_secret', null);
+        $user = User::factory()->create();
+        $this->postJson('/api/v1/account/connect/foodics/start', ['user_id' => $user->id])->assertStatus(422);
+        $this->getJson('/api/v1/account/connect/foodics?user_id='.$user->id)->assertOk()->assertJsonPath('configured', false);
+    }
+
+    public function test_a_day_is_read_page_by_page_and_only_closed_orders_of_that_day_count(): void
+    {
+        $first = [];
+        for ($i = 1; $i <= 50; $i++) {
+            $first[] = $this->order($i, 21.00, 1.00); // 20.00 + 1.00 VAT
+        }
+        $second = [
+            $this->order(51, 10.50, 0.50),
+            $this->order(52, 99.00, 4.71, status: 5),        // returned: not a sale
+            $this->order(53, 50.00, 2.38, '2026-11-30'),     // another business day
+            $this->order(54, 0.0, 0.0),                       // a zero bill still counts as an order
+            $this->order(51, 10.50, 0.50),                    // repeated in a reply: counted once
+        ];
+        Http::fake(['api.foodics.com/v5/orders*' => function (HttpRequest $r) use ($first, $second) {
+            $this->assertTrue($r->hasHeader('Authorization', 'Bearer tok-1'));
+            $this->assertSame('2026-12-01', $r['filter[business_date]']);
+            $this->assertSame('4', (string) $r['filter[status]']);
+            $this->assertSame('reference', $r['sort']);
+
+            return Http::response(['data' => match ($r['filter[reference_after]']) {
+                '0' => $first,
+                '00050' => $second,
+                default => [],
+            }]);
+        }]);
+        $connection = $this->connection(User::factory()->create());
+
+        $day = app(FoodicsPos::class)->syncDay($connection, CarbonImmutable::parse('2026-12-01'));
+
+        $this->assertSame(52, $day->orders);
+        $this->assertSame(50 * 2100 + 1050, $day->total_fils);
+        $this->assertSame(50 * 100 + 50, $day->vat_fils);
+        $this->assertSame(50 * 2000 + 1000, $day->net_fils);
+        Http::assertSentCount(2);
+    }
+
+    public function test_the_sales_tool_reads_kept_days_reads_recent_ones_live_and_queues_the_rest(): void
+    {
+        Queue::fake();
+        Http::fake(['api.foodics.com/v5/orders*' => fn (HttpRequest $r) => Http::response(['data' => $r['filter[reference_after]'] === '0'
+            ? [$this->order(1, 105.00, 5.00, $r['filter[business_date]'])]
+            : []])]);
+        $owner = User::factory()->create();
+        $connection = $this->connection($owner);
+        // Days read after they closed are final; one was read before it ended.
+        foreach (['2026-12-01', '2026-12-02', '2026-12-03'] as $date) {
+            FoodicsDailySale::query()->create(['foodics_connection_id' => $connection->id, 'business_date' => $date, 'orders' => 10,
+                'net_fils' => 100000, 'vat_fils' => 5000, 'total_fils' => 105000, 'synced_at' => CarbonImmutable::parse($date)->addDays(2)]);
+        }
+        FoodicsDailySale::query()->create(['foodics_connection_id' => $connection->id, 'business_date' => '2026-12-04', 'orders' => 1,
+            'net_fils' => 1, 'vat_fils' => 1, 'total_fils' => 2, 'synced_at' => CarbonImmutable::parse('2026-12-04 12:00')]);
+
+        $tools = NajemTools::for($owner->id)->asOf('2026-12-10');
+        $this->assertContains('my_sales_summary', array_column($tools->definitions(), 'name'));
+        $out = $tools->call('my_sales_summary', ['from' => '2026-12-01', 'to' => '2026-12-10']);
+
+        // 3 kept days + the 3 latest days read live (10th, 9th, 8th); 4th to 7th go to the queue,
+        // and of those only the 4th has a row so far (counted as it stands), so three are missing.
+        $this->assertSame(30 + 1 + 3, $out['closed_orders']);
+        $this->assertSame('3300.01', $out['sales_before_vat_aed']);
+        $this->assertSame('165.01', $out['output_vat_aed']);
+        $this->assertSame('3465.02', $out['total_aed']);
+        $this->assertSame(3, $out['missing_days']);
+        $this->assertStringContainsString('incomplete', $out['note']);
+        Queue::assertPushed(SyncFoodicsSales::class, fn (SyncFoodicsSales $job) => $job->from === '2026-12-04' && $job->to === '2026-12-07');
+    }
+
+    public function test_the_sales_tool_is_offered_only_to_an_account_with_a_link_and_asks_for_a_missing_period(): void
+    {
+        $owner = User::factory()->create();
+        $stranger = User::factory()->create();
+        $this->connection($owner);
+
+        $this->assertNotContains('my_sales_summary', array_column(NajemTools::for($stranger->id)->definitions(), 'name'));
+        $this->assertSame(['error' => 'unknown tool'], NajemTools::for($stranger->id)->call('my_sales_summary', ['from' => '2026-12-01', 'to' => '2026-12-02']));
+        $this->assertNotContains('my_sales_summary', array_column(NajemTools::for(null)->definitions(), 'name'));
+
+        $this->assertStringContainsString('ask the person', NajemTools::for($owner->id)->call('my_sales_summary', ['to' => '2026-12-02'])['error']);
+    }
+
+    public function test_a_revoked_token_is_reported_in_arabic(): void
+    {
+        Http::fake(['api.foodics.com/v5/orders*' => Http::response(['message' => 'Unauthenticated.'], 401)]);
+        $connection = $this->connection(User::factory()->create());
+
+        try {
+            app(FoodicsPos::class)->sync($connection, CarbonImmutable::parse('2026-12-01'), CarbonImmutable::parse('2026-12-01'), pace: false);
+            $this->fail('expected the sync to stop');
+        } catch (\RuntimeException $e) {
+            $this->assertStringContainsString('افصل الربط ثم اربطه من جديد', $e->getMessage());
+        }
+        $this->assertStringContainsString('Foodics', (string) $connection->refresh()->sync_error);
+        $this->assertStringNotContainsString('Unauthenticated', (string) $connection->sync_error);
+    }
+}

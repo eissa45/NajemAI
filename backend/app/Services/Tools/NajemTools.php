@@ -2,8 +2,10 @@
 
 namespace App\Services\Tools;
 
+use App\Models\FoodicsConnection;
 use App\Models\PurchaseInvoice;
 use App\Models\User;
+use App\Services\FoodicsPos;
 use App\Services\GovSources\UaeSources;
 use App\Services\PlanLimits;
 use App\Services\Tools\Registry\RoleRouter;
@@ -23,7 +25,7 @@ use Throwable;
 final class NajemTools
 {
     /** The line every system prompt carries when the tools are offered. */
-    public const PROMPT_AR = 'لديك أدوات حسابية دقيقة (ضريبة القيمة المضافة، مكافأة نهاية الخدمة، ضريبة الشركات، زيادة الإيجار في دبي، رسوم نقل الملكية، المواعيد، صيغة الرقم الضريبي، وملخص فواتير المنشأة). استدعِ الأداة لأي رقم من هذا النوع ولا تحسبه بنفسك، وانقل الأرقام كما أعادتها الأداة. لا تملأ خانة اختيارية بقيمة لم يذكرها المستخدم (تاريخ، إيراد، مدة): اتركها، وإن احتاجها الجواب فاسأله عنها.';
+    public const PROMPT_AR = 'لديك أدوات حسابية دقيقة (ضريبة القيمة المضافة، مكافأة نهاية الخدمة، ضريبة الشركات، زيادة الإيجار في دبي، رسوم نقل الملكية، المواعيد، صيغة الرقم الضريبي، وملخص فواتير المنشأة، وملخص مبيعات نقاط البيع Foodics). استدعِ الأداة لأي رقم من هذا النوع ولا تحسبه بنفسك، وانقل الأرقام كما أعادتها الأداة. لا تملأ خانة اختيارية بقيمة لم يذكرها المستخدم (تاريخ، إيراد، مدة): اتركها، وإن احتاجها الجواب فاسأله عنها.';
 
     /** Model rounds that may ask for tools before the answer is required. */
     public const MAX_ROUNDS = 4;
@@ -45,6 +47,10 @@ final class NajemTools
     private array $calls = [];
 
     private ?CarbonImmutable $today = null;
+
+    private bool $foodicsLoaded = false;
+
+    private ?FoodicsConnection $foodicsConnection = null;
 
     /** Najem Bot: the official UAE government sources are offered (directory and page reading). */
     private bool $gov = false;
@@ -183,6 +189,16 @@ final class NajemTools
                     'to' => $date('Last day'),
                 ], 'required' => ['from', 'to']],
             ];
+            if ($this->foodics() !== null) {
+                $tools[] = [
+                    'name' => 'my_sales_summary',
+                    'description' => 'Sales of this organisation from its Foodics point of sale between two business dates: closed orders, sales before VAT, output VAT and total. Use it for questions about the organisation\'s own sales, revenue or output VAT, and with my_purchase_invoices for a VAT return.',
+                    'parameters' => ['type' => 'object', 'properties' => [
+                        'from' => $date('First business day'),
+                        'to' => $date('Last business day'),
+                    ], 'required' => ['from', 'to']],
+                ];
+            }
         }
 
         if ($this->gov) {
@@ -236,6 +252,7 @@ final class NajemTools
                 'dubai_transfer_fee' => $this->transferFee($input),
                 'date_add_days' => $this->addDays($input),
                 'my_purchase_invoices' => $this->userId !== null ? $this->invoices($input) : ['error' => 'unknown tool'],
+                'my_sales_summary' => $this->foodics() !== null ? $this->sales($input) : ['error' => 'unknown tool'],
                 'uae_gov_directory' => $this->gov ? ['sources' => app(UaeSources::class)->relevant((string) ($input['question'] ?? ''))] : ['error' => 'unknown tool'],
                 'uae_gov_source' => $this->gov ? $this->govPage((string) ($input['url'] ?? '')) : ['error' => 'unknown tool'],
                 default => ['error' => 'unknown tool'],
@@ -294,6 +311,7 @@ final class NajemTools
         'dubai_transfer_fee' => ['رسوم نقل الملكية في دبي', 'Dubai transfer fee'],
         'date_add_days' => ['حاسبة المواعيد', 'Deadline calculator'],
         'my_purchase_invoices' => ['ملخص فواتير المنشأة', 'Your purchase invoices'],
+        'my_sales_summary' => ['ملخص مبيعات Foodics', 'Foodics sales summary'],
         'uae_gov_directory' => ['دليل الجهات الحكومية الرسمية', 'Official UAE entities'],
         'uae_gov_source' => ['قراءة مصدر حكومي رسمي', 'Official UAE source'],
     ];
@@ -506,6 +524,52 @@ final class NajemTools
             'to' => $to->toDateString(),
             'by_status' => $by,
             'note' => 'posted invoices are in the books; pending_approval ones await management; recoverable input VAT is from posted ones.',
+        ];
+    }
+
+    /** The account's Foodics link, looked up once; null without a known account or a link. */
+    private function foodics(): ?FoodicsConnection
+    {
+        if ($this->userId === null) {
+            return null;
+        }
+        if ($this->foodicsLoaded === false) {
+            $this->foodicsLoaded = true;
+            $this->foodicsConnection = app(FoodicsPos::class)->connectionFor(User::query()->find($this->userId));
+        }
+
+        return $this->foodicsConnection;
+    }
+
+    private function sales(array $in): array
+    {
+        foreach (['from', 'to'] as $key) {
+            if (blank($in[$key] ?? null)) {
+                throw new ToolInputError("$key is needed; ask the person for the period");
+            }
+        }
+        $from = $this->date((string) $in['from'], 'from');
+        $to = $this->date((string) $in['to'], 'to');
+        if ($to->lt($from)) {
+            throw new ToolInputError('to is before from');
+        }
+        if ($from->diffInDays($to) > 366) {
+            throw new ToolInputError('the period is longer than a year; ask the person for a shorter one');
+        }
+        $sum = app(FoodicsPos::class)->summary($this->foodics(), $from, $to, $this->today());
+
+        return [
+            'from' => $from->toDateString(),
+            'to' => $to->toDateString(),
+            'closed_orders' => $sum['orders'],
+            'sales_before_vat_aed' => $this->aed($sum['net_fils']),
+            'output_vat_aed' => $this->aed($sum['vat_fils']),
+            'total_aed' => $this->aed($sum['total_fils']),
+            'days_read' => $sum['days'],
+            'missing_days' => $sum['missing_days'],
+            'note' => $sum['missing_days'] > 0
+                ? 'Some days are still being read from Foodics: say these figures are incomplete and to ask again in a few minutes. Closed orders by business date; returns and voids are not deducted.'
+                : 'Closed Foodics orders by business date. Returns and voids are not deducted: check refunds in Foodics before filing.',
         ];
     }
 

@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\V1\ChannelTestController;
 use App\Http\Controllers\Api\V1\ConnectController;
 use App\Http\Controllers\Api\V1\WorkflowController;
 use App\Http\Controllers\Api\V1\ZohoBooksController;
+use App\Http\Controllers\Api\V1\FoodicsController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\ProviderKeyController;
 use App\Http\Controllers\Api\V1\ChatController;
@@ -122,6 +123,11 @@ Route::prefix('v1')
             Route::get('zoho/options', [ZohoBooksController::class, 'options'])->name('zoho.options');
             Route::put('zoho', [ZohoBooksController::class, 'update'])->name('zoho.update');
             Route::delete('zoho', [ZohoBooksController::class, 'destroy'])->name('zoho.destroy');
+            // Foodics: the point of sale whose closed orders Najem reads as sales and output VAT.
+            Route::get('foodics', [FoodicsController::class, 'show'])->name('foodics.show');
+            Route::post('foodics/start', [FoodicsController::class, 'start'])->name('foodics.start');
+            Route::post('foodics/callback', [FoodicsController::class, 'callback'])->middleware('throttle:10,1')->name('foodics.callback');
+            Route::delete('foodics', [FoodicsController::class, 'destroy'])->name('foodics.destroy');
         });
         // Which account an API key belongs to; the BFF asks before every public API or MCP call.
         Route::post('connect/resolve', [ConnectController::class, 'resolve'])->name('connect.resolve');

@@ -19,3 +19,12 @@ Schedule::command('najem:media-advance')->everyMinute()->withoutOverlapping(10);
 
 // Workspace tools: daily project follow-up, booking reminders, engine job recovery, temp cleanup.
 Schedule::command('najem:workspace-tick')->everyFiveMinutes()->withoutOverlapping(10);
+
+// Foodics: read the last three business days again for every linked point of sale, after they close.
+Artisan::command('najem:foodics-sync', function () {
+    $today = \Carbon\CarbonImmutable::today();
+    \App\Models\FoodicsConnection::query()->pluck('id')->each(
+        fn (int $id) => \App\Jobs\SyncFoodicsSales::dispatch($id, $today->subDays(3)->toDateString(), $today->subDay()->toDateString())
+    );
+})->purpose('Read recent Foodics sales into Najem');
+Schedule::command('najem:foodics-sync')->dailyAt('04:30')->withoutOverlapping(60);
